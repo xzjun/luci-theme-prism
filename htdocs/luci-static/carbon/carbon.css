@@ -1201,6 +1201,12 @@ body.cb-lg-enhanced .cb-lg-js-only { visibility: visible; }
 	box-shadow: var(--lg-seg-shadow);
 	-webkit-backdrop-filter: blur(18px);
 	backdrop-filter: blur(18px);
+	/* Clip the sliding thumb to the pill: on iOS Safari the elastic
+	   overshoot (and button tap painting) otherwise leaks a square
+	   grey rectangle past the rounded edge mid-animation. */
+	overflow: hidden;
+	isolation: isolate;
+	-webkit-tap-highlight-color: transparent;
 	transition: background .4s ease, border-color .4s ease;
 }
 .cb-lg-capsule-thumb {
@@ -1212,11 +1218,16 @@ body.cb-lg-enhanced .cb-lg-js-only { visibility: visible; }
 	border-radius: 9px;
 	background: var(--lg-thumb-bg);
 	box-shadow: var(--lg-thumb-shadow);
-	transition: transform .38s cubic-bezier(.34, 1.45, .64, 1), background .4s ease, box-shadow .4s ease;
+	/* Gentler overshoot than the design draft: 1.45 pushed the thumb
+	   visibly past the container edge on iOS. */
+	transition: transform .38s cubic-bezier(.34, 1.2, .64, 1), background .4s ease, box-shadow .4s ease;
 	pointer-events: none;
+	will-change: transform;
+	-webkit-backface-visibility: hidden;
+	backface-visibility: hidden;
 }
-.cb-lg-capsule[data-mode="light"] .cb-lg-capsule-thumb { transform: translateX(30px); }
-.cb-lg-capsule[data-mode="dark"] .cb-lg-capsule-thumb { transform: translateX(60px); }
+.cb-lg-capsule[data-mode="light"] .cb-lg-capsule-thumb { transform: translate3d(30px, 0, 0); }
+.cb-lg-capsule[data-mode="dark"] .cb-lg-capsule-thumb { transform: translate3d(60px, 0, 0); }
 .cb-lg-capsule-btn {
 	position: relative;
 	z-index: 2;
@@ -1224,11 +1235,19 @@ body.cb-lg-enhanced .cb-lg-js-only { visibility: visible; }
 	align-items: center;
 	justify-content: center;
 	height: 100%;
+	margin: 0;
 	padding: 0;
 	border: 0;
+	border-radius: 9999px;
 	background: transparent;
 	color: var(--lg-seg-text);
 	cursor: pointer;
+	/* iOS Safari paints its own rectangular button background on tap
+	   unless appearance is fully reset. */
+	-webkit-appearance: none;
+	appearance: none;
+	-webkit-tap-highlight-color: transparent;
+	outline: none;
 	transition: color .3s ease, transform .15s ease;
 }
 .cb-lg-capsule-btn:active { transform: scale(.9); }
@@ -1575,6 +1594,9 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	border: 1px solid var(--lg-lang-border);
 	border-radius: 9999px;
 	background: var(--lg-lang-bg);
+	overflow: hidden;
+	isolation: isolate;
+	-webkit-tap-highlight-color: transparent;
 	transition: background .4s ease, border-color .4s ease;
 }
 .cb-lg-lang-thumb {
@@ -1586,10 +1608,13 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	border-radius: 9999px;
 	background: var(--lg-thumb-bg);
 	box-shadow: var(--lg-lang-thumb-shadow);
-	transition: transform .36s cubic-bezier(.34, 1.45, .64, 1), background .4s ease, box-shadow .4s ease;
+	transition: transform .36s cubic-bezier(.34, 1.2, .64, 1), background .4s ease, box-shadow .4s ease;
 	pointer-events: none;
+	will-change: transform;
+	-webkit-backface-visibility: hidden;
+	backface-visibility: hidden;
 }
-.cb-lg-lang[data-lang="en"] .cb-lg-lang-thumb { transform: translateX(100%); }
+.cb-lg-lang[data-lang="en"] .cb-lg-lang-thumb { transform: translate3d(100%, 0, 0); }
 .cb-lg-lang-btn {
 	position: relative;
 	z-index: 2;
@@ -1597,13 +1622,21 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
+	min-width: 0;
+	margin: 0;
 	padding: 0;
 	border: 0;
+	border-radius: 9999px;
 	background: transparent;
 	color: var(--lg-seg-text);
+	font: inherit;
 	font-size: 13px;
 	font-weight: 600;
 	cursor: pointer;
+	-webkit-appearance: none;
+	appearance: none;
+	-webkit-tap-highlight-color: transparent;
+	outline: none;
 	transition: color .3s ease;
 }
 .cb-lg-lang-btn.active { color: var(--lg-seg-text-active); }
@@ -1622,10 +1655,9 @@ html.dark .cb-lg-lang-btn svg { box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 0 0 1
 	color: var(--lg-text-3);
 }
 .cb-login-foot {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 6px;
+	/* Inline flow (not flex): with flex the chip icon got stranded at
+	   the left edge when a long firmware string wrapped on phones. */
+	display: block;
 	width: 100%;
 	margin: 12px 0 0;
 	padding-top: 12px;
@@ -1635,7 +1667,15 @@ html.dark .cb-lg-lang-btn svg { box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 0 0 1
 	color: var(--lg-text-3);
 	text-align: center;
 }
-.cb-login-foot svg { width: 14px; height: 14px; flex-shrink: 0; opacity: .8; }
+.cb-login-foot svg {
+	display: inline-block;
+	width: 14px;
+	height: 14px;
+	margin-right: 6px;
+	vertical-align: -2px;
+	opacity: .8;
+}
+.cb-login-foot span { overflow-wrap: anywhere; }
 
 /* Card position setting (System → Carbon Theme Settings → Appearance).
    Left mode stretches the card into a near-full-height side panel with

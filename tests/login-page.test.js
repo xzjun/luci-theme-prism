@@ -109,8 +109,24 @@ test('manual weather city, tall left card and CPU model line', () => {
 	assert.ok(header.includes('DISTRIB_ARCH'), 'fallback for platforms without a model name');
 });
 
-test('version is 1.2.8-r1 everywhere', () => {
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.8$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.8-r1');
-	assert.ok(fs.existsSync('docs/releases/v1.2.8.md'));
+test('segment controls are clipped and button-paint-proof on iOS Safari', () => {
+	/* both pills clip the sliding thumb to the rounded container */
+	assert.match(css, /\.cb-lg-capsule \{[\s\S]*?overflow: hidden;/);
+	assert.match(css, /\.cb-lg-lang \{[\s\S]*?overflow: hidden;/);
+	/* native button appearance/tap painting fully reset */
+	for (const btn of ['cb-lg-capsule-btn', 'cb-lg-lang-btn'])
+		assert.match(css, new RegExp('\\.' + btn + ' \\{[\\s\\S]*?-webkit-appearance: none;[\\s\\S]*?\\}'));
+	assert.ok(css.includes('-webkit-tap-highlight-color: transparent'));
+	/* gentler overshoot, composited thumb */
+	assert.ok(!css.includes('cubic-bezier(.34, 1.45, .64, 1)'), 'no strong elastic overshoot');
+	assert.ok(css.includes('translate3d(100%, 0, 0)'));
+	/* firmware line: inline flow keeps the icon with wrapped text */
+	assert.match(css, /\.cb-login-foot \{[\s\S]*?display: block;/);
+	assert.match(css, /\.cb-login-foot svg \{[\s\S]*?display: inline-block;/);
+});
+
+test('version is 1.2.9-r1 everywhere', () => {
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.9$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.9-r1');
+	assert.ok(fs.existsSync('docs/releases/v1.2.9.md'));
 });
