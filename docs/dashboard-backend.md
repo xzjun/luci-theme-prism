@@ -102,10 +102,15 @@ route; `gateway: ""`), `no_reply` (gateway did not answer ICMP echo;
 ```
 
 Reads the controller port and secret from UCI
-(`openclash.config.cn_dashboard_port` / `dashboard_port` / `cn_port`,
-default 9090; `dashboard_password`, falling back to `secret`) and
-queries `http://127.0.0.1:<port>/proxies` and `/connections` with
-short timeouts and a 4 MiB cap. The secret is passed to curl in a
+(`openclash.config.cn_port` — OpenClash's documented API port — then
+the legacy `cn_dashboard_port` / `dashboard_port` guesses, then the
+9090 default, which is always tried last; `dashboard_password`,
+falling back to `secret`) and queries
+`http://127.0.0.1:<port>/proxies` and `/connections` with short
+timeouts and a 16 MiB cap. A 401/403 from one candidate port does
+not abort the search: a wrong-port service can answer that too, and
+`auth_failed` is only reported when no candidate yields a working
+controller. The secret is passed to curl in a
 config on stdin — never in argv, a file, or the reply — and only a
 whitelist of fields is returned. `node` is the leaf reached by
 following `GLOBAL`'s selection through nested groups; `delay_ms` is
@@ -114,7 +119,13 @@ test failed; `delay` mirrors it when non-negative for the existing
 dashboard normalizer). `domains`/`rules`/`outbounds` are the top-8
 distributions over current connections (host, matched rule type,
 outbound chain head; at most the first 4096 connections are counted);
-`ip_connections` counts connections without a host name. This is connection metadata from the core, not DPI/app
+`ip_connections` counts connections with neither a host nor a
+sniffed name. The effective host per connection is
+`metadata.host`, else `metadata.sniffHost` (TUN/redir modes often
+leave `host` empty), else a Domain/DomainSuffix rule payload, else
+the destination IP (aggregated in the UI as IP-only connections);
+field arrays whose length does not match the connection count
+(e.g. an omitempty `sniffHost`) are dropped rather than misaligned. This is connection metadata from the core, not DPI/app
 identification.
 
 Errors keep the full shape with `available: false` and empty
@@ -181,3 +192,28 @@ the dashboard's application-traffic (DPI) card data; categories are
 inferred from the host name in the browser and labelled as such.
 Without OpenClash connection data the card shows an explicit
 no-source state.
+
+## `ap_stations` (read)
+
+Wireless stations reported by downstream APs, for routers with no
+Wi-Fi of their own (soft router + AP-mode router). The AP runs
+`prism-ap-report` (served from `/luci-static/prism/ap-report.sh`),
+which POSTs MAC/SSID/band/signal TSV lines to
+`/cgi-bin/prism-ap-report?ap=<name>` with the
+`prism.ap_report.token` in the `X-Prism-Token` header; the CGI
+validates every line and writes `/tmp/prism-ap/<name>.tsv` with a
+`#at=<epoch>` header. No token configured = receiver off (403).
+This method re-validates the files and drops reports older than
+180 s. Setup guide: `docs/ap-report.md`.
+
+Success: `{ "available": true, "checked_at": ..., "aps": [{ "name":
+"xiaomi-ap", "age": 7, "stations": [{ "mac": "aa:bb:cc:dd:ee:ff",
+"ssid": "Home-5G", "band": "5g", "signal": -58 }] }] }`.
+`available: false` with an empty `aps` list means no fresh report;
+the dashboard then falls back to "Unknown / via AP" instead of
+guessing wired vs wireless. A fresh report is treated as the
+complete Wi-Fi list for its APs, so LAN-side clients absent from it
+are shown as wired. The token is managed from System → Prism Theme
+Settings (`luci.prism_update` `set_ap_report` generate/clear; the
+current token is included in that backend's `status` reply for the
+signed-in admin to copy into the AP config).

@@ -153,6 +153,10 @@ msgid "Another update operation is running."
 msgstr "已有更新作業正在執行。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "AP station reporting"
+msgstr "AP 站點上報"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "APK signature verification failed. Nothing was installed; signature checks remain enabled."
 msgstr "APK 簽章驗證失敗，未執行安裝；簽章驗證維持啟用。"
 
@@ -276,10 +280,6 @@ msgstr "選擇 Prism 儀表板上顯示的模組並調整順序。保存在此�
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
 msgstr "選擇簡易側欄顯示的頁面並調整順序。設定儲存在路由器上，跨裝置同步並在韌體升級後保留。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
-msgstr "選擇概覽頁顯示的面板並調整各區塊順序。設定儲存在路由器上，跨裝置同步並在韌體升級後保留。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "City name (empty = automatic)"
@@ -434,10 +434,6 @@ msgstr "自訂儀表板"
 msgid "Customize menu"
 msgstr "自訂選單"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Customize on Overview"
-msgstr "前往概覽自訂"
-
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -446,10 +442,6 @@ msgstr "自訂簡易選單"
 #: htdocs/luci-static/prism/prism.js
 msgid "Dark"
 msgstr "深色"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Dashboard layout"
-msgstr "儀表板版面"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -580,6 +572,10 @@ msgstr "儲存選單失敗。"
 msgid "Filtered: %s"
 msgstr "已篩選：%s"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "For a downstream AP (for example a Xiaomi router in AP mode behind this router): install prism-ap-report on the AP and put this token in its config. The AP then reports its Wi-Fi stations here, so the dashboard can tell wireless clients from wired ones. No token means reporting is off."
+msgstr "適用於下級 AP（例如掛在本路由器後面的小米路由 AP 模式）：在 AP 上安裝 prism-ap-report 並把這個權杖填進它的設定，AP 就會把無線站上報到這裡，儀表板從而能區分無線和有線用戶端。沒有權杖即關閉上報。"
+
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Free"
@@ -613,6 +609,10 @@ msgstr "閘道策略控制"
 #: htdocs/luci-static/prism/prism.js
 msgid "GbE PHY"
 msgstr "GbE PHY"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Generate token"
+msgstr "產生權杖"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "GitHub (opens in a new tab)"
@@ -717,6 +717,10 @@ msgid "Internet information"
 msgstr "上網資訊"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid AP reporting request."
+msgstr "AP 上報請求無效。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."
 msgstr "內容寬度設定無效。"
 
@@ -741,6 +745,10 @@ msgstr "簡易選單設定無效。"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid update request."
 msgstr "更新要求無效。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "IP-only connections"
+msgstr "僅 IP 連接"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
@@ -918,6 +926,10 @@ msgid "No application traffic source"
 msgstr "無應用流量資料來源"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "No built-in Wi-Fi"
+msgstr "本機無 Wi-Fi"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "No clients recorded on this port."
 msgstr "此介面上暫無記錄到的用戶端。"
 
@@ -980,7 +992,6 @@ msgstr "找不到實體介面"
 msgid "No USB devices detected"
 msgstr "未偵測到 USB 裝置"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No wireless"
 msgstr "未偵測到無線網卡"
@@ -1011,6 +1022,10 @@ msgstr "暫存空間不足或無法建立更新檔案。"
 msgid "Not installed"
 msgstr "未安裝"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Not set — reporting is off"
+msgstr "未設定 — 上報已關閉"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "現在"
@@ -1026,8 +1041,8 @@ msgid "Off"
 msgstr "已關閉"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Off keeps the firmware homepage. On opens the overview with Prism. The logo always opens the Prism overview."
-msgstr "關閉時保留韌體首頁，開啟後預設進入包含 Prism 面板的概覽頁。點擊 Logo 始終進入 Prism 概覽頁。"
+msgid "Off keeps the firmware homepage. On opens the Prism dashboard after login. The logo always opens the Prism dashboard."
+msgstr "關閉時保留韌體首頁，開啟後登入預設進入 Prism 儀表板。點擊 Logo 始終進入 Prism 儀表板。"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -1064,6 +1079,22 @@ msgstr "開放網路"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Open the external NAT test in a new window"
 msgstr "在新視窗開啟外部 NAT 測試"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller authentication failed; check the dashboard secret."
+msgstr "OpenClash 控制器認證失敗，請檢查管理頁面密鑰。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller is unreachable; check that OpenClash is running."
+msgstr "OpenClash 控制器無回應，請確認 OpenClash 正在運行。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash is disabled; enable it to identify applications."
+msgstr "OpenClash 未啟用，啟用後才能識別應用。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash reported no live connections with a host name."
+msgstr "OpenClash 目前沒有帶主機名稱的活躍連接。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
@@ -1231,6 +1262,10 @@ msgstr "移除"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Remove custom image"
 msgstr "刪除自訂圖片"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Reporting turned off."
+msgstr "上報已關閉。"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Resources"
@@ -1453,6 +1488,10 @@ msgstr "更新已中斷，請確認目前版本後再試一次。"
 msgid "The uploaded file did not reach the router. Try again."
 msgstr "上傳的檔案沒有送達路由器，請再試一次。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "This router has no enabled Wi-Fi of its own: clients arriving over LAN may be wired or on a downstream AP, and the two cannot be told apart here."
+msgstr "本機未啟用自有 Wi-Fi：經 LAN 接入的設備可能是有線連接，也可能連在下級 AP 上，此處無法區分。"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "此 SVG 含有指令碼、事件處理、連結或內嵌文件，已被拒絕。請另存為一般 SVG 或 PNG。"
@@ -1460,6 +1499,10 @@ msgstr "此 SVG 含有指令碼、事件處理、連結或內嵌文件，已被�
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "今日 Bing 桌布：%s"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Token saved. Copy it into the AP script config."
+msgstr "權杖已儲存，把它填進 AP 腳本的設定裡。"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Totals cover live OpenClash connections for this host; they fall as connections close."
@@ -1472,6 +1515,10 @@ msgstr "流量統計介面"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
 msgstr "登入卡片背景的透明度。1 保持目前的玻璃效果；0 時卡片全透明，只剩文字與控制項浮在背景上。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Turn off"
+msgstr "關閉"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "TV"
@@ -1489,6 +1536,10 @@ msgstr "無法讀取"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Unknown"
 msgstr "未知"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Unknown / via AP"
+msgstr "未知 / 經 AP"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1571,16 +1622,8 @@ msgid "Used"
 msgstr "已用"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom dashboard layout."
-msgstr "目前使用自訂儀表板版面。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using a custom simple menu."
 msgstr "目前使用自訂簡易選單。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default dashboard layout."
-msgstr "目前使用預設儀表板版面。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using the default simple menu."
@@ -1642,6 +1685,10 @@ msgstr "有線"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Wired clients"
 msgstr "有線終端"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "wired or downstream AP"
+msgstr "有線或下級 AP"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Wireless"

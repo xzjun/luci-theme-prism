@@ -346,7 +346,8 @@ function backend(opts = {}) {
 		conntrack: path.join(dir, 'nf_conntrack'),
 		arp: path.join(dir, 'arp'),
 		leases: path.join(dir, 'dhcp.leases'),
-		acct: path.join(dir, 'nf_conntrack_acct')
+		acct: path.join(dir, 'nf_conntrack_acct'),
+		apReport: path.join(dir, 'prism-ap')
 	};
 	for (const key of ['prism', 'firewall', 'openclash']) {
 		if (!opts.absent || !opts.absent.includes(key))
@@ -371,7 +372,8 @@ function backend(opts = {}) {
 		.replace(/^conntrack_file=.*$/m, `conntrack_file="${files.conntrack}"`)
 		.replace(/^arp_file=.*$/m, `arp_file="${files.arp}"`)
 		.replace(/^leases_file=.*$/m, `leases_file="${files.leases}"`)
-		.replace(/^acct_file=.*$/m, `acct_file="${files.acct}"`);
+		.replace(/^acct_file=.*$/m, `acct_file="${files.acct}"`)
+		.replace(/^ap_report_dir=.*$/m, `ap_report_dir="${files.apReport}"`);
 	assert.notEqual(body, SCRIPT, 'script paths rewritten');
 	const script = path.join(dir, 'luci.prism_dashboard');
 	fs.writeFileSync(script, body, { mode: 0o755 });
@@ -472,17 +474,17 @@ function backend(opts = {}) {
 
 const MAC = 'aa:bb:cc:dd:ee:ff';
 
-test('list declares the seven methods; ACL splits read/write; menu depends on it', () => {
+test('list declares the eight methods; ACL splits read/write; menu depends on it', () => {
 	const b = backend();
 	assert.deepEqual(Object.keys(b.list()).sort(), [
-		'block_list', 'block_set', 'client_traffic', 'gateway_latency',
-		'openclash_status', 'remark_list', 'remark_set'
+		'ap_stations', 'block_list', 'block_set', 'client_traffic',
+		'gateway_latency', 'openclash_status', 'remark_list', 'remark_set'
 	]);
 	const acl = JSON.parse(fs.readFileSync(path.join(ROOT,
 		'root/usr/share/rpcd/acl.d/luci-theme-prism-dashboard.json'),
 		'utf8'))['luci-theme-prism-dashboard'];
 	assert.deepEqual(acl.read.ubus['luci.prism_dashboard'].sort(), [
-		'block_list', 'client_traffic', 'gateway_latency',
+		'ap_stations', 'block_list', 'client_traffic', 'gateway_latency',
 		'openclash_status', 'remark_list']);
 	assert.deepEqual(acl.write.ubus['luci.prism_dashboard'].sort(), [
 		'block_set', 'remark_set']);
@@ -806,6 +808,44 @@ test('openclash_status falls back across UCI port options and survives /connecti
 	assert.deepEqual(r.domains, []);
 });
 
+test('openclash_status: cn_port wins, wrong-port 403 does not abort, host fallbacks aggregate', () => {
+	const b = backend();
+	/* cn_port is the documented API port; a stale cn_dashboard_port
+	   points at a service answering 403 — the search must continue */
+	seedOpenClash(b, { cn_port: '9092', cn_dashboard_port: '7890' });
+	b.setCurl(9092, '/proxies', '{"message":"Forbidden"}', 403);
+	b.setCurl(7890, '/proxies', '<html>proxy</html>', 200);
+	b.setCurl(9090, '/proxies', PROXIES);
+	b.setCurl(9090, '/connections', {
+		downloadTotal: 9000, uploadTotal: 900,
+		connections: [
+			/* TUN/redir: host empty, sniffed name present */
+			{ metadata: { host: '', sniffHost: 'www.youtube.com',
+				destinationIP: '142.250.0.1', sourceIP: '192.168.100.23' },
+				download: 5000, upload: 500, rule: 'DomainSuffix',
+				rulePayload: 'youtube.com', chains: ['DIRECT'] },
+			/* no host/sniff: DomainSuffix payload is the name */
+			{ metadata: { host: '', sniffHost: '',
+				destinationIP: '140.82.0.1', sourceIP: '192.168.100.23' },
+				download: 3000, upload: 300, rule: 'DomainSuffix',
+				rulePayload: 'github.com', chains: ['DIRECT'] },
+			/* IP-only: aggregates by destination IP */
+			{ metadata: { host: '', sniffHost: '',
+				destinationIP: '8.8.8.8', sourceIP: '192.168.100.31' },
+				download: 1000, upload: 100, rule: 'Match',
+				rulePayload: '', chains: ['DIRECT'] }
+		]
+	});
+	const r = b.call('openclash_status');
+	assert.equal(r.available, true, '403 on a wrong port must not hide the controller');
+	assert.equal(r.controller_port, 9090);
+	assert.equal(r.connections, 3);
+	assert.equal(r.ip_connections, 2, 'host+sniff both empty counts as IP connection');
+	assert.deepEqual(r.apps.map((a) => a.host),
+		['www.youtube.com', 'github.com', '8.8.8.8'],
+		'sniffHost, rule payload and destination IP fallbacks, by bytes');
+});
+
 test('remarks round-trip through prism UCI, clear on empty, validate input', () => {
 	const b = backend();
 	assert.deepEqual(b.call('remark_list'), { remarks: {}, count: 0 });
@@ -874,4 +914,69 @@ test('client_traffic reports unavailable when accounting bytes are absent', () =
 	const r = b.call('client_traffic');
 	assert.equal(r.available, false);
 	assert.deepEqual(r.data, []);
+});
+
+test('ap_stations returns fresh downstream AP reports, drops stale/invalid', () => {
+	const b = backend();
+	assert.deepEqual(b.call('ap_stations').aps, [], 'no reports yet');
+	assert.equal(b.call('ap_stations').available, false);
+	fs.mkdirSync(b.files.apReport, { recursive: true });
+	const now = Math.floor(Date.now() / 1000);
+	fs.writeFileSync(path.join(b.files.apReport, 'xiaomi-ap.tsv'),
+		`#at=${now - 7} ap=xiaomi-ap\n` +
+		'a6:83:e7:2c:91:0f\tHome-5G\t5g\t-58\n' +
+		'not-a-mac\tHome\t2g\t-70\n' +
+		'aa:bb:cc:dd:ee:ff\tHome\t9g\t-999\n');
+	fs.writeFileSync(path.join(b.files.apReport, 'old-ap.tsv'),
+		`#at=${now - 999} ap=old-ap\n` +
+		'aa:bb:cc:dd:ee:01\tHome\t2g\t-60\n');
+	const r = b.call('ap_stations');
+	assert.equal(r.available, true);
+	assert.equal(r.aps.length, 1, 'stale report dropped');
+	assert.equal(r.aps[0].name, 'xiaomi-ap');
+	assert.ok(r.aps[0].age >= 7 && r.aps[0].age <= 30);
+	assert.deepEqual(r.aps[0].stations, [
+		{ mac: 'a6:83:e7:2c:91:0f', ssid: 'Home-5G', band: '5g', signal: -58 },
+		{ mac: 'aa:bb:cc:dd:ee:ff', ssid: 'Home', band: '', signal: '' }
+	], 'invalid mac dropped; bad band/signal blanked, not invented');
+});
+
+test('ap-report CGI requires the token and validates every line', () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-ap-cgi-'));
+	const bin = path.join(dir, 'bin');
+	fs.mkdirSync(bin);
+	/* uci stub: only prism.ap_report.token exists */
+	fs.writeFileSync(path.join(bin, 'uci'),
+		'#!/bin/sh\n[ "$3" = prism.ap_report.token ] && ' +
+		'{ echo testtoken0123456789abcdef; exit 0; }\nexit 1\n',
+		{ mode: 0o755 });
+	const reportDir = path.join(dir, 'prism-ap');
+	const cgi = fs.readFileSync(
+		path.join(ROOT, 'root/www/cgi-bin/prism-ap-report'), 'utf8')
+		.replace(/^report_dir=.*$/m, `report_dir="${reportDir}"`);
+	const script = path.join(dir, 'prism-ap-report');
+	fs.writeFileSync(script, cgi, { mode: 0o755 });
+	const run = (env, body) => execFileSync(SH, [script], {
+		input: body, encoding: 'utf8',
+		env: { ...process.env, PATH: bin + ':' + process.env.PATH,
+			REQUEST_METHOD: 'POST', QUERY_STRING: 'ap=xiaomi-ap',
+			CONTENT_LENGTH: String(Buffer.byteLength(body)), ...env }
+	});
+	const body = 'A6:83:E7:2C:91:0F\tHome-5G\t5g\t-58\n' +
+		'junk line\n' +
+		'aa:bb:cc:dd:ee:ff\tHome\t2g\t-70\n' +
+		'a6:83:e7:2c:91:0f\tDupe\t5g\t-40\n';
+	assert.match(run({}, body), /403 Forbidden/, 'no token header rejected');
+	assert.match(run({ HTTP_X_PRISM_TOKEN: 'wrong' }, body),
+		/403 Forbidden/, 'wrong token rejected');
+	assert.ok(!fs.existsSync(path.join(reportDir, 'xiaomi-ap.tsv')),
+		'rejected reports write nothing');
+	assert.match(run({ HTTP_X_PRISM_TOKEN: 'testtoken0123456789abcdef' }, body),
+		/200 OK/);
+	const saved = fs.readFileSync(path.join(reportDir, 'xiaomi-ap.tsv'), 'utf8');
+	assert.match(saved, /^#at=\d+ ap=xiaomi-ap\n/);
+	assert.deepEqual(saved.trim().split('\n').slice(1), [
+		'a6:83:e7:2c:91:0f\tHome-5G\t5g\t-58',
+		'aa:bb:cc:dd:ee:ff\tHome\t2g\t-70'
+	], 'macs normalised, junk and duplicates dropped');
 });

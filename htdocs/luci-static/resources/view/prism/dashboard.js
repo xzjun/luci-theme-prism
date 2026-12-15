@@ -41,6 +41,9 @@
  *   stations()    iwinfo assoclist for every AP ifname    → [{ ifname, mac,
  *                 signal, … }] | null (null = unknown, [] = none)
  *   topologyWired() luci.prism_topology wired (FDB)       → { hosts, … } | null
+ *   apStations()  rpcd … ap_stations (downstream AP       → { available,
+ *                 station reports, docs/ap-report.md)       aps: [{ name,
+ *                 age, stations }] } | null
  *   deviceTraffic() prism.traffic per-MAC counters        → { source,
  *                 interval, columns, data, sampledAt } | null
  *                 (nlbwmon first, existing nft counters as fallback;
@@ -109,6 +112,7 @@ const callGatewayLatency = rpc.declare({ object: 'luci.prism_dashboard', method:
 const callOpenClashStatus = rpc.declare({ object: 'luci.prism_dashboard', method: 'openclash_status', expect: { '': {} }, reject: true, nobatch: true });
 const callRemarkList = rpc.declare({ object: 'luci.prism_dashboard', method: 'remark_list', expect: { '': {} }, reject: true, nobatch: true });
 const callRemarkSet = rpc.declare({ object: 'luci.prism_dashboard', method: 'remark_set', params: [ 'mac', 'note' ], expect: { '': {} }, reject: true, nobatch: true });
+const callApStations = rpc.declare({ object: 'luci.prism_dashboard', method: 'ap_stations', expect: { '': {} }, reject: true, nobatch: true });
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const orNull = (p) => Promise.resolve(p).catch(() => null);
@@ -287,6 +291,8 @@ const provider = {
 	})),
 	topologyWired: cached(10000, () => orNull(callTopoWired()).then((r) =>
 		(isObject(r) && Array.isArray(r.hosts)) ? r : null)),
+	apStations: cached(5000, () => orNull(callApStations()).then((r) =>
+		(isObject(r) && Array.isArray(r.aps)) ? r : null)),
 	/* Slow sampling: re-read the collector at most once per its own
 	 * interval (nlbwmon refresh_interval, 5 s for nft counters);
 	 * sampledAt lets the renderer diff only genuinely new samples. */
@@ -396,17 +402,20 @@ provider.refresh = () => {
 		provider.topologyWired(), provider.deviceTraffic(),
 		provider.temperatures(), provider.gatewayLatency(),
 		provider.clientBlocks(), provider.remarks(),
-		provider.neighbors(), provider.usbDevices(), provider.usbPorts()
+		provider.neighbors(), provider.usbDevices(), provider.usbPorts(),
+		provider.apStations()
 	]).then(([ board, info, interfaces, devices, leases, hostHints,
 		cpuStat, meminfo, conntrack, openclash, wireless, stations,
 		topologyWired, deviceTraffic, temperatures, gatewayLatency,
-		clientBlocks, remarks, neighbors, usbDevices, usbPorts ]) => {
+		clientBlocks, remarks, neighbors, usbDevices, usbPorts,
+		apStations ]) => {
 		const snapshot = {
 			timestamp: Date.now(),
 			board, info, interfaces, devices, leases, hostHints,
 			cpuStat, meminfo, conntrack, openclash, wireless, stations,
 			topologyWired, deviceTraffic, temperatures, gatewayLatency,
-			clientBlocks, remarks, neighbors, usbDevices, usbPorts
+			clientBlocks, remarks, neighbors, usbDevices, usbPorts,
+			apStations
 		};
 		provider.data = snapshot;
 		subscribers.forEach((cb) => { try { cb(snapshot); } catch (e) { /* renderer error must not stop polling */ } });

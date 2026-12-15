@@ -1,7 +1,7 @@
 'use strict';
 
-// Prism dashboard page (admin/status/prism-dashboard): menu registration, the old
-// overview dashboard staying untouched, and honesty constraints on the new
+// Prism dashboard page (admin/status/prism-dashboard): menu registration, the
+// stock overview staying panel-free, and honesty constraints on the new
 // dashboard script/styles — no CDN or external resource loads, no fabricated
 // NAT-type / app-identification copy, no hover animation on the big cards.
 // The one allowed external URL is the NAT test button's link, which the user
@@ -23,8 +23,8 @@ test('menu registers admin/status/prism-dashboard without overriding status/over
 	assert.ok(entry, 'menu json must contain admin/status/prism-dashboard');
 	assert.ok(!('admin/prism' in menu) && !('admin/prism/dashboard' in menu),
 		'no standalone Prism category');
-	assert.ok(entry.order > 1 && entry.order < 2,
-		'dashboard sits right after Overview (order 1), before Routes (order 2)');
+	assert.ok(entry.order < 1,
+		'dashboard is first in Status, above Overview (order 1)');
 	assert.ok(entry.title, 'dashboard menu entry needs a title');
 	assert.equal(entry.action && entry.action.type, 'view');
 	assert.match(String(entry.action.path || ''), /dashboard/);
@@ -245,8 +245,83 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 	const bare = internals.buildModel({ leases: { dhcp_leases: [] } });
 	const bareBranches = internals.topologyBranches(bare);
 	assert.equal(bareBranches.map((b) => b.title).join(','), 'LAN,Wi-Fi');
-	assert.equal(bareBranches[1].badge, 'No wireless');
+	assert.equal(bareBranches[1].badge, 'No built-in Wi-Fi',
+		'no own AP: branch says so, without implying no Wi-Fi clients');
 	assert.equal(bareBranches[1].lines.length, 0, 'no detail line even without wireless');
+	/* soft router with no wireless of its own + downstream AP:
+	 * FDB/ARP clients are NOT labelled wired — wired and
+	 * downstream-AP Wi-Fi cannot be told apart from the LAN side */
+	const apModel = internals.buildModel({
+		interfaces: [
+			{ interface: 'lan', up: true, proto: 'static', device: 'br-lan', l3_device: 'br-lan',
+				'ipv4-address': [{ address: '192.168.100.1', mask: 24 }] },
+			{ interface: 'wan', up: true, proto: 'pppoe', device: 'eth0', l3_device: 'pppoe-wan',
+				'ipv4-address': [{ address: '10.4.0.149', mask: 32 }] }
+		],
+		leases: { dhcp_leases: [
+			lease('iPhone-15', '192.168.100.23', 'a6:83:e7:2c:91:0f'),
+			lease('DESKTOP-7Q2K', '192.168.100.20', 'e4:c7:67:12:7d:c4')
+		] },
+		topologyWired: { hosts: [
+			{ mac: 'a6:83:e7:2c:91:0f', port: 'eth1', seen: 5 },
+			{ mac: 'e4:c7:67:12:7d:c4', port: 'eth1', seen: 5 }
+		] },
+		neighbors: 'IP address       HW type     Flags       HW address            Mask     Device\n' +
+			'192.168.100.23   0x1         0x2         a6:83:e7:2c:91:0f     *        br-lan\n'
+	}, { deviceLabel: 'Intel(R) N150 x 4C 4T' });
+	assert.ok(apModel.clients.every((c) => c.access.kind === 'unknown' &&
+		c.access.label === 'Unknown / via AP'),
+		'no own AP: LAN-side clients are unknown/via AP, never wired');
+	const apBranches = internals.topologyBranches(apModel);
+	assert.equal(apBranches[0].badge, '2 devices',
+		'LAN badge counts every LAN-side client when there is no own AP');
+	assert.equal(apBranches[1].badge, 'No built-in Wi-Fi');
+	/* downstream AP report: reported station is Wi-Fi with SSID/band/
+	 * signal/AP name; the LAN-side client absent from the fresh
+	 * report is wired; topology counts split LAN vs Wi-Fi */
+	const reportedModel = internals.buildModel({
+		interfaces: [
+			{ interface: 'lan', up: true, proto: 'static', device: 'br-lan', l3_device: 'br-lan',
+				'ipv4-address': [{ address: '192.168.100.1', mask: 24 }] }
+		],
+		leases: { dhcp_leases: [
+			lease('iPhone-15', '192.168.100.23', 'a6:83:e7:2c:91:0f'),
+			lease('DESKTOP-7Q2K', '192.168.100.20', 'e4:c7:67:12:7d:c4')
+		] },
+		neighbors: 'IP address       HW type     Flags       HW address            Mask     Device\n' +
+			'192.168.100.23   0x1         0x2         a6:83:e7:2c:91:0f     *        br-lan\n' +
+			'192.168.100.20   0x1         0x2         e4:c7:67:12:7d:c4     *        br-lan\n',
+		apStations: { available: true, aps: [{ name: 'xiaomi-ap', age: 7, stations: [
+			{ mac: 'a6:83:e7:2c:91:0f', ssid: 'Home-5G', band: '5g', signal: -58 }
+		] }] }
+	});
+	const iphone = reportedModel.clients.find((c) => c.name === 'iPhone-15');
+	const desktop = reportedModel.clients.find((c) => c.name === 'DESKTOP-7Q2K');
+	assert.equal(iphone.access.kind, 'wifi', 'AP-reported station is Wi-Fi');
+	assert.match(iphone.access.label, /5 GHz/, 'Wi-Fi label carries the band');
+	assert.match(iphone.access.sub, /Home-5G.*-58 dBm.*xiaomi-ap/,
+		'Wi-Fi sub carries SSID, signal and AP name');
+	assert.equal(iphone.active, true, 'AP-reported station counts as active');
+	assert.equal(desktop.access.kind, 'wired',
+		'LAN-side client absent from a fresh AP report is wired');
+	const reportedBranches = internals.topologyBranches(reportedModel);
+	assert.equal(reportedBranches[0].badge, '1 devices', 'LAN badge counts wired only');
+	assert.equal(reportedBranches[1].badge, '1 devices', 'Wi-Fi badge counts reported');
+	/* stale report (>180 s) is ignored: back to unknown/via AP */
+	assert.equal(internals.normalizeApStations(
+		{ aps: [{ name: 'xiaomi-ap', age: 999, stations: [] }] }), null,
+		'stale AP report dropped');
+	assert.equal(internals.normalizeApStations({ available: false, aps: [] }), null,
+		'no report: null, not an empty Wi-Fi list');
+	/* DPI honesty: empty apps without a read connection list is
+	 * no-source (null), not "DPI 0 apps" */
+	assert.equal(internals.normalizeOpenClash(
+		{ present: true, available: false, error: 'unreachable', apps: [] }).apps,
+		null, 'unreachable controller: apps null, not zero');
+	const zeroApps = internals.normalizeOpenClash(
+		{ present: true, available: true, connections_available: true, apps: [] }).apps;
+	assert.ok(Array.isArray(zeroApps) && zeroApps.length === 0,
+		'connection list read and empty: honest zero');
 });
 
 test('live traffic tabs are WAN/LAN only and the legend carries the chart peak', () => {
@@ -259,15 +334,15 @@ test('live traffic tabs are WAN/LAN only and the legend carries the chart peak',
 	assert.match(source, /pd-legend-peak/, 'peak legend item present');
 });
 
-test('menu-prism still mounts the old dashboard only on status/overview', () => {
+test('overview keeps only the stock detailed status; no old panel mounts there', () => {
 	const source = read('htdocs/luci-static/resources/menu-prism.js');
-	const calls = source.match(/this\.mountDashboard\(/g) || [];
-	assert.equal(calls.length, 1, 'exactly one mountDashboard call site');
-	assert.match(source,
-		/if\s*\(\s*dp\.join\('\/'\)\s*===\s*root\.name\s*\+\s*'\/status\/overview'\s*\)\s*this\.mountDashboard\(/,
-		'mountDashboard must stay guarded by the status/overview dispatch path');
-	assert.doesNotMatch(source, /prism\/dashboard/,
-		'the new dashboard page must not be wired through menu-prism');
+	assert.doesNotMatch(source, /this\.mountDashboard\(/,
+		'menu-prism must not mount the old dashboard panel on any page');
+	assert.match(source, /status\/prism-dashboard/,
+		'default home / logo target the Prism dashboard page');
+	const settings = read('htdocs/luci-static/resources/view/system/prism-update.js');
+	assert.doesNotMatch(settings, /dashboardSection|Customize on Overview/,
+		'settings no longer offers the removed overview panel layout');
 });
 
 test('dashboard.js loads no CDN or external resources; only the NAT test link is external', () => {
@@ -440,7 +515,7 @@ test('module switches/order live in Prism Theme Settings, not on the dashboard h
 	const settings = read('htdocs/luci-static/resources/view/system/prism-update.js');
 	assert.match(settings, /dashboardModulesSection\(\)/,
 		'settings page renders the module switches/order section');
-	assert.match(settings, /group\(tr\('Customize'\), \[dashboardSection\(data\), dashboardModulesSection\(\), simpleMenuSection\(data\)\]\)/,
+	assert.match(settings, /group\(tr\('Customize'\), \[dashboardModulesSection\(\), simpleMenuSection\(data\), apReportSection\(data\)\]\)/,
 		'module section sits in the Customize group');
 	assert.match(settings, /prism\.dashboard\.modules\.v1/,
 		'settings writes the same layout key the dashboard reads');
@@ -449,4 +524,15 @@ test('module switches/order live in Prism Theme Settings, not on the dashboard h
 	assert.doesNotMatch(css, /pd-customize/, 'customize panel styles removed');
 	assert.match(read('styles/17-update-page.css'), /\.cb-dashmod-list/,
 		'settings module list styles present');
+});
+
+test('app drawer icon is a node, not a stringified array', () => {
+	const dash = read('htdocs/luci-static/prism/dashboard.js');
+	/* appIconContent must return one node: the drawer passes it to
+	 * setChildren directly, an array there rendered as
+	 * "[object SVGSVGElement]" */
+	assert.match(dash, /function appIconContent\(a\) \{[\s\S]*?return svg;\s*\}/);
+	assert.doesNotMatch(dash, /return \[svg\];|return \[h\('b', \{ class: 'pd-app-mono'/);
+	assert.match(dash, /setChildren\(drawerIcon, appIconContent\(a\)\)/);
+	assert.match(dash, /\[appIconContent\(a\)\]/, 'card wraps the node in children');
 });

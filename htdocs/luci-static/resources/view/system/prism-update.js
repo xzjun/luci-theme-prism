@@ -18,10 +18,10 @@ const upgrade = call('upgrade', [ 'version' ]);
 const configure = call('configure', [ 'mirror' ]);
 const setDefaultHome = call('set_default_home', [ 'enabled' ]);
 const setContentWidth = call('set_content_width', [ 'width' ]);
-const setDashboard = call('set_dashboard', [ 'action', 'hero', 'topology', 'sections', 'monitor', 'tiles', 'details' ]);
 const setSimpleMenu = call('set_simple_menu', [ 'action', 'common', 'system' ]);
 const setLogo = call('logo', [ 'action' ]);
 const setLoginBackground = call('set_login_background', [ 'action', 'mode', 'city', 'opacity' ]);
+const setApReport = call('set_ap_report', [ 'action' ]);
 
 /* Must match the rpcd backend and its ACL (the only file cgi-upload may write). */
 const LOGO_UPLOAD = '/tmp/prism-logo.upload';
@@ -63,6 +63,7 @@ const errors = {
 	invalid_width: N_('Invalid content width setting.'),
 	invalid_dashboard: N_('Invalid dashboard layout.'),
 	invalid_simple_menu: N_('Invalid simple menu configuration.'),
+	invalid_ap_report: N_('Invalid AP reporting request.'),
 	invalid_mirror: N_('Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only).'),
 	/* logo */
 	logo_missing: N_('The uploaded file did not reach the router. Try again.'),
@@ -453,8 +454,8 @@ function weatherSection(data) {
 	});
 }
 
-/* The stock overview already contains Prism; offer an override only when
- * the firmware actually selects another page as its home. */
+/* The Prism dashboard is the default landing page; offer an override only
+ * when the firmware actually selects another page as its home. */
 function homeSection(data) {
 	let enabled = data.default_home === true;
 	const state = note();
@@ -478,7 +479,7 @@ function homeSection(data) {
 	input.disabled = !writable();
 	return row({
 		title: tr('Use Prism as the homepage'), labelFor: 'prism-default-home', status: state,
-		tip: tr('Off keeps the firmware homepage. On opens the overview with Prism. The logo always opens the Prism overview.'),
+		tip: tr('Off keeps the firmware homepage. On opens the Prism dashboard after login. The logo always opens the Prism dashboard.'),
 		control: E('span', { 'class': 'cbi-checkbox' }, [input])
 	});
 }
@@ -540,39 +541,6 @@ function widthSection(data) {
 		title: tr('Content width'), labelFor: 'prism-content-width', status: state,
 		tip: tr('Standard keeps a consistent maximum width across pages (1240–1720 px by screen size). Full width fills the available screen width. Saved on this router across devices and firmware upgrades.'),
 		control: input
-	});
-}
-
-function dashboardSection(data) {
-	let custom = !!data.dashboard_custom;
-	const state = note();
-	const openLink = E('a', {
-		'class': 'cbi-button cbi-button-action',
-		'href': (typeof L.url === 'function' ? L.url('admin', 'status', 'overview') : '#') + '#customize'
-	}, tr('Customize on Overview'));
-	const resetButton = E('button', {
-		'type': 'button',
-		'class': 'cbi-button cbi-button-reset',
-		'click': async () => {
-			resetButton.disabled = true;
-			state.textContent = tr('Saving…');
-			try {
-				const result = await setDashboard('reset', '', '', '', '', '', '');
-				if (result && result.error) state.textContent = message(result.error);
-				else { custom = false; state.textContent = tr('Default dashboard layout restored.'); }
-			}
-			catch (e) {
-				state.textContent = /denied|forbidden|403|-32002|ubus code 6/i.test(String(e && e.message || e)) ? message('logo_denied') : e.message;
-			}
-			finally { resetButton.disabled = !custom || !writable(); }
-		}
-	}, tr('Restore default'));
-	state.textContent = custom ? tr('Using a custom dashboard layout.') : tr('Using the default dashboard layout.');
-	resetButton.disabled = !custom || !writable();
-	return row({
-		title: tr('Dashboard layout'), status: state,
-		tip: tr('Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades.'),
-		control: actions([openLink, resetButton])
 	});
 }
 
@@ -737,6 +705,61 @@ function simpleMenuSection(data) {
 	});
 }
 
+/* ---- downstream AP station reporting token ----
+ * The AP runs prism-ap-report (served from /luci-static/prism/) and
+ * POSTs its wireless stations to this router with this token, so the
+ * dashboard can tell Wi-Fi clients behind the AP from wired ones.
+ * No token = receiver off. See docs/ap-report.md. */
+function apReportSection(data) {
+	let token = typeof data.ap_report_token === 'string' ? data.ap_report_token : '';
+	const state = note();
+	const input = E('input', {
+		'type': 'text', 'id': 'prism-ap-report-token', 'readonly': '',
+		'class': 'cbi-input-text', 'autocomplete': 'off',
+		'placeholder': tr('Not set — reporting is off')
+	});
+	const paint = () => {
+		input.value = token;
+		clearButton.disabled = !token || !writable();
+		generateButton.disabled = !writable();
+	};
+	const run = async (action) => {
+		generateButton.disabled = clearButton.disabled = true;
+		state.textContent = tr('Saving…');
+		try {
+			const result = await setApReport(action);
+			if (result && result.error) state.textContent = message(result.error);
+			else {
+				token = typeof result.ap_report_token === 'string'
+					? result.ap_report_token : '';
+				state.textContent = token
+					? tr('Token saved. Copy it into the AP script config.')
+					: tr('Reporting turned off.');
+			}
+		}
+		catch (e) {
+			state.textContent = /denied|forbidden|403|-32002|ubus code 6/i.test(String(e && e.message || e)) ? message('logo_denied') : e.message;
+		}
+		finally { paint(); }
+	};
+	const generateButton = E('button', {
+		'type': 'button', 'class': 'cbi-button cbi-button-action',
+		'click': () => run('generate')
+	}, tr('Generate token'));
+	const clearButton = E('button', {
+		'type': 'button', 'class': 'cbi-button cbi-button-reset',
+		'click': () => run('clear')
+	}, tr('Turn off'));
+	paint();
+	return row({
+		title: tr('AP station reporting'), labelFor: 'prism-ap-report-token',
+		status: state,
+		tip: tr('For a downstream AP (for example a Xiaomi router in AP mode behind this router): install prism-ap-report on the AP and put this token in its config. The AP then reports its Wi-Fi stations here, so the dashboard can tell wireless clients from wired ones. No token means reporting is off.'),
+		control: E('div', { 'class': 'cb-weather-row' },
+			[input, generateButton, clearButton])
+	});
+}
+
 /* ---- download mirror for online updates ---- */
 function mirrorSection(data) {
 	const input = E('input', {
@@ -873,11 +896,11 @@ return view.extend({
 		const updates = updateSections(data);
 		this.pollStatus = updates.sync;
 		poll.add(updates.sync, 2);
-		const customHome = data.home_info?.hasOverview && data.home_info.path && data.home_info.path !== 'admin/status/overview';
+		const customHome = data.home_info?.hasDashboard && data.home_info.path && data.home_info.path !== 'admin/status/prism-dashboard';
 		return E('div', { 'class': 'cbi-map cb-update' }, [
 			E('h2', {}, tr('Prism Theme Settings')),
 			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), loginPositionSection(data), loginOpacitySection(data), weatherSection(data), widthSection(data)]),
-			group(tr('Customize'), [dashboardSection(data), dashboardModulesSection(), simpleMenuSection(data)]),
+			group(tr('Customize'), [dashboardModulesSection(), simpleMenuSection(data), apReportSection(data)]),
 			group(tr('Updates'), [updates.main, updates.notes, mirrorSection(data), updates.log])
 		]);
 	},

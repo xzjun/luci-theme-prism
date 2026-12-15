@@ -9,8 +9,9 @@
 
 /*
  * Prism — LuCI glue.
- * Reads LuCI's menu tree, renders the sidebar / tab bar and mounts the
- * dashboard on Status → Overview. Everything visual lives in prism.js.
+ * Reads LuCI's menu tree and renders the sidebar / tab bar. Status →
+ * Overview stays the stock LuCI page; the Prism dashboard is its own
+ * page at Status → Prism Dashboard. Everything visual lives in prism.js.
  * All calls below are read-only, except the interface language switch.
  */
 
@@ -273,9 +274,10 @@ return baseclass.extend({
 		});
 
 		const app = document.querySelector('.cb-app');
-		/* Logo always opens Prism's overview. Only an explicit preference
+		/* Logo always opens the Prism dashboard. Only an explicit preference
 		 * changes bare entry URLs; direct firmware/plugin links stay usable. */
-		const home = known[root.name + '/status/overview'];
+		const home = known[root.name + '/status/prism-dashboard'] ||
+			known[root.name + '/status/overview'];
 		if (home) {
 			const brand = document.querySelector('.cb-brand');
 			if (brand) brand.href = home.url;
@@ -351,8 +353,8 @@ return baseclass.extend({
 				this.renderTabMenu(node, url);
 		}
 
-		if (dp.join('/') === root.name + '/status/overview')
-			this.mountDashboard(root.name, known);
+		/* Status → Overview is the stock LuCI detailed-status page only:
+		   no Prism panel is mounted above it any more. */
 	},
 
 	renderTabMenu(tree, url, level) {

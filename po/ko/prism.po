@@ -153,6 +153,10 @@ msgid "Another update operation is running."
 msgstr "다른 업데이트 작업이 진행 중입니다."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "AP station reporting"
+msgstr "AP 스테이션 보고"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "APK signature verification failed. Nothing was installed; signature checks remain enabled."
 msgstr "APK 서명 확인에 실패했습니다. 아무것도 설치하지 않았으며 서명 확인은 계속 켜져 있습니다."
 
@@ -276,10 +280,6 @@ msgstr "Prism 대시보드에 표시할 모듈과 순서를 선택합니다. 이
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
 msgstr "간편 사이드바에 표시할 페이지를 선택하고 순서를 정리합니다. 이 라우터에 저장되어 여러 기기와 펌웨어 업그레이드 후에도 유지됩니다."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
-msgstr "개요에 표시할 패널과 섹션 구성을 선택합니다. 이 라우터에 저장되어 여러 기기와 펌웨어 업그레이드 후에도 유지됩니다."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "City name (empty = automatic)"
@@ -434,10 +434,6 @@ msgstr "대시보드 사용자 지정"
 msgid "Customize menu"
 msgstr "메뉴 사용자 지정"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Customize on Overview"
-msgstr "개요에서 사용자 지정"
-
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -446,10 +442,6 @@ msgstr "간편 메뉴 사용자 지정"
 #: htdocs/luci-static/prism/prism.js
 msgid "Dark"
 msgstr "다크"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Dashboard layout"
-msgstr "대시보드 레이아웃"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -580,6 +572,10 @@ msgstr "메뉴 저장에 실패했습니다."
 msgid "Filtered: %s"
 msgstr "필터링됨: %s"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "For a downstream AP (for example a Xiaomi router in AP mode behind this router): install prism-ap-report on the AP and put this token in its config. The AP then reports its Wi-Fi stations here, so the dashboard can tell wireless clients from wired ones. No token means reporting is off."
+msgstr "하위 AP(예: 이 라우터 뒤의 AP 모드 샤오미 라우터)용: AP에 prism-ap-report를 설치하고 이 토큰을 설정에 넣으세요. AP가 Wi-Fi 스테이션을 여기로 보고하여 대시보드에서 무선 클라이언트와 유선 클라이언트를 구분할 수 있습니다. 토큰이 없으면 보고가 꺼집니다."
+
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Free"
@@ -613,6 +609,10 @@ msgstr "게이트웨이 정책"
 #: htdocs/luci-static/prism/prism.js
 msgid "GbE PHY"
 msgstr "GbE PHY"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Generate token"
+msgstr "토큰 생성"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "GitHub (opens in a new tab)"
@@ -717,6 +717,10 @@ msgid "Internet information"
 msgstr "인터넷 정보"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid AP reporting request."
+msgstr "잘못된 AP 보고 요청입니다."
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."
 msgstr "콘텐츠 너비 설정이 올바르지 않습니다."
 
@@ -741,6 +745,10 @@ msgstr "유효하지 않은 간편 메뉴 설정입니다."
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid update request."
 msgstr "잘못된 업데이트 요청입니다."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "IP-only connections"
+msgstr "IP 전용 연결"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
@@ -918,6 +926,10 @@ msgid "No application traffic source"
 msgstr "애플리케이션 트래픽 소스 없음"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "No built-in Wi-Fi"
+msgstr "내장 Wi-Fi 없음"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "No clients recorded on this port."
 msgstr "이 포트에 기록된 클라이언트가 없습니다."
 
@@ -980,7 +992,6 @@ msgstr "물리 인터페이스를 찾을 수 없음"
 msgid "No USB devices detected"
 msgstr "USB 기기가 감지되지 않음"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No wireless"
 msgstr "무선 없음"
@@ -1011,6 +1022,10 @@ msgstr "임시 저장 공간이 부족하거나 업데이트 파일을 만들 �
 msgid "Not installed"
 msgstr "설치되지 않음"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Not set — reporting is off"
+msgstr "설정 안 됨 — 보고 꺼짐"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "지금"
@@ -1026,8 +1041,8 @@ msgid "Off"
 msgstr "꺼짐"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Off keeps the firmware homepage. On opens the overview with Prism. The logo always opens the Prism overview."
-msgstr "끄면 펌웨어 홈페이지를 유지합니다. 켜면 Prism 패널이 있는 개요를 엽니다. 로고는 항상 Prism 개요를 엽니다."
+msgid "Off keeps the firmware homepage. On opens the Prism dashboard after login. The logo always opens the Prism dashboard."
+msgstr "끄면 펌웨어 홈페이지를 유지합니다. 켜면 로그인 후 Prism 대시보드를 엽니다. 로고는 항상 Prism 대시보드를 엽니다."
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -1064,6 +1079,22 @@ msgstr "개방형 네트워크"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Open the external NAT test in a new window"
 msgstr "외부 NAT 테스트를 새 창에서 열기"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller authentication failed; check the dashboard secret."
+msgstr "OpenClash 컨트롤러 인증에 실패했습니다. 대시보드 비밀키를 확인하세요."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller is unreachable; check that OpenClash is running."
+msgstr "OpenClash 컨트롤러에 연결할 수 없습니다. OpenClash가 실행 중인지 확인하세요."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash is disabled; enable it to identify applications."
+msgstr "OpenClash가 비활성화되어 있습니다. 앱을 식별하려면 활성화하세요."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash reported no live connections with a host name."
+msgstr "OpenClash에 호스트 이름이 있는 활성 연결이 없습니다."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
@@ -1231,6 +1262,10 @@ msgstr "제거"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Remove custom image"
 msgstr "사용자 이미지 삭제"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Reporting turned off."
+msgstr "보고가 꺼졌습니다."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Resources"
@@ -1453,6 +1488,10 @@ msgstr "업데이트가 중단되었습니다. 다시 시도하기 전에 설치
 msgid "The uploaded file did not reach the router. Try again."
 msgstr "업로드한 파일이 라우터에 도착하지 않았습니다. 다시 시도하세요."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "This router has no enabled Wi-Fi of its own: clients arriving over LAN may be wired or on a downstream AP, and the two cannot be told apart here."
+msgstr "이 라우터에는 활성화된 자체 Wi-Fi가 없습니다. LAN으로 들어오는 클라이언트는 유선이거나 하위 AP에 있을 수 있으며 여기서는 구분할 수 없습니다."
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "이 SVG에는 스크립트, 이벤트 핸들러, 링크 또는 포함된 문서가 있어 거부되었습니다. 일반 SVG 또는 PNG로 저장하세요."
@@ -1460,6 +1499,10 @@ msgstr "이 SVG에는 스크립트, 이벤트 핸들러, 링크 또는 포함된
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "오늘의 Bing 배경화면: %s"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Token saved. Copy it into the AP script config."
+msgstr "토큰이 저장되었습니다. AP 스크립트 설정에 복사하세요."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Totals cover live OpenClash connections for this host; they fall as connections close."
@@ -1472,6 +1515,10 @@ msgstr "트래픽 인터페이스"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
 msgstr "로그인 카드 배경의 투명도입니다. 1은 현재 유리 효과를 유지하고, 0은 카드를 완전히 투명하게 만들어 텍스트와 컨트롤만 배경 위에 떠 있게 합니다."
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Turn off"
+msgstr "끄기"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "TV"
@@ -1489,6 +1536,10 @@ msgstr "사용할 수 없음"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Unknown"
 msgstr "알 수 없음"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Unknown / via AP"
+msgstr "알 수 없음 / AP 경유"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1571,16 +1622,8 @@ msgid "Used"
 msgstr "사용 중"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom dashboard layout."
-msgstr "사용자 지정 대시보드 레이아웃을 사용 중입니다."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using a custom simple menu."
 msgstr "사용자 지정 간편 메뉴를 사용 중입니다."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default dashboard layout."
-msgstr "기본 대시보드 레이아웃을 사용 중입니다."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using the default simple menu."
@@ -1642,6 +1685,10 @@ msgstr "유선"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Wired clients"
 msgstr "유선 클라이언트"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "wired or downstream AP"
+msgstr "유선 또는 하위 AP"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Wireless"

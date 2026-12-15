@@ -1,0 +1,81 @@
+#!/bin/sh
+# Prism AP station report receiver (uhttpd CGI on the main router).
+#
+# A downstream AP (e.g. a Xiaomi router in AP mode behind a
+# wireless-less soft router) POSTs its associated stations here so
+# the Prism dashboard can tell Wi-Fi clients apart from wired ones:
+#
+#   POST /cgi-bin/prism-ap-report?ap=<name>
+#   X-Prism-Token: <prism.ap_report.token>
+#   body: mac <TAB> ssid <TAB> band(2g|5g|6g|60g) <TAB> signal-dBm
+#         one line per station; an empty body clears the AP's list.
+#
+# Reporting is off until a token is set (System -> Prism Theme
+# Settings -> AP station reporting). Reports land in
+# /tmp/prism-ap/<name>.tsv with a "#at=<epoch>" header and are read
+# by the luci.prism_dashboard ap_stations method; anything older
+# than 180 s is ignored there. Every field is re-validated here —
+# the AP is trusted with the token, not with arbitrary file writes.
+# See docs/ap-report.md.
+
+report_dir=/tmp/prism-ap
+max_bytes=65536
+max_stations=256
+
+reply() { # status text
+	printf 'Status: %s\r\nContent-Type: text/plain\r\n\r\n%s\n' "$1" "$2"
+	exit 0
+}
+
+[ "$REQUEST_METHOD" = POST ] || reply '405 Method Not Allowed' 'POST only'
+
+token=$(uci -q get prism.ap_report.token 2>/dev/null)
+case "$token" in
+	''|*[!A-Za-z0-9_-]*) reply '403 Forbidden' 'reporting is off' ;;
+esac
+[ "${#token}" -ge 16 ] && [ "${#token}" -le 128 ] ||
+	reply '403 Forbidden' 'reporting is off'
+# Length first, then a full compare; the token only gates LAN writes.
+[ "$HTTP_X_PRISM_TOKEN" = "$token" ] ||
+	reply '403 Forbidden' 'bad token'
+
+ap=$(printf '%s' "$QUERY_STRING" |
+	sed -n 's/.*\(^\|&\)ap=\([A-Za-z0-9_-]\{1,32\}\).*/\2/p')
+[ -n "$ap" ] || reply '400 Bad Request' 'missing ap name'
+
+case "$CONTENT_LENGTH" in
+	''|*[!0-9]*) reply '400 Bad Request' 'bad length' ;;
+esac
+[ "$CONTENT_LENGTH" -le "$max_bytes" ] ||
+	reply '413 Payload Too Large' 'too large'
+
+mkdir -p "$report_dir" 2>/dev/null || reply '500 Internal Server Error' 'state'
+chmod 755 "$report_dir" 2>/dev/null || :
+
+tmp="$report_dir/.$ap.tmp.$$"
+trap 'rm -f "$tmp"' EXIT INT TERM
+{
+	printf '#at=%s ap=%s\n' "$(date +%s)" "$ap"
+	head -c "$CONTENT_LENGTH" | head -n "$max_stations" |
+	awk -F'\t' '
+		{
+			mac = tolower($1)
+			if (mac !~ /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/) next
+			if (mac == "00:00:00:00:00:00" ||
+			    mac == "ff:ff:ff:ff:ff:ff") next
+			if (seen[mac]++) next
+			ssid = $2
+			gsub(/[\r\n\t]/, " ", ssid)
+			ssid = substr(ssid, 1, 64)
+			band = ($3 == "2g" || $3 == "5g" || $3 == "6g" ||
+				$3 == "60g") ? $3 : ""
+			sig = $4
+			if (sig !~ /^-?[0-9]+$/ || sig < -120 || sig > 0) sig = ""
+			printf "%s\t%s\t%s\t%s\n", mac, ssid, band, sig
+		}'
+} > "$tmp" || reply '500 Internal Server Error' 'state'
+chmod 644 "$tmp" 2>/dev/null || :
+mv -f "$tmp" "$report_dir/$ap.tsv" ||
+	reply '500 Internal Server Error' 'state'
+trap - EXIT INT TERM
+reply '200 OK' 'ok'

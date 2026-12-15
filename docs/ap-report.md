@@ -1,0 +1,99 @@
+# AP station reporting（下级 AP 无线站上报）
+
+软路由本身没有 Wi-Fi、下级挂一台 AP（例如小米路由 AP 模式）时，
+软路由只能看到所有设备都从 LAN 口进来，分不清有线还是无线。
+装上这个小脚本后，AP 每 20 秒把自己关联的无线站
+（MAC / SSID / 频段 / 信号）上报给软路由，Prism 仪表盘合并后
+就能准确区分：上报名单里的显示「Wi-Fi · 频段 / SSID · 信号 · AP 名」，
+不在名单里、又确实在 LAN 上活跃的判定为有线。
+
+拓扑示例（下文按此地址写，换成你自己的即可）：
+
+```
+光猫 → 软路由 PPPoE 拨号 (ImmortalWrt, 192.168.100.1, 无 Wi-Fi)
+     → 小米路由 AP 模式 (ImmortalWrt, 192.168.100.2)
+     → 手机 / iPad / 电视等无线设备
+```
+
+## 1. 软路由上生成令牌
+
+系统 → Prism 主题设置 → 自定义 → **AP 站点上报**，点「生成令牌」，
+把令牌复制下来。没生成令牌时接收端是关闭的，任何上报都会被拒绝。
+
+也可以用命令行：
+
+```sh
+ssh root@192.168.100.1
+uci set prism.ap_report=ap_report
+uci set prism.ap_report.token="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+uci commit prism
+uci get prism.ap_report.token
+```
+
+## 2. 小米 AP 上安装脚本
+
+脚本随主题发布在软路由的静态目录里，在 AP 上直接下载：
+
+```sh
+ssh root@192.168.100.2
+wget -O /usr/bin/prism-ap-report \
+  http://192.168.100.1/luci-static/prism/ap-report.sh
+chmod +x /usr/bin/prism-ap-report
+cat > /etc/prism-ap-report.conf <<'EOF'
+ROUTER=192.168.100.1
+TOKEN=<第 1 步生成的令牌>
+AP_NAME=xiaomi-ap
+INTERVAL=20
+EOF
+chmod 600 /etc/prism-ap-report.conf
+```
+
+先手动测一次（无输出、退出码 0 即成功）：
+
+```sh
+prism-ap-report once && echo OK
+```
+
+## 3. 让它常驻
+
+装成服务（推荐，开机自启、挂了自动拉起）：
+
+```sh
+wget -O /etc/init.d/prism-ap-report \
+  http://192.168.100.1/luci-static/prism/ap-report.init
+chmod +x /etc/init.d/prism-ap-report
+/etc/init.d/prism-ap-report enable
+/etc/init.d/prism-ap-report start
+```
+
+或者用 cron 每分钟跑一次（`crontab -e` 加一行）：
+
+```
+* * * * * /usr/bin/prism-ap-report once
+```
+
+## 4. 验证
+
+打开软路由的 Prism 仪表盘 → 客户端：连小米 AP 的设备应显示
+「Wi-Fi · 5 GHz / SSID · -xx dBm · xiaomi-ap」，有线设备显示「有线」，
+拓扑的 LAN / Wi-Fi 计数也随之分开。有线/无线页签计数同步生效。
+
+## 说明与边界
+
+- **多台 AP**：每台都装脚本，`AP_NAME` 取不同名字即可
+  （只允许字母、数字、`-`、`_`），令牌共用同一个。
+- **有线判定前提**：新鲜的上报名单被当作该 AP 的完整无线名单。
+  如果还有没装脚本的 AP，它下面的无线设备会被误判为有线；
+  要么都装上，要么关掉上报（设置页「关闭」或删令牌）回到
+  「未知 / 经 AP」。
+- **时效**：上报超过 180 秒没更新就自动失效，仪表盘回到
+  「未知 / 经 AP」，不会拿旧名单冒充。AP 关机、脚本停了都一样。
+- **安全**：上报走局域网明文 HTTP，令牌只用来挡住无关设备
+  乱写名单，不要把令牌发给别人；怀疑泄露就在设置页重新生成，
+  然后更新 AP 上的配置。接收端对每行数据都做校验，
+  最多收 256 台站、64 KB。
+- **数据来源**：脚本优先用 `iw dev <接口> station dump`，
+  没有 `iw` 时退到 `ubus call iwinfo assoclist`。
+  只上报 MAC / SSID / 频段 / 信号，不上报流量内容。
+- 软路由自己带 Wi-Fi 时不需要这个功能，仪表盘直接读本机
+  assoclist；两者同时存在时本机数据优先。

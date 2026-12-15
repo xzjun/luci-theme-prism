@@ -8,7 +8,8 @@
           "gateway_latency",
           "openclash_status",
           "remark_list",
-          "client_traffic"
+          "client_traffic",
+          "ap_stations"
         ]
       }
     },

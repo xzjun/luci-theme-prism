@@ -153,6 +153,10 @@ msgid "Another update operation is running."
 msgstr "別の更新処理が実行中です。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "AP station reporting"
+msgstr "APステーション報告"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "APK signature verification failed. Nothing was installed; signature checks remain enabled."
 msgstr "APK の署名検証に失敗しました。何もインストールされていません。署名検証は有効のままです。"
 
@@ -276,10 +280,6 @@ msgstr "Prism ダッシュボードに表示するモジュールとその順序
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
 msgstr "シンプルモードのサイドバーに表示するページと並び順を設定します。設定はルーターに保存され、デバイス間およびファームウェア更新後も維持されます。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
-msgstr "概要ページに表示するパネルとセクション構成を選択します。設定はルーターに保存され、デバイス間およびファームウェア更新後も維持されます。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "City name (empty = automatic)"
@@ -434,10 +434,6 @@ msgstr "ダッシュボードをカスタマイズ"
 msgid "Customize menu"
 msgstr "メニューをカスタマイズ"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Customize on Overview"
-msgstr "概要でカスタマイズ"
-
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -446,10 +442,6 @@ msgstr "シンプルメニューをカスタマイズ"
 #: htdocs/luci-static/prism/prism.js
 msgid "Dark"
 msgstr "ダーク"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Dashboard layout"
-msgstr "ダッシュボードのレイアウト"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -580,6 +572,10 @@ msgstr "メニューの保存に失敗しました。"
 msgid "Filtered: %s"
 msgstr "絞り込み：%s"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "For a downstream AP (for example a Xiaomi router in AP mode behind this router): install prism-ap-report on the AP and put this token in its config. The AP then reports its Wi-Fi stations here, so the dashboard can tell wireless clients from wired ones. No token means reporting is off."
+msgstr "下流AP（例：このルーターの後ろにあるAPモードのXiaomiルーター）用：APにprism-ap-reportをインストールし、このトークンをその設定に入れてください。APがWi-Fiステーションをここに報告し、ダッシュボードで無線クライアントと有線クライアントを区別できるようになります。トークンがない場合は報告オフです。"
+
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Free"
@@ -613,6 +609,10 @@ msgstr "ゲートウェイポリシー"
 #: htdocs/luci-static/prism/prism.js
 msgid "GbE PHY"
 msgstr "GbE PHY"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Generate token"
+msgstr "トークンを生成"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "GitHub (opens in a new tab)"
@@ -717,6 +717,10 @@ msgid "Internet information"
 msgstr "インターネット情報"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid AP reporting request."
+msgstr "AP報告リクエストが無効です。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."
 msgstr "コンテンツ幅の設定が無効です。"
 
@@ -741,6 +745,10 @@ msgstr "無効なシンプルメニュー設定です。"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid update request."
 msgstr "無効な更新リクエストです。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "IP-only connections"
+msgstr "IP のみの接続"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
@@ -918,6 +926,10 @@ msgid "No application traffic source"
 msgstr "アプリトラフィックのデータ源なし"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "No built-in Wi-Fi"
+msgstr "内蔵 Wi-Fi なし"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "No clients recorded on this port."
 msgstr "このポートに記録されたクライアントはありません。"
 
@@ -980,7 +992,6 @@ msgstr "物理インターフェイスが見つかりません"
 msgid "No USB devices detected"
 msgstr "USB デバイスが検出されません"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No wireless"
 msgstr "無線なし"
@@ -1011,6 +1022,10 @@ msgstr "一時領域が不足しているか、更新ファイルを作成でき
 msgid "Not installed"
 msgstr "未インストール"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Not set — reporting is off"
+msgstr "未設定 — 報告はオフ"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "現在"
@@ -1026,8 +1041,8 @@ msgid "Off"
 msgstr "オフ"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Off keeps the firmware homepage. On opens the overview with Prism. The logo always opens the Prism overview."
-msgstr "オフではファームウェアのホームページを使用します。オンでは Prism パネル付きの概要を開きます。ロゴは常に Prism の概要を開きます。"
+msgid "Off keeps the firmware homepage. On opens the Prism dashboard after login. The logo always opens the Prism dashboard."
+msgstr "オフではファームウェアのホームページを使用します。オンではログイン後に Prism ダッシュボードを開きます。ロゴは常に Prism ダッシュボードを開きます。"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -1064,6 +1079,22 @@ msgstr "オープンネットワーク"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Open the external NAT test in a new window"
 msgstr "外部 NAT テストを新しいウィンドウで開く"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller authentication failed; check the dashboard secret."
+msgstr "OpenClash コントローラーの認証に失敗しました。ダッシュボードのシークレットを確認してください。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller is unreachable; check that OpenClash is running."
+msgstr "OpenClash コントローラーに到達できません。OpenClash が実行中か確認してください。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash is disabled; enable it to identify applications."
+msgstr "OpenClash が無効です。アプリを識別するには有効にしてください。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash reported no live connections with a host name."
+msgstr "OpenClash にホスト名のあるアクティブな接続がありません。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
@@ -1231,6 +1262,10 @@ msgstr "削除"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Remove custom image"
 msgstr "カスタム画像を削除"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Reporting turned off."
+msgstr "報告をオフにしました。"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Resources"
@@ -1453,6 +1488,10 @@ msgstr "更新が中断されました。再試行する前にインストール
 msgid "The uploaded file did not reach the router. Try again."
 msgstr "アップロードしたファイルがルーターに届きませんでした。もう一度お試しください。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "This router has no enabled Wi-Fi of its own: clients arriving over LAN may be wired or on a downstream AP, and the two cannot be told apart here."
+msgstr "このルーターには有効な自前 Wi-Fi がありません。LAN 経由のクライアントは有線か下流 AP 経由か、ここでは区別できません。"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "この SVG にはスクリプト、イベントハンドラー、リンク、または埋め込み文書が含まれているため拒否されました。通常の SVG または PNG として保存し直してください。"
@@ -1460,6 +1499,10 @@ msgstr "この SVG にはスクリプト、イベントハンドラー、リン�
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "今日の Bing 壁紙：%s"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Token saved. Copy it into the AP script config."
+msgstr "トークンを保存しました。APスクリプトの設定にコピーしてください。"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Totals cover live OpenClash connections for this host; they fall as connections close."
@@ -1472,6 +1515,10 @@ msgstr "通信量のインターフェイス"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
 msgstr "ログインカード背景の透明度。1 は現在のガラスの見た目を維持し、0 はカードを完全に透明にして、文字とコントロールだけが背景の上に浮かびます。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Turn off"
+msgstr "オフにする"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "TV"
@@ -1489,6 +1536,10 @@ msgstr "利用不可"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Unknown"
 msgstr "不明"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Unknown / via AP"
+msgstr "不明 / AP 経由"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1571,16 +1622,8 @@ msgid "Used"
 msgstr "使用中"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom dashboard layout."
-msgstr "カスタムのダッシュボードレイアウトを使用中です。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using a custom simple menu."
 msgstr "カスタムのシンプルメニューを使用中です。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default dashboard layout."
-msgstr "デフォルトのダッシュボードレイアウトを使用中です。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using the default simple menu."
@@ -1642,6 +1685,10 @@ msgstr "有線"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Wired clients"
 msgstr "有線クライアント"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "wired or downstream AP"
+msgstr "有線または下流 AP"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Wireless"

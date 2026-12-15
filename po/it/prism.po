@@ -153,6 +153,10 @@ msgid "Another update operation is running."
 msgstr "È già in corso un’altra operazione di aggiornamento."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "AP station reporting"
+msgstr "Segnalazione stazioni AP"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "APK signature verification failed. Nothing was installed; signature checks remain enabled."
 msgstr "Verifica della firma APK non riuscita. Non è stato installato nulla; la verifica delle firme resta attiva."
 
@@ -276,10 +280,6 @@ msgstr "Scegli quali moduli compaiono nella dashboard Prism e il loro ordine. Sa
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
 msgstr "Scegli quali pagine mostrare nella barra laterale Semplice e disponi il loro ordine. Salvato sul router tra dispositivi e aggiornamenti firmware."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
-msgstr "Scegli quali pannelli mostrare in Panoramica e disponili in sezioni. Salvato sul router tra dispositivi e aggiornamenti firmware."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "City name (empty = automatic)"
@@ -434,10 +434,6 @@ msgstr "Personalizza dashboard"
 msgid "Customize menu"
 msgstr "Personalizza menu"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Customize on Overview"
-msgstr "Personalizza in Panoramica"
-
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -446,10 +442,6 @@ msgstr "Personalizza menu semplice"
 #: htdocs/luci-static/prism/prism.js
 msgid "Dark"
 msgstr "Scuro"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Dashboard layout"
-msgstr "Layout dashboard"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -580,6 +572,10 @@ msgstr "Salvataggio del menu non riuscito."
 msgid "Filtered: %s"
 msgstr "Filtrato: %s"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "For a downstream AP (for example a Xiaomi router in AP mode behind this router): install prism-ap-report on the AP and put this token in its config. The AP then reports its Wi-Fi stations here, so the dashboard can tell wireless clients from wired ones. No token means reporting is off."
+msgstr "Per un AP a valle (ad esempio un router Xiaomi in modalità AP dietro questo router): installa prism-ap-report sull’AP e inserisci questo token nella sua configurazione. L’AP segnalerà qui le sue stazioni Wi-Fi, così la dashboard potrà distinguere i client wireless da quelli cablati. Nessun token significa segnalazione disattivata."
+
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Free"
@@ -613,6 +609,10 @@ msgstr "Criterio gateway"
 #: htdocs/luci-static/prism/prism.js
 msgid "GbE PHY"
 msgstr "PHY GbE"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Generate token"
+msgstr "Genera token"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "GitHub (opens in a new tab)"
@@ -717,6 +717,10 @@ msgid "Internet information"
 msgstr "Informazioni Internet"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid AP reporting request."
+msgstr "Richiesta di segnalazione AP non valida."
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."
 msgstr "Impostazione della larghezza contenuto non valida."
 
@@ -741,6 +745,10 @@ msgstr "Configurazione del menu semplice non valida."
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid update request."
 msgstr "Richiesta di aggiornamento non valida."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "IP-only connections"
+msgstr "Connessioni solo IP"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
@@ -918,6 +926,10 @@ msgid "No application traffic source"
 msgstr "Nessuna fonte di traffico applicazioni"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "No built-in Wi-Fi"
+msgstr "Nessun Wi-Fi integrato"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "No clients recorded on this port."
 msgstr "Nessun client registrato su questa porta."
 
@@ -980,7 +992,6 @@ msgstr "Nessuna interfaccia fisica trovata"
 msgid "No USB devices detected"
 msgstr "Nessun dispositivo USB rilevato"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No wireless"
 msgstr "Nessun Wi-Fi"
@@ -1011,6 +1022,10 @@ msgstr "Spazio temporaneo insufficiente o impossibile creare i file di aggiornam
 msgid "Not installed"
 msgstr "Non installato"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Not set — reporting is off"
+msgstr "Non impostato — segnalazione disattivata"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "Ora"
@@ -1026,8 +1041,8 @@ msgid "Off"
 msgstr "Spento"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Off keeps the firmware homepage. On opens the overview with Prism. The logo always opens the Prism overview."
-msgstr "Disattivato mantiene la pagina iniziale del firmware. Attivato apre la panoramica con Prism. Il logo apre sempre la panoramica di Prism."
+msgid "Off keeps the firmware homepage. On opens the Prism dashboard after login. The logo always opens the Prism dashboard."
+msgstr "Disattivato mantiene la pagina iniziale del firmware. Attivato apre la dashboard Prism dopo l’accesso. Il logo apre sempre la dashboard Prism."
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -1064,6 +1079,22 @@ msgstr "Rete aperta"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Open the external NAT test in a new window"
 msgstr "Apri il test NAT esterno in una nuova finestra"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller authentication failed; check the dashboard secret."
+msgstr "Autenticazione al controller OpenClash non riuscita; controlla il segreto della dashboard."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller is unreachable; check that OpenClash is running."
+msgstr "Controller OpenClash non raggiungibile; verifica che OpenClash sia in esecuzione."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash is disabled; enable it to identify applications."
+msgstr "OpenClash è disattivato; attivalo per identificare le applicazioni."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash reported no live connections with a host name."
+msgstr "OpenClash non ha segnalato connessioni attive con nome host."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
@@ -1231,6 +1262,10 @@ msgstr "Rimuovi"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Remove custom image"
 msgstr "Rimuovi immagine personalizzata"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Reporting turned off."
+msgstr "Segnalazione disattivata."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Resources"
@@ -1453,6 +1488,10 @@ msgstr "L’aggiornamento è stato interrotto. Controlla la versione installata 
 msgid "The uploaded file did not reach the router. Try again."
 msgstr "Il file caricato non è arrivato al router. Riprova."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "This router has no enabled Wi-Fi of its own: clients arriving over LAN may be wired or on a downstream AP, and the two cannot be told apart here."
+msgstr "Questo router non ha un Wi-Fi proprio attivo: i client che arrivano via LAN possono essere cablati o su un AP a valle, e qui non sono distinguibili."
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "Questo SVG contiene script, gestori di eventi, link o documenti incorporati ed è stato rifiutato. Salvalo come SVG semplice o PNG."
@@ -1460,6 +1499,10 @@ msgstr "Questo SVG contiene script, gestori di eventi, link o documenti incorpor
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "Sfondo Bing di oggi: %s"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Token saved. Copy it into the AP script config."
+msgstr "Token salvato. Copialo nella configurazione dello script AP."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Totals cover live OpenClash connections for this host; they fall as connections close."
@@ -1472,6 +1515,10 @@ msgstr "Interfaccia del traffico"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
 msgstr "Trasparenza dello sfondo della scheda di accesso. 1 mantiene l'attuale aspetto vetro; 0 rende la scheda completamente trasparente, così solo testo e controlli galleggiano sullo sfondo."
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Turn off"
+msgstr "Disattiva"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "TV"
@@ -1489,6 +1536,10 @@ msgstr "Non disponibile"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Unknown"
 msgstr "Sconosciuto"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Unknown / via AP"
+msgstr "Sconosciuto / via AP"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1571,16 +1622,8 @@ msgid "Used"
 msgstr "Usata"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom dashboard layout."
-msgstr "È attivo un layout personalizzato della dashboard."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using a custom simple menu."
 msgstr "È attivo un menu semplice personalizzato."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default dashboard layout."
-msgstr "È attivo il layout predefinito della dashboard."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using the default simple menu."
@@ -1642,6 +1685,10 @@ msgstr "Cablato"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Wired clients"
 msgstr "Client cablati"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "wired or downstream AP"
+msgstr "cablato o AP a valle"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Wireless"

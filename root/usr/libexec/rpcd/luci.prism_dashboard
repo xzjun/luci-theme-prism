@@ -21,6 +21,11 @@
 #                            whitelist of fields leaves this script.
 #   remark_list / remark_set per-device notes in UCI prism.remarks
 #                            (option mac_<mac12> -> note).
+#   ap_stations              wireless stations reported by downstream
+#                            APs (prism-ap-report script -> CGI ->
+#                            /tmp/prism-ap/<ap>.tsv), so Wi-Fi clients
+#                            behind an AP can be told apart from wired
+#                            ones; reports older than 180 s are dropped.
 #   client_traffic           per-MAC byte counters aggregated from
 #                            nf_conntrack accounting (the fallback when
 #                            neither nlbwmon nor nft counters exist);
@@ -42,6 +47,7 @@ conntrack_file=/proc/net/nf_conntrack
 arp_file=/proc/net/arp
 leases_file=/tmp/dhcp.leases
 acct_file=/proc/sys/net/netfilter/nf_conntrack_acct
+ap_report_dir=/tmp/prism-ap
 tab=$(printf '\t')
 
 error_reply() { json_init; json_add_string error "$1"; json_dump; }
@@ -412,13 +418,13 @@ fetch_controller() {
 	fetch_code=$(
 		if [ -n "$oc_secret" ]; then
 			printf 'header = "Authorization: Bearer %s"\n' "$_esc"
-		fi | curl --config - --silent --connect-timeout 1 --max-time 3 \
-			--max-filesize 4194304 --output "$3" \
+		fi | curl --config - --silent --connect-timeout 1 --max-time 5 \
+			--max-filesize 16777216 --output "$3" \
 			--write-out '%{http_code}' \
 			"http://127.0.0.1:$1$2" 2>/dev/null 9>&-
 	)
 	valid_uint "$fetch_code" || fetch_code=000
-	if [ -f "$3" ] && [ "$(wc -c < "$3")" -gt 4194304 ]; then
+	if [ -f "$3" ] && [ "$(wc -c < "$3")" -gt 16777216 ]; then
 		rm -f "$3"
 		fetch_code=000
 	fi
@@ -558,15 +564,18 @@ openclash_status() {
 	oc_secret=$(uci -q get openclash.config.dashboard_password 2>/dev/null)
 	[ -n "$oc_secret" ] ||
 		oc_secret=$(uci -q get openclash.config.secret 2>/dev/null)
-	# Controller port candidates from UCI (option name differs between
-	# OpenClash generations); 9090 is its documented default.
+	# Controller port candidates from UCI: cn_port is OpenClash's
+	# documented API port (external-controller, default 9090); the
+	# other names are legacy/foreign guesses kept as fallbacks, and
+	# 9090 itself is always tried last so a stale option pointing
+	# elsewhere cannot hide a controller on the default port.
 	candidates=''
-	for opt in cn_dashboard_port dashboard_port cn_port; do
+	for opt in cn_port cn_dashboard_port dashboard_port; do
 		p=$(uci -q get "openclash.config.$opt" 2>/dev/null)
 		valid_port "$p" || continue
 		case " $candidates " in *" $p "*) ;; *) candidates="$candidates $p" ;; esac
 	done
-	[ -n "$candidates" ] || candidates=' 9090'
+	case " $candidates " in *' 9090 '*) ;; *) candidates="$candidates 9090" ;; esac
 
 	proxies_file="$state_dir/oc-proxies.$$"
 	connections_file="$state_dir/oc-connections.$$"
@@ -586,13 +595,16 @@ openclash_status() {
 
 	chosen=''
 	oc_error=unreachable
+	auth_seen=0
 	for port in $candidates; do
 		rm -f "$proxies_file"
 		fetch_controller "$port" /proxies "$proxies_file"
 		case "$fetch_code" in
 			401|403)
-				oc_error=auth_failed
-				break
+				# A wrong-port service (proxy auth etc.) can answer
+				# 401/403 too; only report auth failure when no
+				# candidate yields a working controller.
+				auth_seen=1
 				;;
 			200)
 				jf "$proxies_file" '@.proxies[*].name' |
@@ -611,6 +623,7 @@ openclash_status() {
 		esac
 	done
 	if [ -z "$chosen" ]; then
+		[ "$auth_seen" = 1 ] && oc_error=auth_failed
 		oc_secret=''
 		rm -f "$proxies_file" "$connections_file" "$names_file" \
 			"$types_file" "$pairs_file" "$oc_groups_file" \
@@ -674,15 +687,51 @@ openclash_status() {
 			oc_conn_available=1
 			oc_download=$down
 			oc_upload=$up
+			hosts_raw="$state_dir/oc-hosts-raw.$$"
+			sniff_file="$state_dir/oc-sniff.$$"
+			dst_file="$state_dir/oc-dst.$$"
+			payload_file="$state_dir/oc-payload.$$"
 			jf "$connections_file" '@.connections[*].metadata.host' |
-				clean_lines | head -n 4096 > "$hosts_file"
+				clean_lines | head -n 4096 > "$hosts_raw"
+			jf "$connections_file" '@.connections[*].metadata.sniffHost' |
+				clean_lines | head -n 4096 > "$sniff_file"
+			jf "$connections_file" '@.connections[*].metadata.destinationIP' |
+				clean_lines | head -n 4096 > "$dst_file"
+			jf "$connections_file" '@.connections[*].rulePayload' |
+				clean_lines | head -n 4096 > "$payload_file"
 			jf "$connections_file" '@.connections[*].rule' |
 				clean_lines | head -n 4096 > "$rules_raw"
 			jf "$connections_file" '@.connections[*].chains[0]' |
 				clean_lines | head -n 4096 > "$outbounds_raw"
 			oc_connections=$(wc -l < "$rules_raw" | tr -d ' ')
-			oc_ip_connections=$(awk '$0 == "" { c++ }
-				END { print c + 0 }' "$hosts_file")
+			# Field arrays stay index-aligned only when jsonfilter
+			# emits one line per connection; an omitempty field
+			# (sniffHost) can come back short. A short array is
+			# dropped wholesale rather than misaligning every row.
+			for _f in "$hosts_raw" "$sniff_file" "$dst_file" "$payload_file"; do
+				if [ "$(wc -l < "$_f" | tr -d ' ')" != "$oc_connections" ]; then
+					awk -v n="$oc_connections" \
+						'BEGIN { for (i = 0; i < n; i++) print "" }' > "$_f.pad"
+					mv -f "$_f.pad" "$_f"
+				fi
+			done
+			# Effective host: metadata.host, else the sniffed SNI/Host
+			# name (TUN/redir modes often leave host empty), else a
+			# Domain/DomainSuffix rule payload, else the destination
+			# IP so the traffic still aggregates honestly as IP-only.
+			paste "$hosts_raw" "$sniff_file" "$payload_file" \
+				"$rules_raw" "$dst_file" |
+			awk -F'\t' '{
+				h = $1
+				if (h == "") h = $2
+				if (h == "" && ($4 == "Domain" || $4 == "DomainSuffix")) h = $3
+				if (h == "") h = $5
+				print h
+			}' > "$hosts_file"
+			oc_ip_connections=$(paste "$hosts_raw" "$sniff_file" |
+				awk -F'\t' '$1 == "" && $2 == "" { c++ }
+					END { print c + 0 }')
+			rm -f "$hosts_raw" "$sniff_file" "$dst_file" "$payload_file"
 			dist_top "$hosts_file" "$oc_domains_file"
 			dist_top "$rules_raw" "$oc_rules_file"
 			dist_top "$outbounds_raw" "$oc_outbounds_file"
@@ -894,9 +943,73 @@ remark_set() {
 	json_add_boolean changed 1; json_dump
 }
 
+# ---- downstream AP station reports ------------------------------------------
+# Files written by the prism-ap-report CGI: "#at=<epoch> ap=<name>"
+# header, then mac/ssid/band/signal TSV lines (already validated
+# there; re-validated here because /tmp is world-writable).
+ap_stations() {
+	now=$(date +%s)
+	json_init
+	json_add_array aps
+	ap_count=0
+	for file in "$ap_report_dir"/*.tsv; do
+		[ -f "$file" ] && [ ! -L "$file" ] || continue
+		[ "$ap_count" -lt 8 ] || break
+		name=${file##*/}; name=${name%.tsv}
+		case "$name" in ''|*[!A-Za-z0-9_-]*) continue ;; esac
+		header=$(head -n 1 "$file" 2>/dev/null)
+		at=$(printf '%s' "$header" |
+			sed -n 's/^#at=\([0-9]\{1,15\}\) .*/\1/p')
+		valid_uint "$at" || continue
+		age=$((now - at))
+		[ "$age" -ge 0 ] && [ "$age" -le 180 ] || continue
+		json_add_object ""
+		json_add_string name "$name"
+		json_add_int age "$age"
+		json_add_array stations
+		station_count=0
+		while IFS=$tab read -r _mac _ssid _band _sig; do
+			[ "$station_count" -lt 256 ] || break
+			norm_mac "$_mac" || continue
+			case "$_band" in 2g|5g|6g|60g) ;; *) _band='' ;; esac
+			case "$_sig" in
+				-[0-9]*|[0-9]*)
+					printf '%s\n' "$_sig" |
+						grep -Eq '^-?[0-9]{1,3}$' || _sig=''
+					;;
+				*) _sig='' ;;
+			esac
+			if [ -n "$_sig" ] &&
+			   { [ "$_sig" -lt -120 ] || [ "$_sig" -gt 0 ]; }; then
+				_sig=''
+			fi
+			json_add_object ""
+			json_add_string mac "$mac_norm"
+			json_add_string ssid "$(sanitize_line "$_ssid")"
+			json_add_string band "$_band"
+			if [ -n "$_sig" ]; then
+				json_add_int signal "$_sig"
+			else
+				json_add_string signal ''
+			fi
+			json_close_object
+			station_count=$((station_count + 1))
+		done <<EOF
+$(tail -n +2 "$file" 2>/dev/null | head -n 256)
+EOF
+		json_close_array
+		json_close_object
+		ap_count=$((ap_count + 1))
+	done
+	json_close_array
+	json_add_boolean available "$([ "$ap_count" -gt 0 ] && echo 1 || echo 0)"
+	json_add_int checked_at "$now"
+	json_dump
+}
+
 case "$1" in
 	list)
-		printf '%s\n' '{"block_list":{},"block_set":{"mac":"","blocked":""},"gateway_latency":{},"openclash_status":{},"remark_list":{},"remark_set":{"mac":"","note":""},"client_traffic":{}}'
+		printf '%s\n' '{"block_list":{},"block_set":{"mac":"","blocked":""},"gateway_latency":{},"openclash_status":{},"remark_list":{},"remark_set":{"mac":"","note":""},"client_traffic":{},"ap_stations":{}}'
 		;;
 	call)
 		input=$(head -c 8193)
@@ -912,6 +1025,7 @@ case "$1" in
 			remark_list) remark_list ;;
 			remark_set) remark_set ;;
 			client_traffic) client_traffic ;;
+			ap_stations) ap_stations ;;
 			*) error_reply invalid ;;
 		esac
 		;;

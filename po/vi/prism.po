@@ -153,6 +153,10 @@ msgid "Another update operation is running."
 msgstr "Một thao tác cập nhật khác đang chạy."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "AP station reporting"
+msgstr "Báo cáo trạm AP"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "APK signature verification failed. Nothing was installed; signature checks remain enabled."
 msgstr "Xác minh chữ ký APK thất bại. Chưa cài gì; kiểm tra chữ ký vẫn được bật."
 
@@ -276,10 +280,6 @@ msgstr "Chọn các mô-đun hiển thị trên bảng điều khiển Prism và
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
 msgstr "Chọn các trang hiển thị ở thanh bên Đơn giản và sắp xếp thứ tự. Được lưu trên router, đồng bộ giữa các thiết bị và giữ nguyên khi nâng cấp firmware."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
-msgstr "Chọn các bảng hiển thị trên trang Tổng quan và sắp xếp theo nhóm. Được lưu trên router, đồng bộ giữa các thiết bị và giữ nguyên khi nâng cấp firmware."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "City name (empty = automatic)"
@@ -434,10 +434,6 @@ msgstr "Tùy chỉnh bảng điều khiển"
 msgid "Customize menu"
 msgstr "Tùy chỉnh menu"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Customize on Overview"
-msgstr "Tùy chỉnh tại Tổng quan"
-
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -446,10 +442,6 @@ msgstr "Tùy chỉnh menu đơn giản"
 #: htdocs/luci-static/prism/prism.js
 msgid "Dark"
 msgstr "Tối"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Dashboard layout"
-msgstr "Bố cục bảng điều khiển"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -580,6 +572,10 @@ msgstr "Không thể lưu menu."
 msgid "Filtered: %s"
 msgstr "Đã lọc: %s"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "For a downstream AP (for example a Xiaomi router in AP mode behind this router): install prism-ap-report on the AP and put this token in its config. The AP then reports its Wi-Fi stations here, so the dashboard can tell wireless clients from wired ones. No token means reporting is off."
+msgstr "Dành cho AP phía sau (ví dụ router Xiaomi ở chế độ AP sau router này): cài prism-ap-report trên AP và đặt token này vào cấu hình của nó. AP sẽ báo cáo các trạm Wi-Fi về đây để bảng điều khiển phân biệt được client không dây với có dây. Không có token nghĩa là tắt báo cáo."
+
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Free"
@@ -613,6 +609,10 @@ msgstr "Chính sách gateway"
 #: htdocs/luci-static/prism/prism.js
 msgid "GbE PHY"
 msgstr "GbE PHY"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Generate token"
+msgstr "Tạo token"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "GitHub (opens in a new tab)"
@@ -717,6 +717,10 @@ msgid "Internet information"
 msgstr "Thông tin Internet"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid AP reporting request."
+msgstr "Yêu cầu báo cáo AP không hợp lệ."
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."
 msgstr "Cài đặt độ rộng nội dung không hợp lệ."
 
@@ -741,6 +745,10 @@ msgstr "Cấu hình menu đơn giản không hợp lệ."
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid update request."
 msgstr "Yêu cầu cập nhật không hợp lệ."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "IP-only connections"
+msgstr "Kết nối chỉ IP"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
@@ -918,6 +926,10 @@ msgid "No application traffic source"
 msgstr "Không có nguồn lưu lượng ứng dụng"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "No built-in Wi-Fi"
+msgstr "Không có Wi-Fi tích hợp"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "No clients recorded on this port."
 msgstr "Không có thiết bị nào ghi nhận trên cổng này."
 
@@ -980,7 +992,6 @@ msgstr "Không tìm thấy giao diện vật lý"
 msgid "No USB devices detected"
 msgstr "Không phát hiện thiết bị USB"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No wireless"
 msgstr "Không có Wi-Fi"
@@ -1011,6 +1022,10 @@ msgstr "Không đủ bộ nhớ tạm hoặc không thể tạo tệp cập nh�
 msgid "Not installed"
 msgstr "Chưa cài đặt"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Not set — reporting is off"
+msgstr "Chưa đặt — báo cáo đã tắt"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "Bây giờ"
@@ -1026,8 +1041,8 @@ msgid "Off"
 msgstr "Tắt"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Off keeps the firmware homepage. On opens the overview with Prism. The logo always opens the Prism overview."
-msgstr "Tắt để giữ trang chủ của firmware. Bật để mở trang tổng quan có Prism. Logo luôn mở trang tổng quan Prism."
+msgid "Off keeps the firmware homepage. On opens the Prism dashboard after login. The logo always opens the Prism dashboard."
+msgstr "Tắt để giữ trang chủ của firmware. Bật để mở bảng điều khiển Prism sau khi đăng nhập. Logo luôn mở bảng điều khiển Prism."
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -1064,6 +1079,22 @@ msgstr "Mạng mở"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Open the external NAT test in a new window"
 msgstr "Mở kiểm tra NAT bên ngoài trong cửa sổ mới"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller authentication failed; check the dashboard secret."
+msgstr "Xác thực bộ điều khiển OpenClash thất bại; hãy kiểm tra khóa bí mật của bảng điều khiển."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller is unreachable; check that OpenClash is running."
+msgstr "Không thể kết nối bộ điều khiển OpenClash; hãy kiểm tra OpenClash có đang chạy không."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash is disabled; enable it to identify applications."
+msgstr "OpenClash đang tắt; hãy bật để nhận diện ứng dụng."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash reported no live connections with a host name."
+msgstr "OpenClash không báo cáo kết nối đang hoạt động nào có tên máy chủ."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
@@ -1231,6 +1262,10 @@ msgstr "Xóa"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Remove custom image"
 msgstr "Xóa ảnh tùy chỉnh"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Reporting turned off."
+msgstr "Đã tắt báo cáo."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Resources"
@@ -1453,6 +1488,10 @@ msgstr "Quá trình cập nhật bị gián đoạn. Hãy kiểm tra phiên bả
 msgid "The uploaded file did not reach the router. Try again."
 msgstr "Tệp tải lên không đến được router. Hãy thử lại."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "This router has no enabled Wi-Fi of its own: clients arriving over LAN may be wired or on a downstream AP, and the two cannot be told apart here."
+msgstr "Router này không có Wi-Fi riêng đang bật: các thiết bị đến qua LAN có thể là có dây hoặc ở AP phía sau, và tại đây không thể phân biệt."
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "Tệp SVG này chứa script, trình xử lý sự kiện, liên kết hoặc tài liệu nhúng nên bị từ chối. Hãy lưu thành SVG thường hoặc PNG."
@@ -1460,6 +1499,10 @@ msgstr "Tệp SVG này chứa script, trình xử lý sự kiện, liên kết h
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "Hình nền Bing hôm nay: %s"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Token saved. Copy it into the AP script config."
+msgstr "Đã lưu token. Sao chép vào cấu hình script AP."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Totals cover live OpenClash connections for this host; they fall as connections close."
@@ -1472,6 +1515,10 @@ msgstr "Giao tiếp mạng cho lưu lượng"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
 msgstr "Độ trong suốt của nền thẻ đăng nhập. 1 giữ nguyên hiệu ứng kính hiện tại; 0 làm thẻ hoàn toàn trong suốt, chỉ còn chữ và các nút điều khiển nổi trên nền."
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Turn off"
+msgstr "Tắt"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "TV"
@@ -1489,6 +1536,10 @@ msgstr "Không khả dụng"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Unknown"
 msgstr "Không rõ"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Unknown / via AP"
+msgstr "Không rõ / qua AP"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1571,16 +1622,8 @@ msgid "Used"
 msgstr "Đã dùng"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom dashboard layout."
-msgstr "Đang dùng bố cục bảng điều khiển tùy chỉnh."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using a custom simple menu."
 msgstr "Đang dùng menu đơn giản tùy chỉnh."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default dashboard layout."
-msgstr "Đang dùng bố cục bảng điều khiển mặc định."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using the default simple menu."
@@ -1642,6 +1685,10 @@ msgstr "Có dây"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Wired clients"
 msgstr "Máy khách có dây"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "wired or downstream AP"
+msgstr "có dây hoặc AP phía sau"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Wireless"

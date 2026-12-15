@@ -608,7 +608,16 @@
 		var rx = num(section.rx_bytes != null ? section.rx_bytes : root.rx_bytes != null ? root.rx_bytes : root.download_total);
 		var tx = num(section.tx_bytes != null ? section.tx_bytes : root.tx_bytes != null ? root.tx_bytes : root.upload_total);
 		if (rx != null && tx != null && rx >= 0 && tx >= 0) out.counters = { rx: rx, tx: tx };
-		out.apps = normalizeApps(root.apps);
+		out.error = str(root.error);
+		out.connectionsAvailable = !!root.connections_available;
+		/* An empty apps list only means "source present, zero apps"
+		 * when the controller connection list was actually read;
+		 * otherwise (disabled / unreachable / auth) it is no source,
+		 * never a misleading "DPI 0 apps". Mock data carrying apps
+		 * without the flag still counts. */
+		out.apps = (root.connections_available ||
+			(Array.isArray(root.apps) && root.apps.length))
+			? normalizeApps(root.apps) : null;
 		out.connections = normalizeClashConnections(
 			section.connections != null && typeof section.connections === 'object'
 				? section.connections : root);
@@ -788,10 +797,12 @@
 	}
 
 	/* /proc/net/arp text (or [{ip,mac,dev,complete}]) → mac → neighbour.
-	 * A complete ARP entry proves the device answered recently; on a
-	 * router with no enabled AP of its own it also proves wired-side
-	 * access (downstream APs arrive over the LAN ports, exactly like
-	 * FDB entries). Docker bridges are recognised by device name. */
+	 * A complete ARP entry proves the device answered recently and
+	 * arrived over the LAN side; it does not prove wired access,
+	 * because a downstream AP (e.g. a Xiaomi router in AP mode
+	 * behind a wireless-less soft router) delivers its Wi-Fi
+	 * clients over the LAN ports exactly like FDB entries.
+	 * Docker bridges are recognised by device name. */
 	var DOCKER_DEV = /^(docker\d*|veth[0-9a-f]+|br-[0-9a-f]{12})$/i;
 	function normalizeNeighbors(raw) {
 		var map = Object.create(null), any = false;
@@ -817,6 +828,44 @@
 		return any ? map : {};
 	}
 
+	/* Downstream AP station reports (luci.prism_dashboard
+	 * ap_stations): a soft router with no Wi-Fi of its own cannot see
+	 * the clients behind a downstream AP, so the AP reports its
+	 * associated stations (docs/ap-report.md). Returns null when no
+	 * fresh report exists; otherwise { stations: mac -> { ssid,
+	 * band, signal, ap }, aps: [{ name, age, count }] }. A fresh
+	 * report is treated as the complete Wi-Fi list for its APs, so
+	 * LAN-side clients absent from it are wired. */
+	function normalizeApStations(raw) {
+		var root = obj(raw);
+		if (!root || !Array.isArray(root.aps)) return null;
+		var stations = Object.create(null), aps = [];
+		root.aps.forEach(function (ap) {
+			if (!obj(ap)) return;
+			var age = num(ap.age);
+			if (age != null && (age < 0 || age > 180)) return;
+			var name = str(ap.name) || 'AP';
+			var count = 0;
+			arr(ap.stations).forEach(function (st) {
+				if (!obj(st)) return;
+				var mac = normMac(st.mac);
+				if (!mac || stations[mac]) return;
+				stations[mac] = {
+					ssid: str(st.ssid),
+					band: bandLabel(st.band),
+					signal: num(st.signal),
+					ap: name
+				};
+				count++;
+			});
+			aps.push({ name: name, age: age, count: count });
+		});
+		return aps.length ? { stations: stations, aps: aps } : null;
+	}
+	function hasApReport(model) {
+		return !!(model.apStations && model.apStations.aps.length);
+	}
+
 	function hasEnabledAp(model) {
 		if (!model.wireless) return false;
 		return Object.keys(model.wireless).some(function (k) {
@@ -835,11 +884,47 @@
 					.filter(Boolean).join(' \u00b7 ')
 			};
 		}
+		var reported = c.mac && model.apStations
+			? model.apStations.stations[c.mac] : null;
+		if (reported) {
+			return {
+				kind: 'wifi',
+				label: t('Wi-Fi') + (reported.band ? ' \u00b7 ' + reported.band : ''),
+				sub: [reported.ssid,
+					reported.signal != null && reported.signal < 0
+						? reported.signal + ' dBm' : null,
+					reported.ap].filter(Boolean).join(' \u00b7 '),
+				confirmed: true
+			};
+		}
 		var wired = c.mac && model.wired ? model.wired[c.mac] : null;
-		if (wired) return { kind: 'wired', label: t('Wired'), sub: wired.port, port: wired.port };
 		var nb = c.mac && model.neighbors ? model.neighbors[c.mac] : null;
-		if (nb && nb.complete && !hasEnabledAp(model))
-			return { kind: 'wired', label: t('Wired'), sub: nb.dev || '', port: nb.dev || null };
+		var lanSide = wired ? wired.port
+			: (nb && nb.complete ? (nb.dev || '') : null);
+		if (lanSide != null) {
+			/* With an enabled AP of our own, a non-associated client
+			 * in the bridge FDB on a wired port arrived wired (a bare
+			 * ARP entry proves no such thing). With a fresh downstream
+			 * AP report the Wi-Fi list is known, so a LAN-side client
+			 * absent from it is wired even on ARP evidence alone.
+			 * Without either (soft router + downstream AP), wired and
+			 * downstream-AP Wi-Fi are indistinguishable from here:
+			 * say so instead of labelling every client wired. */
+			if (hasApReport(model)) {
+				return { kind: 'wired', label: t('Wired'),
+					sub: lanSide, port: lanSide || null, confirmed: true };
+			}
+			if (hasEnabledAp(model)) {
+				if (wired)
+					return { kind: 'wired', label: t('Wired'),
+						sub: lanSide, port: lanSide || null, confirmed: true };
+			} else {
+				return { kind: 'unknown', label: t('Unknown / via AP'),
+					sub: [lanSide, t('wired or downstream AP')]
+						.filter(Boolean).join(' \u00b7 '),
+					port: lanSide || null, confirmed: true };
+			}
+		}
 		return { kind: 'unknown', label: t('Unknown'), sub: '' };
 	}
 
@@ -850,6 +935,7 @@
 	function clientActive(c, model) {
 		if (!c.mac) return false;
 		if (model.stations && model.stations[c.mac]) return true;
+		if (model.apStations && model.apStations.stations[c.mac]) return true;
 		var wired = model.wired && model.wired[c.mac];
 		if (wired && (wired.seen == null || wired.seen <= 900)) return true;
 		var nb = model.neighbors && model.neighbors[c.mac];
@@ -883,7 +969,7 @@
 		if (c.mac && /^02:42:/.test(c.mac)) return false; /* Docker container MAC */
 		var nb = c.mac && model.neighbors ? model.neighbors[c.mac] : null;
 		if (nb && nb.dev && DOCKER_DEV.test(nb.dev)) return false;
-		if (c.access && c.access.kind !== 'unknown') return true;
+		if (c.access && (c.access.kind !== 'unknown' || c.access.confirmed)) return true;
 		if (!subnets.length) return true;
 		if (c.ip) return inSubnets(c.ip, subnets);
 		return true; /* IPv6-only / addressless: cannot judge, keep */
@@ -1165,6 +1251,11 @@
 				return { key: r[0], name: r[1], category: r[2],
 					bg: r[3], mono: r[4] || r[1].charAt(0) };
 		}
+		/* IP-only connection (no host/sniffed name): one honest
+		 * aggregate tile, not one fake app per address */
+		if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.indexOf(':') >= 0)
+			return { key: 'ip-only', name: t('IP-only connections'),
+				category: 'other', bg: '#64748b', mono: 'IP' };
 		/* unknown: group by registrable domain, display its name */
 		var parts = h.split('.').filter(Boolean);
 		if (!parts.length || /^\d+$/.test(parts[0]))
@@ -1421,6 +1512,7 @@
 		var model0 = {
 			wireless: normalizeWireless(data.wireless),
 			stations: normalizeStations(data.stations),
+			apStations: normalizeApStations(data.apStations),
 			wired: normalizeWired(data.topologyWired != null ? data.topologyWired : data.wired),
 			neighbors: normalizeNeighbors(data.neighbors)
 		};
@@ -1479,6 +1571,7 @@
 			openclash: normalizeOpenClash(data.openclash),
 			wireless: model0.wireless,
 			stations: model0.stations,
+			apStations: model0.apStations,
 			wired: model0.wired,
 			deviceTraffic: deviceTraffic,
 			neighbors: model0.neighbors,
@@ -1512,8 +1605,13 @@
 	 * wired/unknown split, SSIDs/bands). Clients are split by their
 	 * real access kind for the badge counts: assoclist-confirmed
 	 * Wi-Fi clients count under Wi-Fi, confirmed wired under LAN.
-	 * The brand leaves to the right are a single merged group
-	 * (topologyLeaves); both branches link into that same group. */
+	 * With no enabled AP of our own every active client arrives
+	 * over the LAN side (wired or via a downstream AP — the two
+	 * cannot be told apart), so the LAN badge counts them all and
+	 * the Wi-Fi branch says there is no built-in Wi-Fi instead of
+	 * implying no Wi-Fi clients exist. The brand leaves to the
+	 * right are a single merged group (topologyLeaves); both
+	 * branches link into that same group. */
 	function topologyBranches(model, isActive) {
 		var clients = model.clients
 			? model.clients.filter(isActive ||
@@ -1524,7 +1622,12 @@
 		var wiredClients = clients ? clients.filter(function (c) {
 			return c.access && c.access.kind === 'wired';
 		}) : null;
-		var wired = wiredClients ? wiredClients.length : 0;
+		var ownAp = hasEnabledAp(model) || hasApReport(model);
+		var wired = !clients ? 0 : ownAp
+			? (wiredClients ? wiredClients.length : 0)
+			: clients.filter(function (c) {
+				return !(c.access && c.access.kind === 'wifi');
+			}).length;
 
 		var aps = [];
 		if (model.wireless) Object.keys(model.wireless).forEach(function (ifname) {
@@ -1532,8 +1635,8 @@
 			if (ap && ap.ssid) aps.push(ap);
 		});
 		var wifiBadge, wifiBadgeKind = 'info';
-		if (!model.wireless && !(wifi && wifi.length)) {
-			wifiBadge = t('No wireless'); wifiBadgeKind = 'muted';
+		if (!model.wireless && !hasApReport(model) && !(wifi && wifi.length)) {
+			wifiBadge = t('No built-in Wi-Fi'); wifiBadgeKind = 'muted';
 		} else if (aps.length && !aps.some(function (ap) { return ap.on; }) &&
 			!(wifi && wifi.length)) {
 			wifiBadge = t('Disabled'); wifiBadgeKind = 'muted';
@@ -2160,8 +2263,9 @@
 		var clientEmpty = emptyState(t('No data'));
 		var clientMore = h('div', { class: 'pd-client-more' });
 		var clientTrafficNote = h('p', { class: 'pd-note' });
+		var clientAccessNote = h('p', { class: 'pd-note' });
 		clientsCard.body.append(clientHead, clientList, clientEmpty, clientMore,
-			clientTrafficNote,
+			clientAccessNote, clientTrafficNote,
 			h('p', { class: 'pd-note', text: t('Grouping is inferred from hostname and MAC OUI brand data; randomised MAC addresses may be misclassified.') + ' ' + t('DHCP leases and host hints. May include offline devices.') }));
 		root.appendChild(clientsCard.el);
 		searchInput.addEventListener('input', function () {
@@ -2868,12 +2972,16 @@
 			var g = data && a && data[a.key];
 			return g && g.p ? g.p : null;
 		}
+		/* returns one node (glyph svg or monogram): callers wrap it
+		 * in a children array or pass it to setChildren directly —
+		 * returning an array here stringified to
+		 * "[object SVGSVGElement]" in the app drawer */
 		function appIconContent(a) {
 			var d = appGlyphPath(a);
-			if (!d) return [h('b', { class: 'pd-app-mono', text: a.mono })];
+			if (!d) return h('b', { class: 'pd-app-mono', text: a.mono });
 			var svg = svgEl('svg', { class: 'pd-app-logo', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
 			svg.appendChild(svgEl('path', { d: d }));
-			return [svg];
+			return svg;
 		}
 		function brandAvatar(c) {
 			return glyphAvatar(c.brandGlyph, c.brand, c.group);
@@ -2935,6 +3043,9 @@
 					? t('No matching devices') : t('No devices yet');
 			clientMore.textContent = filtered.length > shown.length
 				? t('+%d more', filtered.length - shown.length) : '';
+			clientAccessNote.textContent = (hasEnabledAp(model) || hasApReport(model)) ? ''
+				: t('This router has no enabled Wi-Fi of its own: clients arriving over LAN may be wired or on a downstream AP, and the two cannot be told apart here.');
+			clientAccessNote.hidden = !clientAccessNote.textContent;
 			var meta = state.trafficMeta;
 			clientTrafficNote.textContent = meta && meta.available
 				? t('Per-client rates are averages over the last %s from %s; totals cover the current accounting period, not today.',
@@ -3183,8 +3294,18 @@
 				? t('No matching applications')
 				: t('No application traffic source');
 			var emptySub = appEmpty.querySelector('.pd-empty-sub');
-			if (emptySub) emptySub.textContent = apps ? ''
-				: t('Needs OpenClash connection data (or a DPI engine such as ndpi/netifyd). Nothing is estimated.');
+			if (emptySub) emptySub.textContent = apps
+				? (apps.length ? ''
+					: t('OpenClash reported no live connections with a host name.'))
+				: oc && oc.error === 'disabled'
+					? t('OpenClash is disabled; enable it to identify applications.')
+					: oc && oc.error === 'auth_failed'
+						? t('OpenClash controller authentication failed; check the dashboard secret.')
+						: oc && (oc.error === 'unreachable' ||
+								oc.error === 'invalid_response' ||
+								oc.error === 'dependency_missing')
+							? t('OpenClash controller is unreachable; check that OpenClash is running.')
+							: t('Needs OpenClash connection data (or a DPI engine such as ndpi/netifyd). Nothing is estimated.');
 			appNote.textContent = apps
 				? t('Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals.')
 				: '';
@@ -3215,7 +3336,7 @@
 					var pct = maxTotal > 0
 						? Math.max(3, Math.round((a.down + a.up) / maxTotal * 100)) : 0;
 					var appIcon = h('span', { class: 'pd-app-icon pd-app-brand' },
-						appIconContent(a));
+						[appIconContent(a)]);
 					appIcon.style.background = a.bg;
 					setChildren(tileEl,
 						h('div', { class: 'pd-app-head' }, [
@@ -3745,6 +3866,7 @@
 			normalizeClashConnections: normalizeClashConnections,
 			normalizeGatewayLatency: normalizeGatewayLatency,
 			normalizeNeighbors: normalizeNeighbors,
+			normalizeApStations: normalizeApStations,
 			normalizeApps: normalizeApps,
 			classifyApp: classifyApp,
 			normalizeUsb: normalizeUsb,

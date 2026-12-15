@@ -153,6 +153,10 @@ msgid "Another update operation is running."
 msgstr "Başka bir güncelleme işlemi sürüyor."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "AP station reporting"
+msgstr "AP istasyon raporu"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "APK signature verification failed. Nothing was installed; signature checks remain enabled."
 msgstr "APK imza doğrulaması başarısız oldu. Hiçbir şey kurulmadı; imza denetimi açık kalıyor."
 
@@ -276,10 +280,6 @@ msgstr "Prism panosunda hangi modüllerin görüneceğini ve sıralarını seçi
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
 msgstr "Basit kenar çubuğunda hangi sayfaların görüneceğini seçin ve sırasını düzenleyin. Cihazlar arasında ve yazılım güncellemelerinde yönlendiricide saklanır."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
-msgstr "Genel bakış sayfasında hangi panellerin görüneceğini seçin ve bölümler halinde düzenleyin. Cihazlar arasında ve yazılım güncellemelerinde yönlendiricide saklanır."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "City name (empty = automatic)"
@@ -434,10 +434,6 @@ msgstr "Panoyu özelleştir"
 msgid "Customize menu"
 msgstr "Menüyü özelleştir"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Customize on Overview"
-msgstr "Genel bakış sayfasında özelleştir"
-
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -446,10 +442,6 @@ msgstr "Basit menüyü özelleştir"
 #: htdocs/luci-static/prism/prism.js
 msgid "Dark"
 msgstr "Koyu"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Dashboard layout"
-msgstr "Pano düzeni"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -580,6 +572,10 @@ msgstr "Menü kaydedilemedi."
 msgid "Filtered: %s"
 msgstr "Filtrelendi: %s"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "For a downstream AP (for example a Xiaomi router in AP mode behind this router): install prism-ap-report on the AP and put this token in its config. The AP then reports its Wi-Fi stations here, so the dashboard can tell wireless clients from wired ones. No token means reporting is off."
+msgstr "Alt akış AP için (örneğin bu yönlendiricinin arkasında AP modundaki bir Xiaomi yönlendirici): AP’ye prism-ap-report kurun ve bu tokenı yapılandırmasına koyun. AP, Wi-Fi istasyonlarını buraya raporlar; böylece pano kablosuz istemcileri kablolulardan ayırabilir. Token yoksa rapor kapalıdır."
+
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Free"
@@ -613,6 +609,10 @@ msgstr "Ağ geçidi politikası"
 #: htdocs/luci-static/prism/prism.js
 msgid "GbE PHY"
 msgstr "GbE PHY"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Generate token"
+msgstr "Token oluştur"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "GitHub (opens in a new tab)"
@@ -717,6 +717,10 @@ msgid "Internet information"
 msgstr "İnternet bilgileri"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid AP reporting request."
+msgstr "Geçersiz AP rapor isteği."
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."
 msgstr "Geçersiz içerik genişliği ayarı."
 
@@ -741,6 +745,10 @@ msgstr "Geçersiz basit menü yapılandırması."
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid update request."
 msgstr "Geçersiz güncelleme isteği."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "IP-only connections"
+msgstr "Yalnızca IP bağlantıları"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
@@ -918,6 +926,10 @@ msgid "No application traffic source"
 msgstr "Uygulama trafiği kaynağı yok"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "No built-in Wi-Fi"
+msgstr "Yerleşik Wi-Fi yok"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "No clients recorded on this port."
 msgstr "Bu bağlantı noktasında kayıtlı istemci yok."
 
@@ -980,7 +992,6 @@ msgstr "Fiziksel arayüz bulunamadı"
 msgid "No USB devices detected"
 msgstr "USB cihazı algılanmadı"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No wireless"
 msgstr "Kablosuz yok"
@@ -1011,6 +1022,10 @@ msgstr "Geçici depolama yetersiz veya güncelleme dosyaları oluşturulamıyor.
 msgid "Not installed"
 msgstr "Yüklü değil"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Not set — reporting is off"
+msgstr "Ayarlanmadı — rapor kapalı"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "Şimdi"
@@ -1026,8 +1041,8 @@ msgid "Off"
 msgstr "Kapalı"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Off keeps the firmware homepage. On opens the overview with Prism. The logo always opens the Prism overview."
-msgstr "Kapalıyken ürün yazılımının ana sayfası korunur. Açıkken Prism içeren genel bakış açılır. Logo her zaman Prism genel bakışını açar."
+msgid "Off keeps the firmware homepage. On opens the Prism dashboard after login. The logo always opens the Prism dashboard."
+msgstr "Kapalıyken ürün yazılımının ana sayfası korunur. Açıkken girişten sonra Prism panelini açar. Logo her zaman Prism panelini açar."
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -1064,6 +1079,22 @@ msgstr "Açık ağ"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Open the external NAT test in a new window"
 msgstr "Harici NAT testini yeni pencerede aç"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller authentication failed; check the dashboard secret."
+msgstr "OpenClash denetleyici kimlik doğrulaması başarısız; panel gizli anahtarını kontrol edin."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash controller is unreachable; check that OpenClash is running."
+msgstr "OpenClash denetleyicisine ulaşılamıyor; OpenClash’ın çalıştığını kontrol edin."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash is disabled; enable it to identify applications."
+msgstr "OpenClash devre dışı; uygulamaları tanımak için etkinleştirin."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash reported no live connections with a host name."
+msgstr "OpenClash, ana bilgisayar adı olan etkin bağlantı bildirmedi."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
@@ -1231,6 +1262,10 @@ msgstr "Kaldır"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Remove custom image"
 msgstr "Özel görüntüyü kaldır"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Reporting turned off."
+msgstr "Rapor kapatıldı."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Resources"
@@ -1453,6 +1488,10 @@ msgstr "Güncelleme yarıda kesildi. Yeniden denemeden önce kurulu sürümü de
 msgid "The uploaded file did not reach the router. Try again."
 msgstr "Yüklenen dosya yönlendiriciye ulaşmadı. Tekrar deneyin."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "This router has no enabled Wi-Fi of its own: clients arriving over LAN may be wired or on a downstream AP, and the two cannot be told apart here."
+msgstr "Bu yönlendiricinin etkin kendi Wi-Fi’ı yok: LAN üzerinden gelen istemciler kablolu veya alt bir AP’de olabilir ve burada ayırt edilemezler."
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "Bu SVG betik, olay işleyicisi, bağlantı veya gömülü belge içerdiği için reddedildi. Düz SVG veya PNG olarak kaydedin."
@@ -1460,6 +1499,10 @@ msgstr "Bu SVG betik, olay işleyicisi, bağlantı veya gömülü belge içerdi�
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "Bugünün Bing duvar kağıdı: %s"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Token saved. Copy it into the AP script config."
+msgstr "Token kaydedildi. AP betiği yapılandırmasına kopyalayın."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Totals cover live OpenClash connections for this host; they fall as connections close."
@@ -1472,6 +1515,10 @@ msgstr "Trafik arayüzü"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
 msgstr "Giriş kartı arka planının şeffaflığı. 1 mevcut cam görünümünü korur; 0 kartı tamamen şeffaf yapar, böylece arka planın üzerinde yalnızca metin ve kontroller kalır."
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Turn off"
+msgstr "Kapat"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "TV"
@@ -1489,6 +1536,10 @@ msgstr "Kullanılamıyor"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Unknown"
 msgstr "Bilinmiyor"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Unknown / via AP"
+msgstr "Bilinmiyor / AP üzerinden"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1571,16 +1622,8 @@ msgid "Used"
 msgstr "Kullanılan"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom dashboard layout."
-msgstr "Özel pano düzeni kullanılıyor."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using a custom simple menu."
 msgstr "Özel basit menü kullanılıyor."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default dashboard layout."
-msgstr "Varsayılan pano düzeni kullanılıyor."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Using the default simple menu."
@@ -1642,6 +1685,10 @@ msgstr "Kablolu"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Wired clients"
 msgstr "Kablolu istemciler"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "wired or downstream AP"
+msgstr "kablolu veya alt AP"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Wireless"

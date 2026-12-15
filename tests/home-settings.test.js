@@ -15,6 +15,7 @@ const home = vm.runInNewContext('(function(){' + fs.readFileSync(homeFile, 'utf8
 function menu(extra = {}) {
 	return { children: { admin: { action: { type: 'firstchild' }, children: {
 		status: { title: 'Status', order: 10, action: { type: 'firstchild' }, children: {
+			'prism-dashboard': { title: 'Prism Dashboard', order: 0.5, action: { type: 'view', path: 'prism/dashboard' } },
 			overview: { title: 'Overview', order: 1, action: { type: 'template', path: 'admin_status/index' } }
 		} }, ...extra
 	} } } };
@@ -22,20 +23,21 @@ function menu(extra = {}) {
 const custom = { title: 'Firmware home', order: 1, action: { type: 'view', path: 'custom/home' } };
 
 test('homepage detection follows the accessible firmware default, regardless of plugin names', () => {
-	assert.deepEqual(JSON.parse(JSON.stringify(home.inspect(menu()))), { path: 'admin/status/overview', hasOverview: true });
+	assert.deepEqual(JSON.parse(JSON.stringify(home.inspect(menu()))), { path: 'admin/status/prism-dashboard', hasOverview: true, hasDashboard: true });
 	for (const name of ['dashboard', 'quickstart', 'vendor-home'])
 		assert.equal(home.inspect(menu({ [name]: custom })).path, 'admin/' + name);
-	assert.equal(home.inspect(menu({ dashboard: { ...custom, order: 99 } })).path, 'admin/status/overview');
-	assert.equal(home.inspect(menu({ dashboard: { ...custom, satisfied: false } })).path, 'admin/status/overview');
-	assert.equal(home.inspect(menu({ dashboard: { ...custom, firstchild_ineligible: true } })).path, 'admin/status/overview');
+	assert.equal(home.inspect(menu({ dashboard: { ...custom, order: 99 } })).path, 'admin/status/prism-dashboard');
+	assert.equal(home.inspect(menu({ dashboard: { ...custom, satisfied: false } })).path, 'admin/status/prism-dashboard');
+	assert.equal(home.inspect(menu({ dashboard: { ...custom, firstchild_ineligible: true } })).path, 'admin/status/prism-dashboard');
 });
 
-test('aliases to overview do not count as custom homepages and loops fail closed', () => {
-	assert.equal(home.inspect(menu({ home: { ...custom, action: { type: 'alias', path: ['admin', 'status', 'overview'] } } })).path, 'admin/status/overview');
+test('aliases to the dashboard do not count as custom homepages and loops fail closed', () => {
+	assert.equal(home.inspect(menu({ home: { ...custom, action: { type: 'alias', path: ['admin', 'status', 'prism-dashboard'] } } })).path, 'admin/status/prism-dashboard');
 	assert.equal(home.inspect(menu({ home: { ...custom, action: { type: 'alias', path: ['admin', 'home'] } } })).path, null);
 	const tree = menu({ dashboard: custom });
 	tree.children.admin.children.status.children.overview.satisfied = false;
 	assert.equal(home.inspect(tree).hasOverview, false);
+	assert.equal(home.inspect(tree).hasDashboard, true);
 });
 
 function settings({ tree = menu({ dashboard: custom }), enabled = false, contentWidth = 'standard', writable = true, failure, prism = false } = {}) {
@@ -84,12 +86,12 @@ test('settings omits the device traffic source control', async () => {
 	assert.equal(f.nodes.some(n => n.attrs.id === 'prism-traffic-source'), false);
 });
 
-test('settings shows an off-by-default switch only for a custom firmware homepage with overview access', async () => {
+test('settings shows the on-by-default switch only for a custom firmware homepage with dashboard access', async () => {
 	for (const [tree, shown] of [[menu(), false], [menu({ dashboard: custom }), true], [menu({ status: { satisfied: false }, dashboard: custom }), false]]) {
-		const f = settings({ tree }); f.subject.render(await f.subject.load());
+		const f = settings({ tree, enabled: true }); f.subject.render(await f.subject.load());
 		const input = f.nodes.find(n => n.attrs.id === 'prism-default-home');
 		assert.equal(!!input, shown);
-		if (input) assert.equal(input.checked, false);
+		if (input) assert.equal(input.checked, true);
 	}
 });
 

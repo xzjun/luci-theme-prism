@@ -32,7 +32,8 @@
 			r = ubus.call('uci', 'get', option ? { config: 'carbon', section, option } : { config: 'carbon', section });
 		return r;
 	};
-	const default_home = !is_login && prism_uci('home', 'enabled')?.value == '1';
+	const home_value = prism_uci('home', 'enabled')?.value;
+	const default_home = !is_login && (home_value == null || home_value == '1');
 	const content_width = !is_login && prism_uci('layout', 'content_width')?.value == 'full' ? 'full' : '';
 	const dash_uci = !is_login ? prism_uci('dashboard')?.values : null;
 	let dashboard_attr = '';
@@ -287,7 +288,7 @@
 		<div class="cb-app" data-default-home="{{ default_home ? '1' : '0' }}"{% if (device_label): %} data-device-label="{{ entityencode(device_label, true) }}"{% endif %}{% if (dashboard_attr): %} data-dashboard="{{ entityencode(dashboard_attr, true) }}"{% endif %}{% if (simple_menu_attr): %} data-simple-menu="{{ entityencode(simple_menu_attr, true) }}"{% endif %}>
 			<aside class="cb-sidebar" id="cb-sidebar">
 				<button type="button" class="cb-collapse" id="cb-collapse" aria-label="Collapse sidebar"></button>
-				<a class="cb-brand" href="{{ dispatcher.build_url('admin', 'status', 'overview') }}">
+				<a class="cb-brand" href="{{ dispatcher.build_url('admin', 'status', 'prism-dashboard') }}">
 					<img class="cb-brand-logo" src="{{ prism_logo }}" alt=""{{ prism_custom ? ' data-custom' : '' }}>
 					<span class="cb-brand-text">
 						<strong>{{ hostname }}</strong>

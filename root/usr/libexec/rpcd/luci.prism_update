@@ -166,6 +166,7 @@ status_reply() {
 	json_add_boolean default_home "$(default_home)"
 	json_add_string content_width "$(content_width)"
 	json_add_boolean dashboard_custom "$(dashboard_custom)"
+	json_add_string ap_report_token "$(ap_report_token)"
 	json_add_boolean simple_menu_custom "$(simple_menu_custom)"
 	json_add_int checked_at "$checked"; json_add_boolean busy "$busy"
 	json_add_boolean can_upgrade "$can_upgrade"; json_add_string reason "$reason"
@@ -349,7 +350,7 @@ start_job() {
 }
 
 default_home() {
-	case "$(uci_get home.enabled)" in 1) printf 1 ;; *) printf 0 ;; esac
+	case "$(uci_get home.enabled)" in 1|'') printf 1 ;; *) printf 0 ;; esac
 }
 set_default_home() {
 	json_load "$input" && json_get_var value enabled || { error_reply invalid_home; return; }
@@ -360,6 +361,44 @@ set_default_home() {
 		error_reply state; return
 	}
 	json_init; json_add_boolean default_home "$value"; json_dump
+}
+
+# Downstream AP station reporting (docs/ap-report.md): the token
+# gates the /cgi-bin/prism-ap-report receiver. Empty = reporting off.
+# The settings page shows it to the signed-in admin so it can be
+# copied into the AP script's config.
+ap_report_token() {
+	_t=$(uci_get ap_report.token) || _t=''
+	case "$_t" in ''|*[!A-Za-z0-9_-]*) printf '' ;; *) printf '%s' "$_t" ;; esac
+}
+set_ap_report() {
+	json_load "$input" 2>/dev/null && json_get_var action action ||
+		{ error_reply invalid_ap_report; return; }
+	case "$action" in
+		generate)
+			token=$(head -c 24 /dev/urandom 2>/dev/null |
+				od -An -tx1 | tr -d ' \n')
+			[ "${#token}" = 48 ] || { error_reply state; return; }
+			[ -f /etc/config/prism ] || touch /etc/config/prism ||
+				{ error_reply state; return; }
+			uci set prism.ap_report=ap_report &&
+			uci set "prism.ap_report.token=$token" &&
+			uci commit prism || {
+				uci -q revert prism.ap_report || :
+				error_reply state; return
+			}
+			;;
+		clear)
+			uci -q delete prism.ap_report.token || :
+			[ ! -f /etc/config/prism ] || uci commit prism || {
+				uci -q revert prism.ap_report || :
+				error_reply state; return
+			}
+			token=''
+			;;
+		*) error_reply invalid_ap_report; return ;;
+	esac
+	json_init; json_add_string ap_report_token "$token"; json_dump
 }
 
 content_width() {
@@ -1052,11 +1091,11 @@ set_login_background() {
 }
 
 case "$1" in
-	list) printf '%s\n' '{"status":{},"check":{},"upgrade":{"version":""},"configure":{"mirror":""},"logo":{"action":""},"set_default_home":{"enabled":""},"set_content_width":{"width":""},"set_dashboard":{"action":"","hero":"","topology":"","sections":"","monitor":"","tiles":"","details":""},"set_simple_menu":{"action":"","common":"","system":""},"set_login_background":{"action":"","mode":"","city":"","opacity":""}}' ;;
+	list) printf '%s\n' '{"status":{},"check":{},"upgrade":{"version":""},"configure":{"mirror":""},"logo":{"action":""},"set_default_home":{"enabled":""},"set_content_width":{"width":""},"set_dashboard":{"action":"","hero":"","topology":"","sections":"","monitor":"","tiles":"","details":""},"set_simple_menu":{"action":"","common":"","system":""},"set_login_background":{"action":"","mode":"","city":"","opacity":""},"set_ap_report":{"action":""}}' ;;
 	call)
 		input=$(cat)
 		prepare || { error_reply state; exit 0; }
-		case "$2" in status) status_reply ;; check|upgrade) start_job "$2" ;; configure) configure ;; set_default_home) set_default_home ;; set_content_width) set_content_width ;; set_dashboard) set_dashboard ;; set_simple_menu) set_simple_menu ;; logo) logo ;; set_login_background) set_login_background ;; *) error_reply invalid ;; esac
+		case "$2" in status) status_reply ;; check|upgrade) start_job "$2" ;; configure) configure ;; set_default_home) set_default_home ;; set_content_width) set_content_width ;; set_dashboard) set_dashboard ;; set_simple_menu) set_simple_menu ;; logo) logo ;; set_login_background) set_login_background ;; set_ap_report) set_ap_report ;; *) error_reply invalid ;; esac
 		;;
 	bing-refresh) prepare && bing_refresh; exit 0 ;;
 	worker)

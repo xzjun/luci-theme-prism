@@ -1078,7 +1078,9 @@ test('install_release tries mirror -> GitHub Releases -> GitHub Pages fallback a
 	} finally { env.cleanup(); }
 });
 
-test('homepage preference defaults off, persists both states, rejects invalid input and rolls back a failed save', () => {
+test('homepage preference defaults on, persists both states, rejects invalid input and rolls back a failed save', () => {
+	assert.match(SCRIPT, /case "\$\(uci_get home\.enabled\)" in 1\|''\) printf 1/,
+		'unset homepage preference defaults to the Prism dashboard');
 	const b = dashboardBackend('set_default_home');
 	assert.equal(b.readUci('prism.home.enabled'), null);
 	assert.deepEqual(b.call({ enabled: '1' }), { default_home: true });
@@ -1425,4 +1427,24 @@ test('settings ACL and RPC schema expose set_login_background for writing only',
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
+});
+
+test('AP report token generates, persists, clears and rejects bad actions', () => {
+	const b = dashboardBackend('set_ap_report');
+	assert.equal(b.readUci('prism.ap_report.token'), null);
+	const generated = b.call({ action: 'generate' });
+	assert.match(generated.ap_report_token, /^[0-9a-f]{48}$/);
+	assert.equal(b.readUci('prism.ap_report.token'), generated.ap_report_token);
+	const regenerated = b.call({ action: 'generate' });
+	assert.match(regenerated.ap_report_token, /^[0-9a-f]{48}$/);
+	assert.notEqual(regenerated.ap_report_token, generated.ap_report_token);
+	assert.deepEqual(b.call({ action: 'clear' }), { ap_report_token: '' });
+	assert.equal(b.readUci('prism.ap_report.token'), null);
+	for (const action of ['', 'set', 'generate; reboot'])
+		assert.deepEqual(b.call({ action }), { error: 'invalid_ap_report' }, action);
+	const acl = JSON.parse(fs.readFileSync(
+		'root/usr/share/rpcd/acl.d/luci-theme-prism-update.json',
+		'utf8'))['luci-theme-prism-update'];
+	assert.ok(acl.write.ubus['luci.prism_update'].includes('set_ap_report'));
+	assert.ok(!acl.read.ubus['luci.prism_update'].includes('set_ap_report'));
 });

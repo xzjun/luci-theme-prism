@@ -5,6 +5,8 @@
 # The rpcd backend must be executable; packaging can drop the bit.
 chmod 755 /usr/libexec/rpcd/luci.prism_update 2>/dev/null || true
 chmod 755 /usr/libexec/rpcd/luci.prism_dashboard 2>/dev/null || true
+# AP station report receiver (uhttpd CGI); inert until a token is set.
+chmod 755 /www/cgi-bin/prism-ap-report 2>/dev/null || true
 
 # --- Carbon -> Prism settings migration (keep the carbon files) ----------
 # Copy only when the prism side is absent, so re-runs and later prism-side

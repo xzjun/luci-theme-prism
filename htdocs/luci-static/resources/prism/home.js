@@ -37,9 +37,9 @@ return baseclass.extend({
 			seen.add(path);
 			const action = known[path].action;
 			if (action.type !== 'alias' && action.type !== 'rewrite')
-				return { path: path, hasOverview: !!known[root + '/status/overview'] };
+				return { path: path, hasOverview: !!known[root + '/status/overview'], hasDashboard: !!known[root + '/status/prism-dashboard'] };
 			path = Array.isArray(action.path) ? first(action.path.join('/')) : null;
 		}
-		return { path: null, hasOverview: !!known[root + '/status/overview'] };
+		return { path: null, hasOverview: !!known[root + '/status/overview'], hasDashboard: !!known[root + '/status/prism-dashboard'] };
 	}
 });

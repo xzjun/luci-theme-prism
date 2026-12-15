@@ -33,6 +33,8 @@ cp -R "$ROOT/ucode/." "$DATA/usr/share/ucode/luci/"
 cp -R "$ROOT/root/." "$DATA/"
 chmod 0755 "$DATA/etc/uci-defaults/30_luci-theme-prism"
 chmod 0755 "$DATA/usr/libexec/rpcd/luci.prism_update"
+chmod 0755 "$DATA/usr/libexec/rpcd/luci.prism_dashboard"
+chmod 0755 "$DATA/www/cgi-bin/prism-ap-report"
 find "$DATA" -name '.DS_Store' -exec rm {} +
 
 SIZE=$(du -sk "$DATA" | cut -f1)
