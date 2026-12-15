@@ -1,7 +1,9 @@
 # Carbon → Prism rename migration plan
 
-Status: stage A implemented locally (v1.2.14-r1, not yet pushed/released).
-Repo rename and the prism package are stage B/C and need explicit go-ahead.
+Status: stage A shipped (v1.2.14-r1, installed on the router). Stage C
+(prism package v1.3.0-r1) implemented locally; stage B (repo rename
+luci-theme-carbon -> luci-theme-prism) still pending, then tag v1.3.0.
+Never recreate a repo with the old name (it would break the redirects).
 
 ## Identifier inventory (carbon)
 

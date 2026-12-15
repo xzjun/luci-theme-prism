@@ -5,11 +5,11 @@
    other pages. Only for markup that the generic LuCI styles cannot reach,
    typically inline styles; prefer fixing the generic rule when one exists.
    Plugins that theme themselves for dark mode should key on
-   [data-darkmode="true"] on <html>, which Carbon sets like Argon does.
+   [data-darkmode="true"] on <html>, which Prism sets like Argon does.
    ========================================================================== */
 
 /* --- luci-mod-dashboard: KPI, chart and detail cards ---------------------
-   Dashboard uses .cbi-section itself as the card, rather than Carbon's
+   Dashboard uses .cbi-section itself as the card, rather than Prism's
    usual .cbi-section-node/table surface. Keep the layout editor's nested
    form sections on their normal LuCI styles. */
 [data-page="admin-dashboard"] #view > .Dashboard {
@@ -94,7 +94,7 @@
 }
 
 /* --- Open-Box: download channel radios ----------------------------------
-   The plugin resets these inputs to position: static. Carbon's checked dot
+   The plugin resets these inputs to position: static. Prism's checked dot
    is absolutely positioned with inset: 4px, so it must stay anchored to the
    input rather than expanding across the page's containing block. */
 [data-page^="admin-services-openbox"] .ob-chan-row .ob-chan-radio input[type="radio"] {

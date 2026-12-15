@@ -6,8 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const PLUGIN = path.join(ROOT, 'root/usr/share/rpcd/ucode/luci.carbon_topology');
-const ACL = path.join(ROOT, 'root/usr/share/rpcd/acl.d/luci-theme-carbon.json');
+const PLUGIN = path.join(ROOT, 'root/usr/share/rpcd/ucode/luci.prism_topology');
+const ACL = path.join(ROOT, 'root/usr/share/rpcd/acl.d/luci-theme-prism.json');
 
 function extractObjectKeys(src, declRegex) {
 	const m = declRegex.exec(src);
@@ -88,7 +88,7 @@ function extractObjectKeys(src, declRegex) {
 	});
 }
 
-test('luci.carbon_topology exists, imports rtnl before uci/fs, and is strictly read-only', () => {
+test('luci.prism_topology exists, imports rtnl before uci/fs, and is strictly read-only', () => {
 	assert.equal(fs.existsSync(PLUGIN), true, 'plugin file must exist');
 	const src = fs.readFileSync(PLUGIN, 'utf8');
 
@@ -120,16 +120,16 @@ test('luci.carbon_topology exists, imports rtnl before uci/fs, and is strictly r
 	assert.match(src, /MAX_PER_PORT\s*=\s*128/);
 	assert.match(src, /FDB_DUMP_S\s*=\s*30/);
 
-	// Exposes strictly wired and routes under luci.carbon_topology
-	assert.match(src, /return\s*\{\s*'luci\.carbon_topology'\s*:\s*methods\s*\}/);
+	// Exposes strictly wired and routes under luci.prism_topology
+	assert.match(src, /return\s*\{\s*'luci\.prism_topology'\s*:\s*methods\s*\}/);
 	const methodKeys = extractObjectKeys(src, /\bconst\s+methods\s*=\s*\{/);
 	assert.deepEqual(methodKeys.sort(), ['routes', 'wired']);
 });
 
-test('luci-theme-carbon ACL grants read-only access to luci.carbon_topology wired and routes', () => {
+test('luci-theme-prism ACL grants read-only access to luci.prism_topology wired and routes', () => {
 	const acl = JSON.parse(fs.readFileSync(ACL, 'utf8'));
-	const readUbus = acl['luci-theme-carbon']?.read?.ubus || {};
-	assert.deepEqual(readUbus['luci.carbon_topology'], ['wired', 'routes']);
-	const writeUbus = acl['luci-theme-carbon']?.write?.ubus || {};
-	assert.equal(writeUbus['luci.carbon_topology'], undefined, 'no write methods granted');
+	const readUbus = acl['luci-theme-prism']?.read?.ubus || {};
+	assert.deepEqual(readUbus['luci.prism_topology'], ['wired', 'routes']);
+	const writeUbus = acl['luci-theme-prism']?.write?.ubus || {};
+	assert.equal(writeUbus['luci.prism_topology'], undefined, 'no write methods granted');
 });

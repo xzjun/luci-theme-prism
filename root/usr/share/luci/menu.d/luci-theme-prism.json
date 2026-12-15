@@ -1,0 +1,8 @@
+{
+  "admin/system/prism-update": {
+    "title": "Prism Theme Settings",
+    "order": 95,
+    "action": { "type": "view", "path": "system/prism-update" },
+    "depends": { "acl": [ "luci-theme-prism-update" ] }
+  }
+}

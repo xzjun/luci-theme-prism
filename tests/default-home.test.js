@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync('htdocs/luci-static/resources/menu-carbon.js', 'utf8');
+const source = fs.readFileSync('htdocs/luci-static/resources/menu-prism.js', 'utf8');
 
 function fixture({ pathname, initialPath = pathname, dispatched = 'admin/dashboard', overview = true, enabled = false, base = '/cgi-bin/luci' }) {
 	const navigations = [], brand = { href: base + '/' };
@@ -34,7 +34,7 @@ function fixture({ pathname, initialPath = pathname, dispatched = 'admin/dashboa
 	return { navigations, brand, mounted, rendered, title };
 }
 
-test('Carbon sends bare LuCI and admin entry URLs to its overview only when enabled despite firmware landing pages', () => {
+test('Prism sends bare LuCI and admin entry URLs to its overview only when enabled despite firmware landing pages', () => {
 	for (const dispatched of ['admin/dashboard', 'admin/quickstart']) {
 		for (const pathname of ['/cgi-bin/luci', '/cgi-bin/luci/', '/cgi-bin/luci/admin', '/cgi-bin/luci/admin/']) {
 			const f = fixture({ pathname, dispatched, enabled: true });
@@ -53,7 +53,7 @@ test('firmware dashboards, plugin deep links and category links remain directly 
 	}
 });
 
-test('a native overview entry mounts Carbon without a redirect loop', () => {
+test('a native overview entry mounts Prism without a redirect loop', () => {
 	for (const pathname of ['/cgi-bin/luci/', '/cgi-bin/luci/admin/status/overview']) {
 		const f = fixture({ pathname, dispatched: 'admin/status/overview' });
 		assert.deepEqual(f.navigations, []);
@@ -84,7 +84,7 @@ test('iStoreOS history rewriting does not hide a root entry or hijack explicit Q
 	assert.deepEqual(direct.navigations, []);
 });
 
-test('direct overview always mounts Carbon regardless of the homepage preference', () => {
+test('direct overview always mounts Prism regardless of the homepage preference', () => {
 	const f = fixture({ pathname: '/cgi-bin/luci/admin/status/overview', dispatched: 'admin/status/overview' });
 	assert.deepEqual(f.navigations, []);
 	assert.equal(f.mounted, 1);
@@ -92,7 +92,7 @@ test('direct overview always mounts Carbon regardless of the homepage preference
 	assert.equal(f.brand.href, '/cgi-bin/luci/admin/status/overview');
 });
 
-test('the default-off preference preserves firmware homepages while the logo always opens Carbon overview', () => {
+test('the default-off preference preserves firmware homepages while the logo always opens Prism overview', () => {
 	for (const dispatched of ['admin/dashboard', 'admin/quickstart']) {
 		for (const pathname of ['/cgi-bin/luci/', '/cgi-bin/luci/admin/']) {
 			const f = fixture({ pathname, dispatched });

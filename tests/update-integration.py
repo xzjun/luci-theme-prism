@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / '.cache' / 'update-tests'
 ALPINE = 'alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2'
 OPENWRT = 'openwrt/rootfs:x86_64-25.12.6@sha256:14401c04218c2e0da0448f099710ada2460636a92395f353351cc616cf3f67af'
-RPC = '/usr/libexec/rpcd/luci.carbon_update'
+RPC = '/usr/libexec/rpcd/luci.prism_update'
 
 
 def docker(*args, input=None, check=True):
@@ -42,8 +42,8 @@ class UpdateTests(unittest.TestCase):
                     if attempt == 3:
                         raise
                     time.sleep(attempt * 3)
-            cls.shell('mkdir -p /usr/share/carbon/keys /usr/libexec/rpcd /tmp/transport; '
-                      'cp /source/root/usr/libexec/rpcd/luci.carbon_update ' + RPC + '; chmod 755 ' + RPC)
+            cls.shell('mkdir -p /usr/share/prism/keys /usr/libexec/rpcd /tmp/transport; '
+                      'cp /source/root/usr/libexec/rpcd/luci.prism_update ' + RPC + '; chmod 755 ' + RPC)
             cls.put('/tmp/transport/curl', '''#!/bin/sh
 out=''; url=''
 while [ "$#" -gt 0 ]; do
@@ -53,20 +53,20 @@ done
 [ ! -f /tmp/network-fail ] || { echo 'fixture network failure' >&2; exit 7; }
 [ ! -f /tmp/slow-download ] || sleep 2
 case "$url" in
-  https://mirror.test/https://github.com/xzjun/luci-theme-carbon/releases/download/v*/luci-theme-carbon-*.apk)
+  https://mirror.test/https://github.com/xzjun/luci-theme-prism/releases/download/v*/luci-theme-prism-*.apk)
     echo "$url" >> /tmp/mirror-hits
     [ ! -f /tmp/mirror-fail ] || exit 7
     if [ -f /tmp/mirror-corrupt ]; then printf corrupt > "$out"; else cp /tmp/candidate.apk "$out"; fi ;;
-  https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest)
+  https://api.github.com/repos/xzjun/luci-theme-prism/releases/latest)
     [ ! -f /tmp/github-api-fail ] || { echo 'curl: (22) HTTP 403 rate limit' >&2; exit 22; }
     if [ -f /tmp/github-api-bad ]; then printf '<html>rate limited</html>' > "$out"; else cp /tmp/metadata.json "$out"; fi ;;
-  https://github.com/xzjun/luci-theme-carbon/releases/download/v*/luci-theme-carbon-*.apk)
+  https://github.com/xzjun/luci-theme-prism/releases/download/v*/luci-theme-prism-*.apk)
     [ ! -f /tmp/github-pkg-fail ] || { echo 'curl: (28) timeout' >&2; exit 28; }
     if [ -f /tmp/github-pkg-corrupt ]; then printf corrupt > "$out"; else cp /tmp/candidate.apk "$out"; fi ;;
-  https://xzjun.github.io/luci-theme-carbon/updates/latest.json)
+  https://xzjun.github.io/luci-theme-prism/updates/latest.json)
     [ ! -f /tmp/pages-fail ] || exit 7
     cp /tmp/metadata.json "$out" ;;
-  https://xzjun.github.io/luci-theme-carbon/updates/v*/luci-theme-carbon-*.apk)
+  https://xzjun.github.io/luci-theme-prism/updates/v*/luci-theme-prism-*.apk)
     [ ! -f /tmp/pages-fail ] || exit 7
     cp /tmp/candidate.apk "$out" ;;
   *) echo 'Unexpected download URL' >&2; exit 22 ;;
@@ -104,21 +104,21 @@ esac
         self.fail('Worker did not finish')
 
     def setUp(self):
-        self.shell('apk --repositories-file /dev/null del luci-theme-carbon >/dev/null 2>&1 || true; '
-                   'rm -rf /tmp/carbon-update; rm -f /tmp/network-fail /tmp/slow-download /tmp/carbon-install-count; '
+        self.shell('apk --repositories-file /dev/null del luci-theme-prism >/dev/null 2>&1 || true; '
+                   'rm -rf /tmp/prism-update; rm -f /tmp/network-fail /tmp/slow-download /tmp/prism-install-count; '
                    'rm -f /tmp/github-api-fail /tmp/github-api-bad /tmp/github-pkg-fail /tmp/github-pkg-corrupt '
-                   '/tmp/pages-fail /tmp/mirror-hits /tmp/mirror-fail /tmp/mirror-corrupt /etc/config/carbon; '
-                   'cp /source/.cache/update-tests/keys/carbon-apk.pem /source/.cache/update-tests/keys/carbon-empty.adb /usr/share/carbon/keys/; '
-                   'apk --keys-dir /usr/share/carbon/keys --repositories-file /dev/null --no-network add '
-                   '/source/.cache/update-tests/luci-theme-carbon-1.0.0-r1.apk >/dev/null')
+                   '/tmp/pages-fail /tmp/mirror-hits /tmp/mirror-fail /tmp/mirror-corrupt /etc/config/prism; '
+                   'cp /source/.cache/update-tests/keys/prism-apk.pem /source/.cache/update-tests/keys/prism-empty.adb /usr/share/prism/keys/; '
+                   'apk --keys-dir /usr/share/prism/keys --repositories-file /dev/null --no-network add '
+                   '/source/.cache/update-tests/luci-theme-prism-1.0.0-r1.apk >/dev/null')
         self.candidate()
-        self.put('/etc/config/carbon-test', 'config preferences\n option language zh_cn\n option style dark\n')
+        self.put('/etc/config/prism-test', 'config preferences\n option language zh_cn\n option style dark\n')
 
-    def candidate(self, filename='luci-theme-carbon-1.1.0-r1.apk', **changes):
+    def candidate(self, filename='luci-theme-prism-1.1.0-r1.apk', **changes):
         content = (FIXTURES / filename).read_bytes()
         self.shell(f'cp /source/.cache/update-tests/{filename} /tmp/candidate.apk')
         self.metadata = dict(tag_name='v1.1.0', draft=False, prerelease=False, body='<script>not HTML</script>', assets=[
-            dict(name='luci-theme-carbon-1.1.0-r1.apk', size=len(content), digest='sha256:' + hashlib.sha256(content).hexdigest())])
+            dict(name='luci-theme-prism-1.1.0-r1.apk', size=len(content), digest='sha256:' + hashlib.sha256(content).hexdigest())])
         self.metadata.update(changes)
         self.put('/tmp/metadata.json', json.dumps(self.metadata))
 
@@ -134,21 +134,21 @@ esac
         result = self.wait()
         self.assertEqual(result['error'], error, result)
         self.assertEqual(result['current'], '1.0.0-r1')
-        self.assertEqual(self.shell('wc -l < /tmp/carbon-install-count').strip(), '1')
+        self.assertEqual(self.shell('wc -l < /tmp/prism-install-count').strip(), '1')
 
     def test_signed_upgrade_and_settings_preserved(self):
         result = self.checked()
         self.assertTrue(result['can_upgrade'])
         self.assertIn('Checking release from github', result['log'])
         self.assertNotIn('Checking release from pages', result['log'])
-        self.shell('uci set luci.main.lang=zh_cn; uci set luci.main.mediaurlbase=/luci-static/carbon; uci commit luci')
-        before = self.shell('cat /etc/config/carbon-test; uci show luci.main')
+        self.shell('uci set luci.main.lang=zh_cn; uci set luci.main.mediaurlbase=/luci-static/prism; uci commit luci')
+        before = self.shell('cat /etc/config/prism-test; uci show luci.main')
         self.assertTrue(self.rpc('upgrade', dict(version='1.1.0-r1'))['started'])
         result = self.wait()
         self.assertEqual((result['state'], result['current']), ('success', '1.1.0-r1'), result)
         self.assertIn('Downloading from github', result['log'])
         self.assertNotIn('Downloading from pages', result['log'])
-        self.assertEqual(self.shell('cat /etc/config/carbon-test; uci show luci.main'), before)
+        self.assertEqual(self.shell('cat /etc/config/prism-test; uci show luci.main'), before)
         self.assertFalse(result['can_upgrade'])
         self.assertEqual(self.rpc('upgrade', dict(version='1.1.0-r1'))['error'], 'stale')
 
@@ -161,7 +161,7 @@ esac
         self.assert_rejected('signature')
 
     def test_signed_package_with_wrong_actual_version_rejected(self):
-        self.candidate('luci-theme-carbon-1.2.0-r1.apk')
+        self.candidate('luci-theme-prism-1.2.0-r1.apk')
         self.assert_rejected('metadata')
 
     def test_checksum_failure_never_installs(self):
@@ -196,16 +196,16 @@ esac
         self.checked()
         self.assertEqual(self.rpc('upgrade', dict(version='1.2.0-r1'))['error'], 'stale')
         self.assertEqual(self.rpc('upgrade', dict(version=';reboot'))['error'], 'invalid')
-        cached = json.loads(self.shell('cat /tmp/carbon-update/release.json'))
+        cached = json.loads(self.shell('cat /tmp/prism-update/release.json'))
         cached['checked'] -= 1801
-        self.put('/tmp/carbon-update/release.json', json.dumps(cached))
+        self.put('/tmp/prism-update/release.json', json.dumps(cached))
         self.assertFalse(self.rpc('status')['can_upgrade'])
         self.assertEqual(self.rpc('upgrade', dict(version='1.1.0-r1'))['error'], 'stale')
 
     def test_legacy_traffic_source_setting_is_ignored(self):
         for source in ['nftables', 'nlbwmon', 'invalid']:
-            self.shell('touch /etc/config/carbon; uci set carbon.traffic=traffic; '
-                       f'uci set carbon.traffic.source={source}; uci commit carbon')
+            self.shell('touch /etc/config/prism; uci set prism.traffic=traffic; '
+                       f'uci set prism.traffic.source={source}; uci commit prism')
             self.assertNotIn('traffic_source', self.rpc('status'))
         self.assertEqual(self.rpc('set_traffic_source', dict(source='nftables')), dict(error='invalid'))
 
@@ -257,8 +257,8 @@ esac
                 self.assertNotIn('Downloading from pages', result['log'])
 
     def test_downgrade_rejected(self):
-        self.candidate('luci-theme-carbon-1.0.0-r1.apk', tag_name='v0.9.0')
-        self.metadata['assets'][0]['name'] = 'luci-theme-carbon-0.9.0-r1.apk'
+        self.candidate('luci-theme-prism-1.0.0-r1.apk', tag_name='v0.9.0')
+        self.metadata['assets'][0]['name'] = 'luci-theme-prism-0.9.0-r1.apk'
         self.put('/tmp/metadata.json', json.dumps(self.metadata))
         self.assertFalse(self.checked()['can_upgrade'])
         self.assertEqual(self.rpc('upgrade', dict(version='0.9.0-r1'))['error'], 'stale')

@@ -1,15 +1,15 @@
 #!/bin/sh
 #
-# Carbon theme installer for OpenWrt / ImmortalWrt (LuCI 23.05 and later).
+# Prism theme installer for OpenWrt / ImmortalWrt (LuCI 23.05 and later).
 #
-#   sh carbon-install.sh               install or upgrade
-#   sh carbon-install.sh --trust-key   also trust Carbon's APK key for LuCI package uploads
-#   sh carbon-install.sh --files       only copy files (no package record, no online updates)
-#   sh carbon-install.sh uninstall     remove the theme
+#   sh prism-install.sh               install or upgrade
+#   sh prism-install.sh --trust-key   also trust Prism's APK key for LuCI package uploads
+#   sh prism-install.sh --files       only copy files (no package record, no online updates)
+#   sh prism-install.sh uninstall     remove the theme
 #
-# The installer embeds the release's signed .apk, its .ipk and Carbon's public
+# The installer embeds the release's signed .apk, its .ipk and Prism's public
 # key, and installs through the system package manager (apk or opkg), so
-# System → Carbon Theme Settings can update the theme later. The APK signature
+# System → Prism Theme Settings can update the theme later. The APK signature
 # is verified with the embedded key in a private key directory: /etc/apk/keys
 # and signature checks stay untouched unless --trust-key is given. Missing
 # dependencies come from the firmware's own package feeds. If a native install
@@ -19,27 +19,27 @@
 set -e
 
 VERSION="@VERSION@"
-PKG=luci-theme-carbon
-ROOT="${CARBON_ROOT:-}"                             # tests only: alternate root with stub tools on PATH
-DEPS="${CARBON_DEPS-luci-base curl ca-bundle flock}"   # tests only: override the dependency list
+PKG=luci-theme-prism
+ROOT="${PRISM_ROOT:-}"                             # tests only: alternate root with stub tools on PATH
+DEPS="${PRISM_DEPS-luci-base curl ca-bundle flock}"   # tests only: override the dependency list
 # Files written by the --files mode (and by installers before v1.1.3).
 FILE_PATHS="
-/www/luci-static/carbon
-/www/luci-static/resources/menu-carbon.js
-/www/luci-static/resources/carbon
-/www/luci-static/resources/view/system/carbon-update.js
-/usr/share/ucode/luci/template/themes/carbon
-/usr/share/rpcd/acl.d/luci-theme-carbon.json
-/usr/share/rpcd/acl.d/luci-theme-carbon-update.json
-/usr/share/rpcd/ucode/luci.carbon_topology
-/usr/share/luci/menu.d/luci-theme-carbon.json
-/usr/share/carbon
-/usr/libexec/rpcd/luci.carbon_update
-/lib/upgrade/keep.d/luci-theme-carbon
+/www/luci-static/prism
+/www/luci-static/resources/menu-prism.js
+/www/luci-static/resources/prism
+/www/luci-static/resources/view/system/prism-update.js
+/usr/share/ucode/luci/template/themes/prism
+/usr/share/rpcd/acl.d/luci-theme-prism.json
+/usr/share/rpcd/acl.d/luci-theme-prism-update.json
+/usr/share/rpcd/ucode/luci.prism_topology
+/usr/share/luci/menu.d/luci-theme-prism.json
+/usr/share/prism
+/usr/libexec/rpcd/luci.prism_update
+/lib/upgrade/keep.d/luci-theme-prism
 "
 # User data under the theme directory: the custom logo. Kept when a script-only
 # install becomes a package; removed on uninstall.
-CUSTOM_DIR=/www/luci-static/carbon/custom
+CUSTOM_DIR=/www/luci-static/prism/custom
 
 say() { printf '%s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
@@ -47,8 +47,8 @@ die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 usage() {
 	say "Usage: sh $0 [install|uninstall] [--trust-key] [--files]"
-	say "  install      install or upgrade Carbon $VERSION through apk/opkg (default)"
-	say "  --trust-key  also add Carbon's public key to /etc/apk/keys for LuCI uploads"
+	say "  install      install or upgrade Prism $VERSION through apk/opkg (default)"
+	say "  --trust-key  also add Prism's public key to /etc/apk/keys for LuCI uploads"
 	say "  --files      copy files only; online updates are not available"
 	say "  uninstall    remove the theme"
 }
@@ -59,9 +59,9 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
 unpack() {
-	line=$(awk '/^__CARBON_PAYLOAD__$/ { print NR + 1; exit 0 }' "$0")
-	[ -n "$line" ] || die "embedded payload not found (file damaged? run it as: sh carbon-install.sh)"
-	WORK=$(mktemp -d "${TMPDIR:-/tmp}/carbon-install.XXXXXX") || die "cannot create a temporary directory"
+	line=$(awk '/^__PRISM_PAYLOAD__$/ { print NR + 1; exit 0 }' "$0")
+	[ -n "$line" ] || die "embedded payload not found (file damaged? run it as: sh prism-install.sh)"
+	WORK=$(mktemp -d "${TMPDIR:-/tmp}/prism-install.XXXXXX") || die "cannot create a temporary directory"
 	tail -n +"$line" "$0" | tar -xzf - -C "$WORK" || die "failed to unpack the installer (file damaged?)"
 }
 
@@ -71,7 +71,7 @@ refresh_luci() {
 	[ -n "$ROOT" ] && return 0
 	rm -f /tmp/luci-indexcache* 2>/dev/null || true
 	rm -rf /tmp/luci-modulecache 2>/dev/null || true
-	chmod 755 "$ROOT/usr/libexec/rpcd/luci.carbon_update" 2>/dev/null || true
+	chmod 755 "$ROOT/usr/libexec/rpcd/luci.prism_update" 2>/dev/null || true
 	[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd restart >/dev/null 2>&1 || true
 }
 
@@ -107,7 +107,7 @@ version_cmp() {
 
 remove_files() {
 	for p in $FILE_PATHS; do
-		if [ "$p" = /www/luci-static/carbon ] && [ "${1:-}" != all ] && [ -d "${ROOT}${CUSTOM_DIR}" ]; then
+		if [ "$p" = /www/luci-static/prism ] && [ "${1:-}" != all ] && [ -d "${ROOT}${CUSTOM_DIR}" ]; then
 			find "${ROOT}${p}" -mindepth 1 -maxdepth 1 ! -name custom -exec rm -rf {} \;
 		else
 			rm -rf "${ROOT}${p}"
@@ -122,10 +122,10 @@ install_files() {
 }
 
 # Build a --repositories-file that declares any @tag referenced in /etc/apk/world
-# using our Carbon-signed 0-package empty index, keeping apk add offline and
-# verified against Carbon's key alone.
+# using our Prism-signed 0-package empty index, keeping apk add offline and
+# verified against Prism's key alone.
 apk_repos_file() {
-	_index="$WORK/pkg/carbon-empty.adb"
+	_index="$WORK/pkg/prism-empty.adb"
 	[ -s "$_index" ] && [ -r "$ROOT/etc/apk/world" ] || { echo /dev/null; return 0; }
 	_tags=$(sed '/^[[:space:]]*#/d' "$ROOT/etc/apk/world" |
 		tr ' \t\r' '\n\n\n' |
@@ -156,16 +156,16 @@ install_native() {
 	reinstall=0
 	if [ -n "$current" ]; then
 		case "$(version_cmp "$mgr" "$target" "$current")" in
-			'<') say "Carbon $current is newer than this installer ($target); keeping it."; return 0 ;;
+			'<') say "Prism $current is newer than this installer ($target); keeping it."; return 0 ;;
 			'=') reinstall=1 ;;
 		esac
 	fi
 
 	if [ "$mgr" = apk ]; then
 		mkdir -p "$WORK/keys"
-		cp "$WORK/pkg/carbon-apk.pem" "$WORK/keys/carbon-apk.pem"
+		cp "$WORK/pkg/prism-apk.pem" "$WORK/keys/prism-apk.pem"
 		apk --keys-dir "$WORK/keys" --repositories-file /dev/null --no-network verify "$pkg" >/dev/null 2>&1 ||
-			die "APK signature verification failed. Nothing was installed; download carbon-install.sh again."
+			die "APK signature verification failed. Nothing was installed; download prism-install.sh again."
 	fi
 
 	missing=''
@@ -194,24 +194,33 @@ install_native() {
 	esac || { warn "$mgr could not install $PKG"; return 1; }
 
 	[ "$(pkg_version "$mgr" "$PKG")" = "$target" ] || { warn "$mgr does not report $PKG $target as installed"; return 1; }
+	# Prism rename: drop the pre-rename package (settings already migrated
+	# to prism paths by preinst/uci-defaults). Best effort only.
+	if [ -n "$(pkg_version "$mgr" luci-theme-carbon)" ]; then
+		say "Removing the pre-rename luci-theme-carbon package ..."
+		case "$mgr" in
+			apk) apk del luci-theme-carbon || warn "could not remove luci-theme-carbon; remove it manually" ;;
+			opkg) opkg remove luci-theme-carbon || warn "could not remove luci-theme-carbon; remove it manually" ;;
+		esac
+	fi
 	return 0
 }
 
 trust_key() {
 	[ "$1" = apk ] || { warn "--trust-key only applies to apk based firmware"; return 0; }
 	mkdir -p "$ROOT/etc/apk/keys"
-	cp "$WORK/pkg/carbon-apk.pem" "$ROOT/etc/apk/keys/carbon-apk.pem"
-	chmod 644 "$ROOT/etc/apk/keys/carbon-apk.pem"
-	say "Trusted Carbon's APK key for LuCI package uploads: /etc/apk/keys/carbon-apk.pem"
+	cp "$WORK/pkg/prism-apk.pem" "$ROOT/etc/apk/keys/prism-apk.pem"
+	chmod 644 "$ROOT/etc/apk/keys/prism-apk.pem"
+	say "Trusted Prism's APK key for LuCI package uploads: /etc/apk/keys/prism-apk.pem"
 }
 
 activate() {
 	have_uci || return 0
 	{
-		uci set luci.themes.Carbon=/luci-static/carbon &&
-		uci set luci.main.mediaurlbase=/luci-static/carbon &&
+		uci set luci.themes.Prism=/luci-static/prism &&
+		uci set luci.main.mediaurlbase=/luci-static/prism &&
 		uci commit luci
-	} || warn "could not select the Carbon theme; choose it in System → System → Language and Style"
+	} || warn "could not select the Prism theme; choose it in System → System → Language and Style"
 }
 
 do_install() {
@@ -222,7 +231,7 @@ do_install() {
 		die "LuCI with ucode templates (OpenWrt 23.05 or later) is required"
 
 	unpack
-	say "Installing Carbon theme $VERSION ..."
+	say "Installing Prism theme $VERSION ..."
 	mgr=$(manager)
 	native=0
 	if [ "$FILES_ONLY" != 1 ]; then
@@ -230,13 +239,13 @@ do_install() {
 			native=1
 		elif [ -n "$mgr" ] && [ -n "$(pkg_version "$mgr" "$PKG")" ]; then
 			# Never copy files over a registered package; the installed version keeps working.
-			die "the upgrade failed; Carbon $(pkg_version "$mgr" "$PKG") remains installed. See the messages above."
+			die "the upgrade failed; Prism $(pkg_version "$mgr" "$PKG") remains installed. See the messages above."
 		else
 			warn "falling back to copying files. The theme works, but online updates stay"
-			warn "disabled until Carbon is installed with apk/opkg (run this installer again later)."
+			warn "disabled until Prism is installed with apk/opkg (run this installer again later)."
 		fi
 	elif [ -n "$mgr" ] && [ -n "$(pkg_version "$mgr" "$PKG")" ]; then
-		die "Carbon is installed with $mgr; upgrade it without --files"
+		die "Prism is installed with $mgr; upgrade it without --files"
 	fi
 	[ "$native" = 1 ] || install_files
 	[ "$TRUST_KEY" != 1 ] || [ -z "$mgr" ] || trust_key "$mgr"
@@ -245,17 +254,17 @@ do_install() {
 
 	say ""
 	if [ "$native" = 1 ]; then
-		say "Done. Carbon is installed with $mgr and is now the active theme."
-		say "Online updates: System → Carbon Theme Settings."
+		say "Done. Prism is installed with $mgr and is now the active theme."
+		say "Online updates: System → Prism Theme Settings."
 	else
-		say "Done. Carbon files were copied and Carbon is now the active theme."
+		say "Done. Prism files were copied and Prism is now the active theme."
 	fi
 	say "Refresh the LuCI page, then log out and back in once so the"
 	say "dashboard and updater permissions take effect."
 }
 
 do_uninstall() {
-	say "Removing Carbon theme ..."
+	say "Removing Prism theme ..."
 	mgr=$(manager)
 	current=''
 	[ -z "$mgr" ] || current=$(pkg_version "$mgr" "$PKG")
@@ -268,11 +277,11 @@ do_uninstall() {
 	fi
 	remove_files all
 	rm -rf "${ROOT}${CUSTOM_DIR}"
-	rm -f "$ROOT/etc/config/carbon"
+	rm -f "$ROOT/etc/config/prism"
 
 	if have_uci; then
-		uci -q delete luci.themes.Carbon || true
-		if [ "$(uci -q get luci.main.mediaurlbase)" = "/luci-static/carbon" ]; then
+		uci -q delete luci.themes.Prism || true
+		if [ "$(uci -q get luci.main.mediaurlbase)" = "/luci-static/prism" ]; then
 			fallback=""
 			for t in bootstrap argon material openwrt-2020; do
 				if [ -d "$ROOT/www/luci-static/$t" ]; then fallback="/luci-static/$t"; break; fi
@@ -287,7 +296,7 @@ do_uninstall() {
 	fi
 
 	refresh_luci
-	[ ! -f "$ROOT/etc/apk/keys/carbon-apk.pem" ] || say "Carbon's APK key stays trusted; remove /etc/apk/keys/carbon-apk.pem to revoke it."
+	[ ! -f "$ROOT/etc/apk/keys/prism-apk.pem" ] || say "Prism's APK key stays trusted; remove /etc/apk/keys/prism-apk.pem to revoke it."
 	say "Done. Refresh the LuCI page."
 }
 

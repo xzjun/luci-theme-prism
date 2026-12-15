@@ -1,0 +1,10 @@
+{
+  "luci-theme-prism-update": {
+    "description": "Prism theme settings: check releases, install verified theme updates, choose a download mirror set a custom logo and login background",
+    "read": { "ubus": { "luci.prism_update": [ "status", "check" ] } },
+    "write": {
+      "ubus": { "luci.prism_update": [ "upgrade", "configure", "logo", "set_default_home", "set_content_width", "set_dashboard", "set_simple_menu", "set_login_background" ] },
+      "file": { "/tmp/prism-logo.upload": [ "write" ], "/tmp/prism-login-bg.upload": [ "write" ] }
+    }
+  }
+}

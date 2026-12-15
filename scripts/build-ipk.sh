@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Build luci-theme-carbon_<version>_all.ipk without the OpenWrt SDK.
+# Build luci-theme-prism_<version>_all.ipk without the OpenWrt SDK.
 #
 # The theme is architecture independent (CSS/JS/templates only), so a
 # plain tar-based .ipk works on every OpenWrt 23.05 / 24.10 device that
@@ -12,14 +12,14 @@ set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${1:-"$ROOT/dist"}
-PKG=luci-theme-carbon
+PKG=luci-theme-prism
 VER=$(sed -n 's/^PKG_VERSION:=//p' "$ROOT/Makefile")
 REL=$(sed -n 's/^PKG_RELEASE:=//p' "$ROOT/Makefile")
 FULLVER="$VER-r$REL"
 mkdir -p "$OUT" && OUT=$(cd "$OUT" && pwd)   # absolute: later steps run from a temp dir
 IPK="$OUT/${PKG}_${FULLVER}_all.ipk"
 
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/carbon-ipk.XXXXXX")
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/prism-ipk.XXXXXX")
 cleanup() { [ -n "$WORK" ] && [ -d "$WORK" ] && rm -r "$WORK"; }
 trap cleanup EXIT INT TERM
 
@@ -31,8 +31,8 @@ mkdir -p "$DATA/www" "$DATA/usr/share/ucode/luci" "$CTRL" "$OUT"
 cp -R "$ROOT/htdocs/." "$DATA/www/"
 cp -R "$ROOT/ucode/." "$DATA/usr/share/ucode/luci/"
 cp -R "$ROOT/root/." "$DATA/"
-chmod 0755 "$DATA/etc/uci-defaults/30_luci-theme-carbon"
-chmod 0755 "$DATA/usr/libexec/rpcd/luci.carbon_update"
+chmod 0755 "$DATA/etc/uci-defaults/30_luci-theme-prism"
+chmod 0755 "$DATA/usr/libexec/rpcd/luci.prism_update"
 find "$DATA" -name '.DS_Store' -exec rm {} +
 
 SIZE=$(du -sk "$DATA" | cut -f1)
@@ -42,6 +42,7 @@ cat > "$CTRL/control" <<EOF
 Package: $PKG
 Version: $FULLVER
 Depends: luci-base, curl, ca-bundle, flock
+Provides: luci-theme-carbon
 Source: $PKG
 SourceName: $PKG
 License: Apache-2.0
@@ -49,17 +50,17 @@ Section: luci
 URL: https://github.com/openwrt/luci
 Architecture: all
 Installed-Size: $((SIZE * 1024))
-Description: Carbon - an Apple-style LuCI theme for everyday users.
+Description: Prism - an Apple-style LuCI theme for everyday users.
  Simple / Pro navigation, chart based dashboard, dark mode, mobile layout.
 EOF
 
 cat > "$CTRL/postinst" <<'EOF'
 #!/bin/sh
 [ -n "${IPKG_INSTROOT:-}" ] && exit 0
-if [ -f /etc/uci-defaults/30_luci-theme-carbon ]; then
-	( . /etc/uci-defaults/30_luci-theme-carbon ) && rm -f /etc/uci-defaults/30_luci-theme-carbon
+if [ -f /etc/uci-defaults/30_luci-theme-prism ]; then
+	( . /etc/uci-defaults/30_luci-theme-prism ) && rm -f /etc/uci-defaults/30_luci-theme-prism
 fi
-chmod 755 /usr/libexec/rpcd/luci.carbon_update 2>/dev/null
+chmod 755 /usr/libexec/rpcd/luci.prism_update 2>/dev/null
 rm -f /tmp/luci-indexcache* 2>/dev/null
 rm -rf /tmp/luci-modulecache 2>/dev/null
 /etc/init.d/rpcd restart 2>/dev/null
@@ -70,8 +71,8 @@ cat > "$CTRL/postrm" <<'EOF'
 #!/bin/sh
 if [ "${PKG_UPGRADE:-}" = 1 ] || [ "${1:-}" = upgrade ]; then exit 0; fi
 [ -n "${IPKG_INSTROOT:-}" ] && exit 0
-uci -q delete luci.themes.Carbon
-if [ "$(uci -q get luci.main.mediaurlbase)" = "/luci-static/carbon" ]; then
+uci -q delete luci.themes.Prism
+if [ "$(uci -q get luci.main.mediaurlbase)" = "/luci-static/prism" ]; then
 	if [ -d /www/luci-static/bootstrap ]; then
 		uci set luci.main.mediaurlbase=/luci-static/bootstrap
 	else
@@ -79,15 +80,32 @@ if [ "$(uci -q get luci.main.mediaurlbase)" = "/luci-static/carbon" ]; then
 	fi
 fi
 uci commit luci
-if [ -f /etc/crontabs/root ]; then sed -i '\|/usr/libexec/rpcd/luci.carbon_update bing-refresh|d' /etc/crontabs/root; /etc/init.d/cron restart >/dev/null 2>&1 || :; fi
-rm -f /etc/config/carbon
-rm -rf /www/luci-static/carbon/custom
-rmdir /www/luci-static/carbon 2>/dev/null
+if [ -f /etc/crontabs/root ]; then sed -i '\|/usr/libexec/rpcd/luci.prism_update bing-refresh|d' /etc/crontabs/root; /etc/init.d/cron restart >/dev/null 2>&1 || :; fi
+rm -f /etc/config/prism
+rm -rf /www/luci-static/prism/custom
+rmdir /www/luci-static/prism 2>/dev/null
 rm -f /tmp/luci-indexcache* 2>/dev/null
 /etc/init.d/rpcd reload 2>/dev/null
 exit 0
 EOF
-chmod 0755 "$CTRL/postinst" "$CTRL/postrm"
+cat > "$CTRL/preinst" <<'EOF'
+#!/bin/sh
+# Copy Carbon settings before install (see Makefile preinst rationale).
+[ -n "${IPKG_INSTROOT:-}" ] && exit 0
+if [ ! -f /etc/config/prism ] && [ -f /etc/config/carbon ]; then
+	cp /etc/config/carbon /etc/config/prism 2>/dev/null || true
+fi
+if [ -d /www/luci-static/carbon/custom ]; then
+	mkdir -p /www/luci-static/prism/custom 2>/dev/null || true
+	for f in /www/luci-static/carbon/custom/*; do
+		[ -f "$f" ] || continue
+		base=${f##*/}
+		[ -e "/www/luci-static/prism/custom/$base" ] || cp "$f" "/www/luci-static/prism/custom/$base" 2>/dev/null || true
+	done
+fi
+exit 0
+EOF
+chmod 0755 "$CTRL/preinst" "$CTRL/postinst" "$CTRL/postrm"
 echo "2.0" > "$WORK/debian-binary"
 
 # --- pack (gzip'd tar of tars, like OpenWrt's ipkg-build) -----------------

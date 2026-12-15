@@ -1,10 +1,10 @@
 # Building signed APK releases
 
-The SDK creates the APK; the release job then signs the **individual APK**, verifies it using only `keys/carbon-apk.pem`, and publishes it together with the public key, installation guide and `SHA256SUMS`. Signing only a repository index is insufficient for LuCI's local package upload.
+The SDK creates the APK; the release job then signs the **individual APK**, verifies it using only `keys/prism-apk.pem`, and publishes it together with the public key, installation guide and `SHA256SUMS`. Signing only a repository index is insufficient for LuCI's local package upload.
 
 ## Maintainer setup
 
-The production private key belongs in the repository's GitHub Actions secret **`APK_SIGNING_KEY`** (complete PEM content). It must match `keys/carbon-apk.pem`. Keep an encrypted backup outside the repository; `.private/` and `*.private.pem` are ignored as an extra precaution. Never commit the private key, print it in CI, or include it in artifacts. Ordinary builds and pull requests do not receive it. A release fails if the secret is missing or verification fails.
+The production private key belongs in the repository's GitHub Actions secret **`APK_SIGNING_KEY`** (complete PEM content). It must match `keys/prism-apk.pem`. Keep an encrypted backup outside the repository; `.private/` and `*.private.pem` are ignored as an extra precaution. Never commit the private key, print it in CI, or include it in artifacts. Ordinary builds and pull requests do not receive it. A release fails if the secret is missing or verification fails.
 
 The existing project key is persistent: **do not generate a new key for each release**. Fork maintainers should generate their own key pair, replace the public key and its checksum, and update the installation guide's fingerprint and download URLs:
 
@@ -12,16 +12,16 @@ The existing project key is persistent: **do not generate a new key for each rel
 umask 077
 mkdir -p .private keys
 # For a NEW project/fork only. Do not overwrite an existing production key.
-test ! -e .private/carbon-apk.private.pem &&
-openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out .private/carbon-apk.private.pem
-openssl pkey -in .private/carbon-apk.private.pem -pubout -out keys/carbon-apk.pem
-(cd keys && sha256sum carbon-apk.pem > SHA256SUMS)
+test ! -e .private/prism-apk.private.pem &&
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out .private/prism-apk.private.pem
+openssl pkey -in .private/prism-apk.private.pem -pubout -out keys/prism-apk.pem
+(cd keys && sha256sum prism-apk.pem > SHA256SUMS)
 ```
 
 Configure `APK_SIGNING_KEY` in **Settings → Secrets and variables → Actions**. With an authenticated GitHub CLI, the file can be supplied through stdin without printing it:
 
 ```sh
-gh secret set APK_SIGNING_KEY < .private/carbon-apk.private.pem
+gh secret set APK_SIGNING_KEY < .private/prism-apk.private.pem
 ```
 
 After the secret is configured, push a version tag matching `PKG_VERSION`. The release job uses a pinned Alpine image with apk-tools 3, no container network, an ephemeral private-key file and a separate public-key trust directory. The private-key file is removed on exit. Only signed APKs enter the Release; `sdk-*` build artifacts remain unsigned development outputs. Existing published releases are not silently replaced.
@@ -31,18 +31,18 @@ After the secret is configured, push a version tag matching `PKG_VERSION`. The r
 On a system with apk-tools 3:
 
 ```sh
-sh scripts/sign-apk.sh .private/carbon-apk.private.pem keys/carbon-apk.pem dist/*.apk
+sh scripts/sign-apk.sh .private/prism-apk.private.pem keys/prism-apk.pem dist/*.apk
 apk --keys-dir keys verify dist/*.apk
 ```
 
-Offline installs and online upgrades also support routers whose `/etc/apk/world` contains tagged dependencies (e.g. `dae@daeuniverse`) via a static 0-package signed empty index (`carbon-empty.adb`). The release workflow generates it automatically for `carbon-install.sh`; to bundle it in the package for LuCI online upgrades as well, generate and commit it once with the project key (it contains no packages and does not expire):
+Offline installs and online upgrades also support routers whose `/etc/apk/world` contains tagged dependencies (e.g. `dae@daeuniverse`) via a static 0-package signed empty index (`prism-empty.adb`). The release workflow generates it automatically for `prism-install.sh`; to bundle it in the package for LuCI online upgrades as well, generate and commit it once with the project key (it contains no packages and does not expire):
 
 ```sh
 docker run --rm --network none \
   -v "$PWD:/work" -w /work \
   alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 \
-  sh -c 'sh scripts/make-empty-index.sh .private/carbon-apk.private.pem keys/carbon-apk.pem keys/carbon-empty.adb'
-cp keys/carbon-empty.adb root/usr/share/carbon/keys/carbon-empty.adb
+  sh -c 'sh scripts/make-empty-index.sh .private/prism-apk.private.pem keys/prism-apk.pem keys/prism-empty.adb'
+cp keys/prism-empty.adb root/usr/share/prism/keys/prism-empty.adb
 ```
 
 The integration test needs apk-tools 3, OpenSSL and an unsigned SDK package. It creates disposable keys and checks rejection of unsigned packages, missing/mismatched keys, untrusted keys and damaged payloads, plus successful verification after signing:

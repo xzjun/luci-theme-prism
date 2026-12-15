@@ -3,7 +3,7 @@
    ========================================================================== */
 
 :root {
-	/* Carbon palette — status & data colours */
+	/* Prism palette — status & data colours */
 	--cb-blue: #3b82f6;
 	--cb-green: #16a34a;
 	--cb-orange: #e8870b;
@@ -21,7 +21,7 @@
 	--cb-danger: #e5484d;
 	--cb-danger-strong: #cf363c;
 
-	/* Carbon indigo — the one accent used for actions, focus and selection */
+	/* Prism indigo — the one accent used for actions, focus and selection */
 	--cb-accent: #4f5bea;
 	--cb-accent-strong: #3d49d6;
 	--cb-accent-t: rgba(79, 91, 234, .11);

@@ -18,7 +18,7 @@
 set -eu
 
 TAG=${1:?usage: sh scripts/release-notes.sh TAG [owner/repo]}
-REPO=${2:-xzjun/luci-theme-carbon}
+REPO=${2:-xzjun/luci-theme-prism}
 DIR=${RELEASE_NOTES_DIR:-$(cd "$(dirname "$0")/.." && pwd)/docs/releases}
 NOTES="$DIR/$TAG.md"
 INSTALL="$DIR/install.md"

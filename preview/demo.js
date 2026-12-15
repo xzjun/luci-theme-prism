@@ -57,10 +57,10 @@
 	if (/^zh/i.test(document.documentElement.lang)) document.documentElement.lang = /hant|tw|hk|mo/i.test(document.documentElement.lang) ? 'zh-Hant' : 'zh-Hans';
 	document.body.dataset.page = active.replaceAll('/', '-');
 	document.body.className = T('lang_en', 'lang_zh_Hans');
-	document.title = P.title(active).filter(Boolean).join(' · ') + ' — Carbon Demo';
+	document.title = P.title(active).filter(Boolean).join(' · ') + ' — Prism Demo';
 	document.querySelector('.cb-brand').href = P.url(overview);
 	document.querySelector('.cb-brand-text strong').textContent = P.settings.hostname;
-	document.getElementById('demo-banner').innerHTML = '<span><strong>CARBON DEMO</strong>' + T('Explore the theme with simulated data.', '使用模拟数据体验主题效果。') + '</span><div class="demo-links">' + link('admin/network/dhcp', T('Devices', '设备')) + link('admin/status/syslog', T('Logs', '系统日志')) + '<a href="https://github.com/xzjun/luci-theme-carbon" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>';
+	document.getElementById('demo-banner').innerHTML = '<span><strong>PRISM DEMO</strong>' + T('Explore the theme with simulated data.', '使用模拟数据体验主题效果。') + '</span><div class="demo-links">' + link('admin/network/dhcp', T('Devices', '设备')) + link('admin/status/syslog', T('Logs', '系统日志')) + '<a href="https://github.com/xzjun/luci-theme-prism" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>';
 	document.getElementById('indicators').textContent = T('Demo', '演示模式');
 	C.initShell({
 		logoutUrl: 'login.html?lang=' + document.documentElement.lang,
@@ -107,11 +107,11 @@
 			const s = P.settings;
 			view.innerHTML = intro(T('Wireless', '无线网络'), T('Try editing the network name and channel. Changes only affect this demo tab.', '试着修改网络名称与信道，设置仅对当前演示标签页生效。')) + section(T('Wireless networks', '无线网络'), table([T('Network', '网络'), T('Band / Channel', '频段 / 信道'), T('Security', '加密方式'), T('Status', '状态')], [
 				[esc(s.ssid), '2.4 GHz / ' + esc(s.channel), esc(s.encryption === 'psk2' ? 'WPA2-PSK' : 'WPA2/WPA3'), badge(s.enabled)],
-				['Carbon-Home-5G', '5 GHz / 149', 'WPA2/WPA3', badge(true)], ['Carbon-Guest', '2.4 GHz / ' + esc(s.channel), 'WPA2-PSK', badge(s.guest)]
+				['Prism-Home-5G', '5 GHz / 149', 'WPA2/WPA3', badge(true)], ['Prism-Guest', '2.4 GHz / ' + esc(s.channel), 'WPA2-PSK', badge(s.guest)]
 			])) + section(T('Interface configuration', '接口配置'), form('wireless-form',
 				field(T('Enable 2.4 GHz', '启用 2.4 GHz'), 'enabled', check('enabled', s.enabled)) +
 				field(T('Network name (SSID)', '网络名称 (SSID)'), 'ssid', input('ssid', s.ssid, 'required maxlength="32"')) +
-				field(T('Demo password', '演示密码'), 'key', input('key', 'carbon-demo', 'type="password" required minlength="8" maxlength="63" autocomplete="off"'), T('8–63 characters. Use a sample password; it is not stored.', '8–63 位字符，请使用示例密码，演示不会保存密码。')) +
+				field(T('Demo password', '演示密码'), 'key', input('key', 'prism-demo', 'type="password" required minlength="8" maxlength="63" autocomplete="off"'), T('8–63 characters. Use a sample password; it is not stored.', '8–63 位字符，请使用示例密码，演示不会保存密码。')) +
 				field(T('Encryption', '加密方式'), 'encryption', select('encryption', [['psk2', 'WPA2-PSK'], ['sae-mixed', 'WPA2/WPA3']], s.encryption)) +
 				field(T('Channel', '信道'), 'channel', select('channel', [['auto', T('Auto', '自动')], ['1', '1 (2412 MHz)'], ['6', '6 (2437 MHz)'], ['11', '11 (2462 MHz)']], s.channel)) +
 				field(T('Guest network', '访客网络'), 'guest', check('guest', s.guest))
@@ -125,7 +125,7 @@
 			};
 		}
 		if (active === 'admin/network/dhcp') {
-			/* same id as LuCI's active-leases table, so Carbon adds brand avatars */
+			/* same id as LuCI's active-leases table, so Prism adds brand avatars */
 			const leaseTable = (headers, rows) => table(headers, rows).replace('<div class="table ', '<div id="lease_status_table" class="table ');
 			const leases = (await P.provider.leases()).dhcp_leases;
 			view.innerHTML = intro(T('Connected devices', '已连接设备'), T('16 sample clients on the home network.', '家庭网络中的 16 台模拟客户端。')) + '<div class="demo-tools"><label for="device-search">' + T('Search', '搜索') + '</label>' + input('device-search', '', 'type="search" placeholder="' + T('Name, IP or MAC', '名称、IP 或 MAC 地址') + '"') + '<span id="device-count" role="status"></span></div><div id="device-table"></div>';
@@ -159,7 +159,7 @@
 			f.onsubmit = (e) => { e.preventDefault(); f.reset(); toast(T('Validation passed. No password was changed.', '校验通过，演示未修改任何密码。')); };
 		}
 		if (active === 'admin/system/package-manager') {
-			const packages = [ ['luci-theme-carbon', C.version, true], ['luci-base', '25.040.12345', true], ['dnsmasq', '2.90-r4', true], ['luci-app-ddns', '2.8.2-r1', false], ['luci-app-upnp', '1.0.0-r2', false] ];
+			const packages = [ ['luci-theme-prism', C.version, true], ['luci-base', '25.040.12345', true], ['dnsmasq', '2.90-r4', true], ['luci-app-ddns', '2.8.2-r1', false], ['luci-app-upnp', '1.0.0-r2', false] ];
 			let installed = {};
 			try { installed = JSON.parse(sessionStorage.getItem('carbon.demo.packages') || '{}'); } catch (e) { /* defaults */ }
 			view.innerHTML = intro(T('Software', '软件包'), T('Browse a small sample catalogue and simulate package installation.', '浏览示例软件包列表，体验模拟安装。')) + '<div class="demo-tools"><label for="package-search">' + T('Filter', '筛选') + '</label>' + input('package-search', '', 'type="search" placeholder="luci"') + '</div><div id="package-table"></div>';
@@ -176,8 +176,8 @@
 			}; draw();
 		}
 		if (active === 'admin/system/flash') {
-			view.innerHTML = intro(T('Backup & Upgrade', '备份与升级'), T('Explore the backup controls with a sample configuration file.', '体验备份操作，下载当前演示配置的示例文件。')) + section(T('Backup configuration', '备份配置'), '<div class="cbi-section-node"><p>' + T('The JSON download contains only demo settings. It is not an OpenWrt backup.', '下载的 JSON 仅包含演示设置，不是 OpenWrt 系统备份。') + '</p><div class="demo-tools">' + button(T('Download demo backup', '下载演示备份'), 'backup', 'apply') + button(T('Reset demo settings', '重置演示设置'), 'reset', 'reset') + '</div></div>') + section(T('Firmware', '固件升级'), '<div class="cbi-section-node"><p>OpenWrt 24.10.0 · ARMv8 · Xiaomi Redmi Router AX6000</p><p class="demo-muted">' + T('Firmware upload is unavailable in this static demo.', '静态演示不提供固件上传功能。') + '</p><a class="btn" href="https://github.com/xzjun/luci-theme-carbon/releases" target="_blank" rel="noopener noreferrer">' + T('Download Carbon releases ↗', '下载 Carbon 发布版本 ↗') + '</a></div>');
-			view.querySelector('[data-action="backup"]').onclick = () => { download('carbon-demo-backup.json', JSON.stringify({ demo: true, settings: P.settings }, null, 2)); toast(T('Demo backup downloaded.', '演示备份已下载。')); };
+			view.innerHTML = intro(T('Backup & Upgrade', '备份与升级'), T('Explore the backup controls with a sample configuration file.', '体验备份操作，下载当前演示配置的示例文件。')) + section(T('Backup configuration', '备份配置'), '<div class="cbi-section-node"><p>' + T('The JSON download contains only demo settings. It is not an OpenWrt backup.', '下载的 JSON 仅包含演示设置，不是 OpenWrt 系统备份。') + '</p><div class="demo-tools">' + button(T('Download demo backup', '下载演示备份'), 'backup', 'apply') + button(T('Reset demo settings', '重置演示设置'), 'reset', 'reset') + '</div></div>') + section(T('Firmware', '固件升级'), '<div class="cbi-section-node"><p>OpenWrt 24.10.0 · ARMv8 · Xiaomi Redmi Router AX6000</p><p class="demo-muted">' + T('Firmware upload is unavailable in this static demo.', '静态演示不提供固件上传功能。') + '</p><a class="btn" href="https://github.com/xzjun/luci-theme-prism/releases" target="_blank" rel="noopener noreferrer">' + T('Download Prism releases ↗', '下载 Prism 发布版本 ↗') + '</a></div>');
+			view.querySelector('[data-action="backup"]').onclick = () => { download('prism-demo-backup.json', JSON.stringify({ demo: true, settings: P.settings }, null, 2)); toast(T('Demo backup downloaded.', '演示备份已下载。')); };
 			view.querySelector('[data-action="reset"]').onclick = () => confirmDemo(T('Reset demo settings?', '重置演示设置？'), T('Restore the sample configuration and package list for this tab.', '恢复当前标签页的示例配置和软件包列表。'), () => {
 				try { sessionStorage.removeItem('carbon.demo.settings'); sessionStorage.removeItem('carbon.demo.packages'); } catch (e) { /* no persisted data */ }
 				location.assign(P.url(overview));
@@ -199,7 +199,7 @@
 				'09:41:02 daemon.notice hostapd: phy1-ap0: AP-ENABLED',
 				'09:42:16 daemon.info dnsmasq-dhcp[1]: DHCPACK(br-lan) 192.168.1.23 iPhone-15-Pro',
 				'09:43:08 daemon.info dnsmasq-dhcp[1]: DHCPACK(br-lan) 192.168.1.31 MacBook-Air',
-				'09:44:00 user.info carbon: Demo data loaded; no router connected'
+				'09:44:00 user.info prism: Demo data loaded; no router connected'
 			].join('\n')) + '</pre></div>');
 		}
 		if (active === 'admin/network/diagnostics') {

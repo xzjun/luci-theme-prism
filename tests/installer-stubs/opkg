@@ -11,7 +11,7 @@ case "$cmd" in
 		for a in "$@"; do
 			case "$a" in
 				--*) ;;
-				*.ipk) cat "$(dirname "$a")/opkg.version" > "$STATE/pkgs/luci-theme-carbon" ;;
+				*.ipk) cat "$(dirname "$a")/opkg.version" > "$STATE/pkgs/luci-theme-prism" ;;
 				*) [ -z "$DEPS_FAIL" ] || exit 1; echo 1.0-1 > "$STATE/pkgs/$a" ;;
 			esac
 		done ;;

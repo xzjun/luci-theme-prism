@@ -1,0 +1,1186 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hant\n"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "%d cores"
+msgstr "%d 核心"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "%d device"
+msgstr "%d 台裝置"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "%d devices"
+msgstr "%d 台裝置"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "%d min"
+msgstr "%d 分鐘"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "%d on Wi-Fi"
+msgstr "Wi‑Fi 連線 %d 台"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "%d s average"
+msgstr "近 %d 秒平均"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "%dd %dh"
+msgstr "%d 天 %d 小時"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "%dh %dm"
+msgstr "%d 小時 %d 分"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "%ds ago"
+msgstr "%d 秒前"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "%s device"
+msgstr "%s 裝置"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "%s left"
+msgstr "剩餘 %s"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "+%d more"
+msgstr "還有 %d 個"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "+%d ports"
+msgstr "+%d 個連接埠"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "1 / 5 / 15 min load: %s · %s · %s"
+msgstr "1 / 5 / 15 分鐘平均負載：%s · %s · %s"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "1 / 5 / 15 min load: %s · %s · %s (%d cores)"
+msgstr "1 / 5 / 15 分鐘平均負載：%s · %s · %s（%d 核心 CPU）"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "1 min average"
+msgstr "1 分鐘平均"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "2 min ago"
+msgstr "2 分鐘前"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "<1 min"
+msgstr "<1 分鐘"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "A new version is available."
+msgstr "有新版本可用。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "About this setting"
+msgstr "關於此設定"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Add live traffic"
+msgstr "新增即時流量"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Add page"
+msgstr "新增頁面"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Add to Common"
+msgstr "新增至「常用」"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Add to System"
+msgstr "新增至「系統」"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Added"
+msgstr "已新增"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "All settings"
+msgstr "全部設定"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Another update operation is running."
+msgstr "已有更新作業正在執行。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "APK signature verification failed. Nothing was installed; signature checks remain enabled."
+msgstr "APK 簽章驗證失敗，未執行安裝；簽章驗證維持啟用。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "APK signature, SHA-256 and file size are verified before installation. Your signature checks remain enabled."
+msgstr "安裝前會驗證 APK 簽章、SHA-256 與檔案大小，並保留簽章驗證。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "apk/opkg has no record of this Prism install (for example, it was copied by an older prism-install.sh). Run the latest prism-install.sh once, or install the APK/IPK package, to enable online upgrades."
+msgstr "apk/opkg 中沒有這次 Prism 安裝的記錄（例如由舊版 prism-install.sh 複製檔案安裝）。請重新執行一次最新的 prism-install.sh，或安裝 APK/IPK 套件，以啟用線上升級。"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Appearance"
+msgstr "外觀"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Auto"
+msgstr "自動"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Automatic (by IP address)."
+msgstr "自動（依 IP 位址定位）。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Back"
+msgstr "返回"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Backup & Upgrade"
+msgstr "備份與升級"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Bing daily wallpaper"
+msgstr "Bing 每日桌布"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Bing daily wallpaper enabled."
+msgstr "已啟用 Bing 每日桌布。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Bing wallpaper refreshed."
+msgstr "Bing 桌布已重新整理。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Busy"
+msgstr "繁忙"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Cache"
+msgstr "快取"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Camera"
+msgstr "攝影機"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Cancel"
+msgstr "取消"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Center"
+msgstr "置中"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "CGNAT"
+msgstr "CGNAT"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Check for updates"
+msgstr "檢查更新"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Check the latest stable Prism release."
+msgstr "檢查 Prism 最新穩定版。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Checking for updates…"
+msgstr "正在檢查更新…"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
+msgstr "選擇簡易側欄顯示的頁面並調整順序。設定儲存在路由器上，跨裝置同步並在韌體升級後保留。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
+msgstr "選擇概覽頁顯示的面板並調整各區塊順序。設定儲存在路由器上，跨裝置同步並在韌體升級後保留。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "City name (empty = automatic)"
+msgstr "城市名（留空 = 自動定位）"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "City not found. Check the name and try again; the previous weather location was kept."
+msgstr "找不到該城市，請檢查名稱後重試；已保留原有天氣位置。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "City shown in the login page weather bar. Leave empty to locate automatically by IP address; set a city if a proxy makes the automatic location wrong."
+msgstr "登入頁天氣列顯示的城市。留空則依 IP 位址自動定位；如果代理導致自動定位不準，請手動設定城市。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Clear"
+msgstr "清除"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Clear filter"
+msgstr "清除篩選"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "click to switch"
+msgstr "點選切換"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Close"
+msgstr "關閉"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Collapse panel to preview"
+msgstr "收合面板以預覽效果"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Collapse sidebar"
+msgstr "收合側邊欄"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Common"
+msgstr "常用"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Computer"
+msgstr "電腦"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Confirm update"
+msgstr "確認升級"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Connected"
+msgstr "已連線"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Connected over Wi-Fi"
+msgstr "透過 Wi‑Fi 連線"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Connection interrupted. Progress will resume when LuCI reconnects. %s"
+msgstr "連線暫時中斷，LuCI 恢復後將繼續顯示進度。%s"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Connections"
+msgstr "作用中連線"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Content width"
+msgstr "內容寬度"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Core monitoring"
+msgstr "核心監控"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
+msgstr "無法下載 Bing 桌布。請檢查網路、DNS 和路由器時間；稍後會自動重試。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
+msgstr "城市查詢失敗，請檢查網路、DNS 和路由器時間；已保留原有天氣位置。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "CPU"
+msgstr "CPU"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Current login background"
+msgstr "目前登入背景"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Current logo"
+msgstr "目前的 Logo"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Custom image"
+msgstr "自訂圖片"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Custom login background removed."
+msgstr "已刪除自訂登入背景。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Custom login background saved."
+msgstr "自訂登入背景已儲存。"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Customize"
+msgstr "自訂"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Customize dashboard"
+msgstr "自訂儀表板"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Customize menu"
+msgstr "自訂選單"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Customize on Overview"
+msgstr "前往概覽自訂"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Customize simple menu"
+msgstr "自訂簡易選單"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Dark"
+msgstr "深色"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Dashboard layout"
+msgstr "儀表板版面"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Default"
+msgstr "預設"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Default dashboard layout restored."
+msgstr "已還原預設儀表板版面。"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "Default route"
+msgstr "預設路由"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Default simple menu restored."
+msgstr "已還原預設簡易選單。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Details"
+msgstr "詳細清單"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Device speeds"
+msgstr "裝置網速"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Device speeds use existing traffic statistics. Only traffic observed by this router is included."
+msgstr "裝置網速讀取既有流量統計，僅包含本機觀測到的流量。"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "DHCP client"
+msgstr "DHCP 用戶端"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "DHCP lease"
+msgstr "DHCP 租約"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Discovered devices"
+msgstr "已發現裝置"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "Double NAT"
+msgstr "雙重 NAT"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Download"
+msgstr "下載"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Download failed. Check internet access, DNS, router time and GitHub availability."
+msgstr "下載失敗，請檢查網路、DNS、路由器時間及 GitHub 連線狀況。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Download mirror"
+msgstr "下載鏡像"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Downloading update…"
+msgstr "正在下載更新…"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
+msgstr "請輸入 HTTPS 鏡像前綴，例如 https://mirror.example.com/（僅限字母、數字及 . _ ~ % + -）。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Expand"
+msgstr "展開"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Expand sidebar"
+msgstr "展開側邊欄"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Failed to save appearance."
+msgstr "儲存外觀失敗。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Failed to save layout."
+msgstr "儲存版面失敗。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Failed to save menu."
+msgstr "儲存選單失敗。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Free"
+msgstr "可用"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Full width"
+msgstr "全寬"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Game console"
+msgstr "遊戲主機"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Gateway"
+msgstr "閘道"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "GbE PHY"
+msgstr "GbE PHY"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "GitHub (opens in a new tab)"
+msgstr "GitHub（在新分頁開啟）"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Hidden network"
+msgstr "隱藏網路"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Hide detailed status"
+msgstr "收合詳細狀態"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "High"
+msgstr "高負載"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Home Wi-Fi"
+msgstr "家用無線"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "Idle"
+msgstr "閒置"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "In Common"
+msgstr "已在「常用」中"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "In System"
+msgstr "已在「系統」中"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Install curl, ca-bundle and flock, and restore the Prism public key if missing."
+msgstr "請安裝 curl、ca-bundle、flock，並確認 Prism 公鑰檔案完整。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Install update"
+msgstr "一鍵升級"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Install version %s? Your theme preferences will be retained. Do not power off the router during installation."
+msgstr "要安裝版本 %s 嗎？主題偏好將會保留，安裝期間請勿關閉路由器電源。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Installation log"
+msgstr "安裝記錄"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Installed version"
+msgstr "目前版本"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Installing update…"
+msgstr "正在安裝更新…"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Interfaces"
+msgstr "網路介面"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "Internet"
+msgstr "網際網路"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Internet & Network"
+msgstr "上網與網路"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid content width setting."
+msgstr "內容寬度設定無效。"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid dashboard layout."
+msgstr "儀表板版面設定無效。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid homepage setting."
+msgstr "首頁設定無效。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid login background setting."
+msgstr "登入背景設定無效。"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid simple menu configuration."
+msgstr "簡易選單設定無效。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Invalid update request."
+msgstr "更新要求無效。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
+msgstr "IPK 更新透過 HTTPS 下載，並核對發布檔案的 SHA-256 與大小。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Keep at least one menu item."
+msgstr "至少保留一個選單項目。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Keep at least one panel visible."
+msgstr "至少保留一個面板。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Known to this router"
+msgstr "本機已知裝置"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "LAN IP"
+msgstr "區域網路 IP"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Language"
+msgstr "語言"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Latest stable version"
+msgstr "最新穩定版"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Left"
+msgstr "靠左"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Light"
+msgstr "淺色"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Live Traffic"
+msgstr "即時流量"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Load"
+msgstr "系統負載"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Load average"
+msgstr "平均負載"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Log out"
+msgstr "登出"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Login background"
+msgstr "登入背景"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Login background saved."
+msgstr "登入背景已儲存。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Login card opacity"
+msgstr "登入卡片透明度"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Login card position"
+msgstr "登入框位置"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Login page weather uses %s."
+msgstr "登入頁天氣使用 %s。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Logo"
+msgstr "Logo"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Logo saved."
+msgstr "Logo 已儲存。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Manage"
+msgstr "管理"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Maximum %d menu items."
+msgstr "最多可新增 %d 個選單項目。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "May include offline devices."
+msgstr "可能包含離線裝置。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Memory"
+msgstr "記憶體"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Menu"
+msgstr "選單"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Move down"
+msgstr "下移"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Move up"
+msgstr "上移"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Multi-WAN"
+msgstr "多埠監控"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Need more settings? Switch to"
+msgstr "需要更多設定？切換到"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Neighbor entry"
+msgstr "鄰居記錄"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Network devices"
+msgstr "網路裝置"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Network topology"
+msgstr "網路拓撲"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "No configured pages are currently installed."
+msgstr "目前沒有已安裝的設定頁面。"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "No default route"
+msgstr "無預設路由"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "No devices yet"
+msgstr "目前沒有裝置"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "No installation log yet."
+msgstr "尚無安裝記錄。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "No items in this group."
+msgstr "此分組尚無選單項目。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "No matching devices"
+msgstr "沒有符合的裝置"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "No matching pages."
+msgstr "沒有符合的頁面。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "No wireless"
+msgstr "未偵測到無線網卡"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Normal"
+msgstr "正常"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Not checked"
+msgstr "尚未檢查"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Not connected"
+msgstr "未連線"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Not enough temporary storage or unable to create update files."
+msgstr "暫存空間不足或無法建立更新檔案。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Not installed"
+msgstr "未安裝"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Now"
+msgstr "現在"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "of %s max"
+msgstr "上限 %s"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Off"
+msgstr "已關閉"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Off keeps the firmware homepage. On opens the overview with Prism. The logo always opens the Prism overview."
+msgstr "關閉時保留韌體首頁，開啟後預設進入包含 Prism 面板的概覽頁。點擊 Logo 始終進入 Prism 概覽頁。"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Offline"
+msgstr "未連上網路"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "On"
+msgstr "已開啟"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Online"
+msgstr "已連上網路"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "Open network"
+msgstr "開放網路"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
+msgstr "選填。若 GitHub 下載緩慢或無法連線，可填寫代理 GitHub 連結的 HTTPS 前綴，例如 https://mirror.example.com/ 對應 https://mirror.example.com/https://github.com/…。版本資訊仍從 GitHub 讀取，下載的檔案必須與 GitHub 公布的大小及 SHA-256 一致；鏡像失敗時會自動改用 GitHub。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Overview"
+msgstr "概覽"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Password"
+msgstr "管理密碼"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Permission denied. Log out and log in again once after updating Prism, then retry."
+msgstr "權限不足。升級 Prism 後請先登出並重新登入一次，再試一次。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Phone"
+msgstr "手機"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "PPPoE"
+msgstr "PPPoE 撥號"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Preset"
+msgstr "版面預設"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Printer"
+msgstr "印表機"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+#: root/usr/share/luci/menu.d/luci-theme-prism.json
+msgid "Prism Theme Settings"
+msgstr "Prism 主題"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Private"
+msgstr "私人位址"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Pro"
+msgstr "專業"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Pro mode"
+msgstr "專業模式"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Randomised MAC address"
+msgstr "裝置使用隨機 MAC 位址，無法透過 MAC 辨識品牌"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Reboot"
+msgstr "重新啟動"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Refresh now"
+msgstr "立即重新整理"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Release metadata or package version is invalid. Nothing was installed."
+msgstr "發布資訊或套件版本不符，未執行安裝。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Release notes"
+msgstr "更新說明"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Release notes will appear after checking."
+msgstr "檢查後顯示更新說明。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Reload page"
+msgstr "重新整理頁面"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Remove"
+msgstr "移除"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Remove custom image"
+msgstr "刪除自訂圖片"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Resources"
+msgstr "系統資源"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Restore default"
+msgstr "還原預設"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Router overview"
+msgstr "路由器概覽"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Save"
+msgstr "儲存"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Saved."
+msgstr "已儲存。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Saved. Downloads try the mirror first, then GitHub."
+msgstr "已儲存。下載時會先嘗試鏡像，再使用 GitHub。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Saved. Downloads use GitHub directly."
+msgstr "已儲存。下載將直接使用 GitHub。"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Saving…"
+msgstr "正在儲存…"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Search pages or plugins…"
+msgstr "搜尋頁面或外掛…"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Show all %d devices"
+msgstr "顯示全部 %d 台裝置"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Show all devices"
+msgstr "顯示全部裝置"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Show detailed status"
+msgstr "顯示詳細狀態"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Show less"
+msgstr "收合"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Shown behind the login card. Default keeps the current gradient. A custom image (PNG, JPEG, WebP or GIF up to 8 MB) is kept across upgrades. Bing daily wallpaper downloads the Bing image of the day and refreshes it automatically."
+msgstr "顯示在登入卡片之後。預設保持目前的漸層背景。自訂圖片（PNG、JPEG、WebP 或 GIF，最大 8 MB）在升級後保留。Bing 每日桌布會下載當天的 Bing 圖片並自動重新整理。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
+msgstr "顯示在側邊欄、登入頁、概覽頁與瀏覽器分頁上。支援 PNG、JPEG、WebP、GIF 或 SVG，最大 256 KB；建議使用至少 128 × 128 像素的正方形圖片。主題升級以及保留設定的韌體升級後，Logo 會保留。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Simple"
+msgstr "簡易"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Simple menu"
+msgstr "簡易選單"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Since %s"
+msgstr "自 %s 起"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Since boot"
+msgstr "開機以來"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Smart device"
+msgstr "智慧裝置"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Software"
+msgstr "套件"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Speaker"
+msgstr "喇叭"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Standard"
+msgstr "標準"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Standard keeps a consistent maximum width across pages (1240–1720 px by screen size). Full width fills the available screen width. Saved on this router across devices and firmware upgrades."
+msgstr "標準模式在各頁面維持一致的最大寬度（依螢幕尺寸為 1240–1720 px）；全寬模式會鋪滿可用螢幕寬度。設定儲存在路由器上，跨裝置同步並在韌體升級後保留。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Stat tiles"
+msgstr "指標磁貼"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Static address"
+msgstr "靜態位址"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Storage"
+msgstr "儲存空間"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Switch to Prism theme to customize the simple menu."
+msgstr "請切換至 Prism 主題以自訂簡易選單。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "System"
+msgstr "系統"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Tablet"
+msgstr "平板"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Temperature"
+msgstr "溫度"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "The default logo is restored."
+msgstr "已還原預設 Logo。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "The downloaded file failed its size or SHA-256 check. Nothing was installed."
+msgstr "下載檔案的大小或 SHA-256 驗證失敗，未執行安裝。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "The installed version does not match the release. Check the installation log."
+msgstr "安裝後的版本與目標版本不符，請查看安裝記錄。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "The login background image must be at most 8 MB."
+msgstr "登入背景圖片最大為 8 MB。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "The logo must be at most 256 KB."
+msgstr "Logo 不能超過 256 KB。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "The package manager could not finish installation. See the log below."
+msgstr "套件管理員無法完成安裝，請查看下方記錄。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "The package was installed, but restoring theme preferences failed. Check System → Language and Style."
+msgstr "套件已安裝，但還原主題偏好失敗，請檢查「系統 → 語言與樣式」。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "The release changed, expired, or is no longer newer. Check for updates again."
+msgstr "發布資訊已變更、過期或不再是新版本，請重新檢查更新。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "The update was interrupted. Check the installed version before trying again."
+msgstr "更新已中斷，請確認目前版本後再試一次。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "The uploaded file did not reach the router. Try again."
+msgstr "上傳的檔案沒有送達路由器，請再試一次。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
+msgstr "此 SVG 含有指令碼、事件處理、連結或內嵌文件，已被拒絕。請另存為一般 SVG 或 PNG。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Today's Bing wallpaper: %s"
+msgstr "今日 Bing 桌布：%s"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Traffic interface"
+msgstr "流量統計介面"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
+msgstr "登入卡片背景的透明度。1 保持目前的玻璃效果；0 時卡片全透明，只剩文字與控制項浮在背景上。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "TV"
+msgstr "電視"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Unable to access update state storage."
+msgstr "無法存取更新狀態目錄。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Unavailable"
+msgstr "無法讀取"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Unknown"
+msgstr "未知"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Unknown device"
+msgstr "未知裝置"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Unmanaged"
+msgstr "未管理"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Unsupported file. Use a PNG, JPEG, WebP or GIF image."
+msgstr "不支援的檔案。請使用 PNG、JPEG、WebP 或 GIF 圖片。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image."
+msgstr "不支援的檔案。請使用 PNG、JPEG、WebP、GIF 或 SVG 圖片。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Update complete. Reload this page to use the new version."
+msgstr "更新完成，請重新整理頁面以使用新版本。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Update failed."
+msgstr "更新失敗。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Update Prism"
+msgstr "升級 Prism"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Updates"
+msgstr "更新"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Upload"
+msgstr "上傳"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Upload an image to use it as the login background."
+msgstr "上傳一張圖片作為登入背景。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Upload image…"
+msgstr "上傳圖片…"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Upload logo…"
+msgstr "上傳 Logo…"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "Upstream gateway"
+msgstr "上游閘道"
+
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/prism/topology.js
+msgid "Uptime"
+msgstr "運行時間"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Use Prism as the homepage"
+msgstr "將 Prism 設為首頁"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Used"
+msgstr "已用"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Using a custom dashboard layout."
+msgstr "目前使用自訂儀表板版面。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Using a custom simple menu."
+msgstr "目前使用自訂簡易選單。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Using the default dashboard layout."
+msgstr "目前使用預設儀表板版面。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Using the default simple menu."
+msgstr "目前使用預設簡易選單。"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Verifying update…"
+msgstr "正在驗證更新…"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "Via %s"
+msgstr "經由 %s"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "View devices"
+msgstr "查看裝置"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "View releases on GitHub"
+msgstr "在 GitHub 查看發布版本"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Waiting for next sample"
+msgstr "等待下一次取樣"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "WAN IP"
+msgstr "外部 IP"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "WAN IPv6"
+msgstr "外部 IPv6"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Weather location"
+msgstr "天氣位置"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Weather location saved: %s"
+msgstr "天氣位置已保存：%s"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
+msgstr "登入卡片在登入頁面上的位置。窄螢幕上始終置中顯示。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: htdocs/luci-static/prism/topology.js
+msgid "Wired"
+msgstr "有線"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Wireless"
+msgstr "無線網路"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "You are using the latest version."
+msgstr "已是最新版本。"

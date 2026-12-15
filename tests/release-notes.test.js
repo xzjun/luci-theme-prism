@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..');
 const RELEASES = path.join(ROOT, 'docs/releases');
 
 function notes(tag, files, repo) {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-notes-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-notes-'));
 	fs.copyFileSync(path.join(RELEASES, 'install.md'), path.join(dir, 'install.md'));
 	for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
 	const args = [path.join(ROOT, 'scripts/release-notes.sh'), tag].concat(repo ? [repo] : []);
@@ -29,7 +29,7 @@ test('a bilingual release reads English start to finish, then Simplified Chinese
 	const [en, zh] = r.stdout.split('\n---\n');
 	assert.doesNotMatch(en, /[一-鿿]/, 'no Chinese in the English section');
 	assert.match(zh, /[一-鿿]/);
-	assert.match(r.stdout, /github\.com\/someone\/fork\/releases\/latest\/download\/carbon-install\.sh/);
+	assert.match(r.stdout, /github\.com\/someone\/fork\/releases\/latest\/download\/prism-install\.sh/);
 	assert.doesNotMatch(r.stdout, /@REPOSITORY@/);
 });
 

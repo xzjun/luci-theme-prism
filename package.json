@@ -1,5 +1,5 @@
 {
-  "name": "luci-theme-carbon-dev",
+  "name": "luci-theme-prism-dev",
   "private": true,
   "description": "Development tooling only. Nothing here is installed on the router.",
   "license": "Apache-2.0",

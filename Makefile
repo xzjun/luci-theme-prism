@@ -1,15 +1,22 @@
 #
-# Carbon — an Apple-style LuCI theme for everyday users
+# Prism — an Apple-style LuCI theme for everyday users
 # Licensed under the Apache License, Version 2.0
 #
 
 include $(TOPDIR)/rules.mk
 
-LUCI_TITLE:=Carbon Theme (Apple-style, beginner friendly)
+LUCI_NAME:=luci-theme-prism
+PKG_NAME:=luci-theme-prism
+LUCI_TITLE:=Prism Theme (Apple-style, beginner friendly)
+# Rename from luci-theme-carbon: luci.mk passes PKG_PROVIDES through to
+# PROVIDES (verified in feeds/luci/luci.mk) but has no CONFLICTS/REPLACES
+# passthrough, so the updater/installer remove the old package explicitly
+# after a successful install (see luci.prism_update / installer-head.sh).
+PKG_PROVIDES:=luci-theme-carbon
 LUCI_DEPENDS:=+luci-base +curl +ca-bundle +flock
 LUCI_PKGARCH:=all
 
-PKG_VERSION:=1.2.14
+PKG_VERSION:=1.3.0
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 
@@ -18,12 +25,12 @@ PKG_LICENSE:=Apache-2.0
 CONFIG_LUCI_CSSTIDY:=
 CONFIG_LUCI_JSMIN:=
 
-define Package/luci-theme-carbon/postrm
+define Package/luci-theme-prism/postrm
 #!/bin/sh
 if [ "$${PKG_UPGRADE}" = 1 ] || [ "$$1" = upgrade ]; then exit 0; fi
 [ -n "$${IPKG_INSTROOT}" ] || {
-	uci -q delete luci.themes.Carbon
-	if [ "$$(uci -q get luci.main.mediaurlbase)" = "/luci-static/carbon" ]; then
+	uci -q delete luci.themes.Prism
+	if [ "$$(uci -q get luci.main.mediaurlbase)" = "/luci-static/prism" ]; then
 		if [ -d /www/luci-static/bootstrap ]; then
 			uci set luci.main.mediaurlbase=/luci-static/bootstrap
 		else
@@ -31,10 +38,32 @@ if [ "$${PKG_UPGRADE}" = 1 ] || [ "$$1" = upgrade ]; then exit 0; fi
 		fi
 	fi
 	uci commit luci
-	if [ -f /etc/crontabs/root ]; then sed -i '\|/usr/libexec/rpcd/luci.carbon_update bing-refresh|d' /etc/crontabs/root; /etc/init.d/cron restart >/dev/null 2>&1 || :; fi
-	rm -f /etc/config/carbon
-	rm -rf /www/luci-static/carbon/custom
-	rmdir /www/luci-static/carbon 2>/dev/null
+	if [ -f /etc/crontabs/root ]; then sed -i '\|/usr/libexec/rpcd/luci.prism_update bing-refresh|d' /etc/crontabs/root; /etc/init.d/cron restart >/dev/null 2>&1 || :; fi
+	rm -f /etc/config/prism
+	rm -rf /www/luci-static/prism/custom
+	rmdir /www/luci-static/prism 2>/dev/null
+}
+exit 0
+endef
+
+# Copy Carbon settings before install: if the package manager removes the
+# old luci-theme-carbon package in the same transaction, its postrm deletes
+# /etc/config/carbon and the carbon custom dir; the prism copies made here
+# (and again, idempotently, in uci-defaults) survive that.
+define Package/luci-theme-prism/preinst
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] || {
+	if [ ! -f /etc/config/prism ] && [ -f /etc/config/carbon ]; then
+		cp /etc/config/carbon /etc/config/prism 2>/dev/null || true
+	fi
+	if [ -d /www/luci-static/carbon/custom ]; then
+		mkdir -p /www/luci-static/prism/custom 2>/dev/null || true
+		for f in /www/luci-static/carbon/custom/*; do
+			[ -f "$$f" ] || continue
+			base=$${f##*/}
+			[ -e "/www/luci-static/prism/custom/$$base" ] || cp "$$f" "/www/luci-static/prism/custom/$$base" 2>/dev/null || true
+		done
+	fi
 }
 exit 0
 endef

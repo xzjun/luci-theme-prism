@@ -14,7 +14,7 @@ umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 mkdir "$work/keys"
-cp "$public_key" "$work/keys/carbon-apk.pem"
+cp "$public_key" "$work/keys/prism-apk.pem"
 
 for package in "$@"; do
 	[ -s "$package" ] || { echo "APK file is missing: $package" >&2; exit 1; }

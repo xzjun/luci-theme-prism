@@ -7,9 +7,9 @@
 	min-height: 100vh;
 }
 
-/* ---- Carbon glass sidebar -------------------------------------------
+/* ---- Prism glass sidebar -------------------------------------------
    A floating frosted panel over a soft ambient backdrop. Monochrome line
-   icons sit in small glass chips; the active page gets a solid Carbon
+   icons sit in small glass chips; the active page gets a solid Prism
    indigo chip, a soft glow and an edge indicator. No gradients on controls.
    ---------------------------------------------------------------------- */
 :root {
@@ -120,11 +120,12 @@
 	width: 38px;
 	height: 38px;
 	flex: none;
-	border-radius: 25%;
+	object-fit: cover;
+	border-radius: 50%;
 	box-shadow: 0 6px 16px -6px rgba(79, 91, 234, .6);
 }
 /* uploaded logo: any aspect ratio, no brand-coloured glow */
-.cb-brand-logo[data-custom] { object-fit: contain; border-radius: 10px; box-shadow: none; }
+.cb-brand-logo[data-custom] { box-shadow: none; }
 .cb-brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .cb-brand-text strong { font-size: 15px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cb-brand-text small { color: var(--cb-nav-fg-2); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

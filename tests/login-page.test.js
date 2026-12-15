@@ -7,11 +7,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const header = fs.readFileSync('ucode/template/themes/carbon/header.ut', 'utf8');
-const footer = fs.readFileSync('ucode/template/themes/carbon/footer.ut', 'utf8');
+const header = fs.readFileSync('ucode/template/themes/prism/header.ut', 'utf8');
+const footer = fs.readFileSync('ucode/template/themes/prism/footer.ut', 'utf8');
 const css = fs.readFileSync('styles/04-login.css', 'utf8');
-const js = fs.readFileSync('htdocs/luci-static/carbon/carbon.js', 'utf8');
-const settings = fs.readFileSync('htdocs/luci-static/resources/view/system/carbon-update.js', 'utf8');
+const js = fs.readFileSync('htdocs/luci-static/prism/prism.js', 'utf8');
+const settings = fs.readFileSync('htdocs/luci-static/resources/view/system/prism-update.js', 'utf8');
 
 test('login template renders the liquid glass chrome around LuCI form', () => {
 	for (const marker of [
@@ -25,8 +25,8 @@ test('login template renders the liquid glass chrome around LuCI form', () => {
 		'By Jensen', 'cb-lg-firmware', 'data-firmware='])
 		assert.ok(footer.includes(marker), 'footer has ' + marker);
 	/* avatar is the theme logo (custom logo included), not a stock image */
-	assert.match(header, /cb-lg-avatar-inner"><img class="cb-login-logo" src="\{\{ carbon_logo \}\}"/);
-	assert.ok(header.includes("carbon_custom ? ' data-custom'"));
+	assert.match(header, /cb-lg-avatar-inner"><img class="cb-login-logo" src="\{\{ prism_logo \}\}"/);
+	assert.ok(header.includes("prism_custom ? ' data-custom'"));
 	/* hostname / arch / firmware come from the router, never hardcoded */
 	assert.ok(header.includes('{{ hostname }}'));
 	assert.ok(header.includes('DISTRIB_ARCH'));
@@ -281,12 +281,12 @@ test('light text clarity halo and bare CPU line', () => {
 });
 
 test('appearance syncs toolbar capsule <-> login page via UCI', () => {
-	const menu = fs.readFileSync('htdocs/luci-static/resources/menu-carbon.js', 'utf8');
+	const menu = fs.readFileSync('htdocs/luci-static/resources/menu-prism.js', 'utf8');
 	/* one shared UCI value, injected by the header on both pages */
-	assert.ok(header.includes('data-carbon-appearance="{{ carbon_appearance }}"'));
-	assert.ok(header.includes("section: 'appearance', option: 'mode'"), 'authenticated pages read UCI');
+	assert.ok(header.includes('data-carbon-appearance="{{ prism_appearance }}"'));
+	assert.ok(header.includes("prism_uci('appearance', 'mode')"), 'authenticated pages read UCI');
 	assert.ok(header.includes("trim(bg_lines[9] ?? '')"), 'login page reads state line 10');
-	assert.ok(header.includes('data-mode="{{ carbon_appearance }}"'));
+	assert.ok(header.includes('data-mode="{{ prism_appearance }}"'));
 	/* toolbar capsule persists through the backend hook */
 	assert.ok(menu.includes("callSetAppearance('set_appearance', v, '', '')"));
 	assert.ok(menu.includes('saveAppearance:'));
@@ -307,9 +307,9 @@ test('appearance syncs toolbar capsule <-> login page via UCI', () => {
 	assert.ok(js.includes('C.appearance.set(pendingAppearance)'));
 	/* save failures surface instead of silently staying session-only */
 	assert.ok(js.includes("t('Failed to save appearance.')"));
-	/* menu-carbon loads with the theme version, not LuCI's */
-	const footer = fs.readFileSync('ucode/template/themes/carbon/footer.ut', 'utf8');
-	assert.ok(footer.includes("L.env.resource_version = '{{ carbon_version }}'; L.require('menu-carbon')"));
+	/* menu-prism loads with the theme version, not LuCI's */
+	const footer = fs.readFileSync('ucode/template/themes/prism/footer.ut', 'utf8');
+	assert.ok(footer.includes("L.env.resource_version = '{{ prism_version }}'; L.require('menu-prism')"));
 	/* footer reads the version file itself, so it must import readfile
 	   (ucode has no global readfile; header.ut imports it the same way) */
 	assert.ok(footer.includes("import { readfile } from 'fs';"));
@@ -354,11 +354,11 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	assert.ok(login.indexOf("getElementById('cb-lg-capsule')") < login.indexOf('try { setupRefraction(); }'));
 });
 
-test('version is 1.2.14-r1 everywhere', () => {
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.14$/m);
+test('version is 1.3.0-r1 everywhere', () => {
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.3\.0$/m);
 	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=1$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.14-r1');
-	assert.ok(fs.existsSync('docs/releases/v1.2.14.md'));
+	assert.equal(fs.readFileSync('root/usr/share/prism/version', 'utf8').trim(), '1.3.0-r1');
+	assert.ok(fs.existsSync('docs/releases/v1.3.0.md'));
 });
 
 test('sidebar/dashboard subtitle: model, else CPU/arch, never DMI placeholder', () => {

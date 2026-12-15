@@ -16,7 +16,7 @@ umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 mkdir "$work/keys"
-cp "$public_key" "$work/keys/carbon-apk.pem"
+cp "$public_key" "$work/keys/prism-apk.pem"
 
 # -c none avoids compression formats OpenWrt's apk-mbedtls may not support;
 # --description keeps the ADB index block non-empty so apk accepts 0 packages.

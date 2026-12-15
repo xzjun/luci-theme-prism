@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const carbonSrc = fs.readFileSync('htdocs/luci-static/carbon/carbon.js', 'utf8');
-const topoPath = 'htdocs/luci-static/carbon/topology.js';
+const prismSrc = fs.readFileSync('htdocs/luci-static/prism/prism.js', 'utf8');
+const topoPath = 'htdocs/luci-static/prism/topology.js';
 
 function createEnv({
 	lang = 'en',
@@ -282,7 +282,7 @@ function createEnv({
 	};
 
 	const document = {
-		currentScript: { src: '/luci-static/carbon/carbon.js?v=1.2.0' },
+		currentScript: { src: '/luci-static/prism/prism.js?v=1.2.0' },
 		documentElement: rootEl,
 		body,
 		get hidden() { return state.hidden; },
@@ -314,7 +314,7 @@ function createEnv({
 		ctx.ResizeObserver = MockResizeObserver;
 		window.ResizeObserver = MockResizeObserver;
 	}
-	vm.runInNewContext(carbonSrc, ctx);
+	vm.runInNewContext(prismSrc, ctx);
 	vm.runInNewContext(topoSrc, ctx);
 
 	return {
@@ -1844,13 +1844,13 @@ test('TopologyPanel updates DOM in-place without rebuilding skeleton, uses .cb-t
 	assert.equal(panel.statusEl.className, 'cb-pill sm off');
 
 	// Custom brand logo uses <img> instead of C.logo()
-	const customEnv = createEnv({ customLogoSrc: '/luci-static/carbon/custom-logo.svg' });
+	const customEnv = createEnv({ customLogoSrc: '/luci-static/prism/custom-logo.svg' });
 	const customPanel = new customEnv.C.TopologyPanel();
 	customPanel.render(samplePanelModel(customEnv.C.topologyModel, { extraWan: false, tunnel: false }));
 	const logoWrap = oneByClass(customPanel.el, 'cb-topo-logo');
 	assert.ok(logoWrap.classList.contains('custom'));
 	assert.equal(logoWrap.children[0].tagName, 'IMG');
-	assert.equal(logoWrap.children[0].getAttribute('src'), '/luci-static/carbon/custom-logo.svg');
+	assert.equal(logoWrap.children[0].getAttribute('src'), '/luci-static/prism/custom-logo.svg');
 
 	panel.destroy();
 	customPanel.destroy();
@@ -2157,8 +2157,8 @@ test('TopologyPanel validates custom brand logo src and syncs logo in-place with
 
 	// Safe custom URLs & safe data:image/* URIs switch in-place without skeleton rebuild
 	for (const goodSrc of [
-		'/luci-static/carbon/custom-logo.svg',
-		'/luci-static/carbon/custom-logo-2.webp?v=2',
+		'/luci-static/prism/custom-logo.svg',
+		'/luci-static/prism/custom-logo-2.webp?v=2',
 		'data:image/png;base64,iVBORw0KGgo=',
 		'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>'
 	]) {

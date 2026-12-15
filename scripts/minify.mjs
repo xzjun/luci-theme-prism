@@ -14,11 +14,11 @@ import { fileURLToPath } from 'node:url';
 import { transform } from 'esbuild';
 
 const root = resolve(process.argv[2] || fileURLToPath(new URL('..', import.meta.url)));
-const media = join(root, 'htdocs/luci-static/carbon');
+const media = join(root, 'htdocs/luci-static/prism');
 const i18n = join(media, 'i18n');
 const files = [
-	join(media, 'carbon.css'),
-	join(media, 'carbon.js'),
+	join(media, 'prism.css'),
+	join(media, 'prism.js'),
 	join(media, 'topology.js'),
 	join(media, 'brands.js'),
 	...(existsSync(i18n) ? readdirSync(i18n).filter((f) => f.endsWith('.js')).map((f) => join(i18n, f)) : [])

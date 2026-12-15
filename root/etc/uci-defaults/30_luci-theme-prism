@@ -1,0 +1,71 @@
+#!/bin/sh
+# Register the Prism theme, migrate Carbon settings, default on first install.
+# Idempotent: safe to re-run on every install/upgrade.
+
+# The rpcd backend must be executable; packaging can drop the bit.
+chmod 755 /usr/libexec/rpcd/luci.prism_update 2>/dev/null || true
+
+# --- Carbon -> Prism settings migration (keep the carbon files) ----------
+# Copy only when the prism side is absent, so re-runs and later prism-side
+# edits are never overwritten. The carbon originals stay for rollback;
+# the backend also dual-reads carbon.* for one release.
+if [ ! -f /etc/config/prism ] && [ -f /etc/config/carbon ]; then
+	cp /etc/config/carbon /etc/config/prism 2>/dev/null || true
+fi
+if [ -d /www/luci-static/carbon/custom ]; then
+	mkdir -p /www/luci-static/prism/custom 2>/dev/null || true
+	for f in /www/luci-static/carbon/custom/*; do
+		[ -f "$f" ] || continue
+		base=${f##*/}
+		[ -e "/www/luci-static/prism/custom/$base" ] || cp "$f" "/www/luci-static/prism/custom/$base" 2>/dev/null || true
+	done
+fi
+
+changed=0
+
+if [ "$(uci -q get luci.themes.Prism 2>/dev/null)" != /luci-static/prism ]; then
+	uci set luci.themes.Prism=/luci-static/prism
+	changed=1
+fi
+# The old registration points at files the prism package no longer ships.
+if uci -q get luci.themes.Carbon >/dev/null 2>&1; then
+	uci -q delete luci.themes.Carbon
+	changed=1
+fi
+
+mediaurlbase=$(uci -q get luci.main.mediaurlbase 2>/dev/null)
+if [ "$mediaurlbase" = /luci-static/carbon ]; then
+	uci set luci.main.mediaurlbase=/luci-static/prism
+	changed=1
+elif [ "$PKG_UPGRADE" != 1 ] && [ -z "$mediaurlbase" ]; then
+	uci set luci.main.mediaurlbase=/luci-static/prism
+	changed=1
+fi
+
+[ "$changed" = 1 ] && uci commit luci
+
+# Updater settings (download mirror); kept across upgrades.
+[ -f /etc/config/prism ] || touch /etc/config/prism
+if ! uci -q get prism.update >/dev/null 2>&1; then
+	uci set prism.update=update
+	uci commit prism
+fi
+
+# Bing daily login wallpaper rotation (no-op unless that mode is selected).
+# Rewrite the carbon cron line in place; never leave both behind.
+cron_line='17 */6 * * * /usr/libexec/rpcd/luci.prism_update bing-refresh >/dev/null 2>&1'
+mkdir -p /etc/crontabs
+[ -f /etc/crontabs/root ] || touch /etc/crontabs/root
+if grep -qF '/usr/libexec/rpcd/luci.carbon_update bing-refresh' /etc/crontabs/root 2>/dev/null; then
+	sed -i '\|/usr/libexec/rpcd/luci.carbon_update bing-refresh|d' /etc/crontabs/root
+	[ -x /etc/init.d/cron ] && /etc/init.d/cron restart >/dev/null 2>&1
+fi
+if ! grep -qxF "$cron_line" /etc/crontabs/root 2>/dev/null; then
+	if [ -s /etc/crontabs/root ] && [ -n "$(tail -c 1 /etc/crontabs/root 2>/dev/null)" ]; then
+		printf '\n' >> /etc/crontabs/root
+	fi
+	printf '%s\n' "$cron_line" >> /etc/crontabs/root
+	[ -x /etc/init.d/cron ] && /etc/init.d/cron restart >/dev/null 2>&1
+fi
+
+exit 0

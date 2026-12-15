@@ -205,10 +205,12 @@ button.cb-topo-node:active { transform: scale(.985); }
 	width: 40px;
 	height: 40px;
 	flex: none;
+	border-radius: 50%;
+	overflow: hidden;
 	filter: drop-shadow(0 6px 12px rgba(79, 91, 234, .28));
 }
 .cb-topo-logo.custom { filter: none; }
-.cb-topo-logo :is(svg, img) { width: 100%; height: 100%; display: block; object-fit: contain; border-radius: 10px; }
+.cb-topo-logo :is(svg, img) { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
 
 .cb-topo-body {
 	flex: 1 1 auto;

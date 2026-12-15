@@ -6,7 +6,7 @@
  *
  * - tests/navigation.html regression page at phone width
  * - preview pages in zh/en × light/dark × desktop/phone: no script errors,
- *   screenshots written to .cache/screenshots when CARBON_SCREENSHOTS=1
+ *   screenshots written to .cache/screenshots when PRISM_SCREENSHOTS=1
  * - dashboard data (devices, Wi‑Fi, IPv6, sensors, traffic picker)
  * - keyboard / touch / drawer accessibility
  * - the minified release build computes the same styles as the sources
@@ -22,9 +22,9 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SHOTS = path.join(ROOT, '.cache', 'screenshots');
-/* Screenshots are only written for local review: CARBON_SCREENSHOTS=1 npm run test:browser */
+/* Screenshots are only written for local review: PRISM_SCREENSHOTS=1 npm run test:browser */
 async function shot(target, name, opts = {}) {
-	if (!process.env.CARBON_SCREENSHOTS) return;
+	if (!process.env.PRISM_SCREENSHOTS) return;
 	fs.mkdirSync(SHOTS, { recursive: true });
 	await target.screenshot({ path: path.join(SHOTS, name), ...opts });
 }
@@ -47,14 +47,14 @@ function serve(roots) {
 }
 
 test.before(async () => {
-	minRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-min-'));
+	minRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-min-'));
 	for (const dir of ['htdocs', 'preview'])
 		fs.cpSync(path.join(ROOT, dir), path.join(minRoot, dir), { recursive: true });
 	execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'minify.mjs'), minRoot], { stdio: 'pipe' });
 	server = serve({ src: ROOT, min: minRoot });
 	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 	base = 'http://127.0.0.1:' + server.address().port;
-	browser = await chromium.launch({ executablePath: process.env.CARBON_TEST_BROWSER || undefined });
+	browser = await chromium.launch({ executablePath: process.env.PRISM_TEST_BROWSER || undefined });
 });
 
 test.after(async () => {
@@ -290,7 +290,7 @@ test('dashboard shows merged devices, Wi-Fi details, IPv6, sensors and a traffic
 	assert.deepEqual(info.sensors, ['Temperature']);
 	assert.match(info.tile, /^\d+ on Wi-Fi$/);
 
-	/* the traffic picker is a Carbon listbox (same control as the language switch), grouped like <optgroup> */
+	/* the traffic picker is a Prism listbox (same control as the language switch), grouped like <optgroup> */
 	const picker = '.cb-card.cb-traffic .cb-lb.cb-traffic-select';
 	const listed = async () => {
 		await page.click(picker);
@@ -990,7 +990,7 @@ test('simple menu customization supports search multi-select, reordering, cancel
 		assert.deepEqual(uci.errors, []);
 	} finally { await uci.context.close(); }
 
-	/* 5. Settings page Simple menu section: Restore default, event sync, and non-Carbon fallback */
+	/* 5. Settings page Simple menu section: Restore default, event sync, and non-Prism fallback */
 	const settings = await open('/src/tests/fixtures/settings.html', { width: 1200, height: 900 });
 	try {
 		await settings.page.waitForSelector('body[data-ready]');
@@ -1044,9 +1044,9 @@ test('dashboard clarifies load average status and shows multi-SSID wireless band
 			assert.equal(data.loadTileTitle, data.loadTitle, 'Load tile tooltip matches Resources load row');
 			assert.equal(data.wirelessCount, '8');
 			assert.deepEqual(data.wirelessRows, [
-				{ ssid: 'Carbon-Home', band: '2.4 GHz', meta: 'CH 6 · 40 MHz · WPA2', clients: zh ? '3 台设备' : '3 devices', pill: zh ? '已开启' : 'On' },
-				{ ssid: 'Carbon-Guest', band: '2.4 GHz', meta: 'CH 6 · 40 MHz · WPA2', clients: '', pill: zh ? '已关闭' : 'Off' },
-				{ ssid: 'Carbon-Home-5G', band: '5 GHz', meta: 'CH 149 · 160 MHz · WPA2/WPA3', clients: zh ? '5 台设备' : '5 devices', pill: zh ? '已开启' : 'On' }
+				{ ssid: 'Prism-Home', band: '2.4 GHz', meta: 'CH 6 · 40 MHz · WPA2', clients: zh ? '3 台设备' : '3 devices', pill: zh ? '已开启' : 'On' },
+				{ ssid: 'Prism-Guest', band: '2.4 GHz', meta: 'CH 6 · 40 MHz · WPA2', clients: '', pill: zh ? '已关闭' : 'Off' },
+				{ ssid: 'Prism-Home-5G', band: '5 GHz', meta: 'CH 149 · 160 MHz · WPA2/WPA3', clients: zh ? '5 台设备' : '5 devices', pill: zh ? '已开启' : 'On' }
 			]);
 			assert.deepEqual(errors, []);
 		} finally { await context.close(); }
@@ -1225,7 +1225,7 @@ test('dashboard clarifies load average status and shows multi-SSID wireless band
 });
 
 /* every bundled catalogue loads, translates the shell and fits the sidebar */
-const CATALOGUES = fs.readdirSync(path.join(ROOT, 'htdocs/luci-static/carbon/i18n')).map((f) => f.replace(/\.js$/, ''));
+const CATALOGUES = fs.readdirSync(path.join(ROOT, 'htdocs/luci-static/prism/i18n')).map((f) => f.replace(/\.js$/, ''));
 test('bundled catalogues translate the shell and fit the sidebar', async () => {
 	assert.ok(CATALOGUES.length >= 12, CATALOGUES.join(','));
 	for (const code of CATALOGUES) {
@@ -1256,8 +1256,8 @@ test('a custom logo replaces the sidebar logo and the dashboard hero icon', asyn
 	const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 	await ctx2.route('**/preview/index.html*', async (route) => {
 		const res = await route.fetch();
-		const body = (await res.text()).replace('<img class="cb-brand-logo" src="../htdocs/luci-static/carbon/logo.svg" alt="">',
-			'<img class="cb-brand-logo" src="../htdocs/luci-static/carbon/logo.svg?v=1" alt="" data-custom>');
+		const body = (await res.text()).replace('<img class="cb-brand-logo" src="../htdocs/luci-static/prism/logo.svg" alt="">',
+			'<img class="cb-brand-logo" src="../htdocs/luci-static/prism/logo.svg?v=1" alt="" data-custom>');
 		await route.fulfill({ response: res, body });
 	});
 	const p2 = await ctx2.newPage();
@@ -1266,10 +1266,11 @@ test('a custom logo replaces the sidebar logo and the dashboard hero icon', asyn
 	const hero = await p2.evaluate(() => {
 		const img = document.querySelector('.cb-hero-icon.custom img');
 		const brand = document.querySelector('.cb-brand-logo');
-		return { src: img && img.getAttribute('src'), fit: getComputedStyle(brand).objectFit, shadow: getComputedStyle(brand).boxShadow };
+		return { src: img && img.getAttribute('src'), fit: getComputedStyle(brand).objectFit, radius: getComputedStyle(brand).borderRadius, shadow: getComputedStyle(brand).boxShadow };
 	});
-	assert.equal(hero.src, '../htdocs/luci-static/carbon/logo.svg?v=1');
-	assert.equal(hero.fit, 'contain');
+	assert.equal(hero.src, '../htdocs/luci-static/prism/logo.svg?v=1');
+	assert.equal(hero.fit, 'cover', 'circular logo frame');
+	assert.equal(hero.radius, '50%', 'circular logo frame');
 	assert.equal(hero.shadow, 'none');
 	await ctx2.close();
 });
@@ -1285,7 +1286,7 @@ test('Open-Box channel radio dots stay inside their inputs', async () => {
 				try {
 					await page.goto(base + '/src/preview/form.html');
 					await page.setContent(`<!doctype html><html data-darkmode="${appearance === 'dark'}"><head>
-					<link rel="stylesheet" href="/${mount}/htdocs/luci-static/carbon/carbon.css">
+					<link rel="stylesheet" href="/${mount}/htdocs/luci-static/prism/prism.css">
 					<style>
 					.ob-chan-radio{display:flex;align-items:center;gap:.5em;min-width:0;cursor:pointer}
 					.ob-chan-row .ob-chan-radio input{flex:none;width:16px;height:16px;margin:0;padding:0;border:0;border-radius:50%;box-shadow:none;line-height:1;position:static;vertical-align:middle;cursor:pointer}
@@ -1313,7 +1314,7 @@ test('Open-Box channel radio dots stay inside their inputs', async () => {
 
 /* plugin adapters (styles/18-plugins.css) against markup copied from luci-app-diskman */
 const DISKMAN_FIXTURE = `<!doctype html><html><head><meta charset="utf-8">
-<link rel="stylesheet" href="/src/htdocs/luci-static/carbon/carbon.css">
+<link rel="stylesheet" href="/src/htdocs/luci-static/prism/prism.css">
 </head><body data-page="admin-system-diskman-disks"><div id="maincontent">
 <table class="table cbi-section-table"><tbody><tr><td>/dev/sda</td><td>2.38 GB</td></tr>
 <tr width="100%" style="white-space:nowrap;"><td style="margin:0px; padding:0px; border:0px; white-space:nowrap;" colspan="15">
@@ -1348,7 +1349,7 @@ function tableDropdownFixture(mount, tag, field, appearance) {
 	const row = tag === 'table' ? 'tr' : 'div';
 	const cell = tag === 'table' ? 'td' : 'div';
 	return `<!doctype html><html data-darkmode="${appearance === 'dark'}"><head><meta charset="utf-8">
-		<link rel="stylesheet" href="/${mount}/htdocs/luci-static/carbon/carbon.css">
+		<link rel="stylesheet" href="/${mount}/htdocs/luci-static/prism/prism.css">
 		</head><body data-page="admin-system-diskman-disks"><main id="maincontent" style="padding:24px">
 		<div class="cbi-section"><${tag} class="table cbi-section-table">
 		<${row} class="tr"><${cell} class="td">/dev/nvme0n1p1 · /boot</${cell}></${row}>
@@ -1443,7 +1444,7 @@ test('package manager controls align inputs and buttons on desktop and phone', a
 		const { page, context, errors } = await open('/src/preview/form.html', { width, height: 900, appearance });
 		try {
 			await page.setContent(`<!doctype html><html data-darkmode="${appearance === 'dark'}"><head><meta charset="utf-8">
-				<link rel="stylesheet" href="/${mount}/htdocs/luci-static/carbon/carbon.css">
+				<link rel="stylesheet" href="/${mount}/htdocs/luci-static/prism/prism.css">
 				<style>${PACKAGE_MANAGER_CSS}</style>
 				</head><body data-page="admin-system-package-manager"><main id="maincontent" style="padding:24px"><div id="view">
 				<div class="cbi-section"><div class="controls">
@@ -1527,7 +1528,7 @@ test('table action cells keep direct buttons compact and centred while preservin
 			const { page, context, errors } = await open('/src/preview/form.html', { width, height: 900 });
 			try {
 				await page.setContent(`<!doctype html><html><head><meta charset="utf-8">
-					<link rel="stylesheet" href="/${mount}/htdocs/luci-static/carbon/carbon.css">
+					<link rel="stylesheet" href="/${mount}/htdocs/luci-static/prism/prism.css">
 					<style>${PACKAGE_MANAGER_CSS}</style>
 					</head><body data-page="admin-system-package-manager"><main id="maincontent" style="padding:24px"><div id="view">
 					<div class="cbi-section">
@@ -1660,7 +1661,7 @@ test('button variants stay consistent across <button> and <input> elements, dest
 			const { page, context, errors } = await open('/src/preview/form.html', { width: 1280, height: 900, appearance });
 			try {
 				/* Exercise late CSS: compute the browser defaults before releasing the stylesheet. */
-				await page.route('**/carbon.css', async (route) => {
+				await page.route('**/prism.css', async (route) => {
 					await page.waitForFunction(() => {
 						const button = document.getElementById('btn-remove');
 						return button && getComputedStyle(button).color;
@@ -1669,7 +1670,7 @@ test('button variants stay consistent across <button> and <input> elements, dest
 				}, { times: 1 });
 				await page.setContent(`<!doctype html><html data-darkmode="${appearance === 'dark'}"><head><meta charset="utf-8">
 					<link rel="icon" href="data:,">
-					<link rel="stylesheet" href="/${mount}/htdocs/luci-static/carbon/carbon.css">
+					<link rel="stylesheet" href="/${mount}/htdocs/luci-static/prism/prism.css">
 					<style>.demo-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}</style>
 					</head><body data-page="admin-services-passwall"><main id="maincontent" style="padding:24px"><div id="view">
 					<section class="cbi-section"><div class="cbi-section-node">
@@ -1834,7 +1835,7 @@ test('button variants stay consistent across <button> and <input> elements, dest
 				/* System -> Reboot page: Perform reboot button is solid red at rest and on hover */
 				await page.setContent(`<!doctype html><html data-darkmode="${appearance === 'dark'}"><head><meta charset="utf-8">
 					<link rel="icon" href="data:,">
-					<link rel="stylesheet" href="/${mount}/htdocs/luci-static/carbon/carbon.css">
+					<link rel="stylesheet" href="/${mount}/htdocs/luci-static/prism/prism.css">
 					</head><body data-page="admin-system-reboot"><main id="maincontent" style="padding:24px"><div id="view">
 					<h2>重启</h2><p>重启设备的操作系统</p><hr>
 					<button id="reboot-btn" class="cbi-button cbi-button-action important">执行重启</button>
@@ -1855,8 +1856,8 @@ test('lease table avatars stay in the hostname column when hostnames are IP addr
 		const { page, context, errors } = await open('/src/preview/form.html', { width: 1280, height: 900 });
 		try {
 			await page.setContent(`<!doctype html><html><head><meta charset="utf-8">
-				<link rel="stylesheet" href="/${mount}/htdocs/luci-static/carbon/carbon.css">
-				<script src="/${mount}/htdocs/luci-static/carbon/carbon.js?v=test"></script>
+				<link rel="stylesheet" href="/${mount}/htdocs/luci-static/prism/prism.css">
+				<script src="/${mount}/htdocs/luci-static/prism/prism.js?v=test"></script>
 				</head><body><div id="view">
 				<table id="status_leases" class="table">
 					<tr class="tr table-titles"><th class="th">状态</th><th class="th">主机名</th><th class="th">IPv4 地址</th><th class="th">MAC 地址</th><th class="th">剩余租期</th></tr>
@@ -1977,7 +1978,7 @@ test('settings page: buttons, links, fields and status text share one centre lin
 		const { page, context, errors } = await open('/src/tests/fixtures/settings.html', { width });
 		await page.waitForSelector('body[data-ready]');
 		/* a status message under the mirror row title, as after saving */
-		await page.evaluate(() => { document.querySelector('#carbon-mirror').closest('.cb-set-row').querySelector('.cb-update-note').textContent = '已保存。'; });
+		await page.evaluate(() => { document.querySelector('#prism-mirror').closest('.cb-set-row').querySelector('.cb-update-note').textContent = '已保存。'; });
 		const rows = await page.evaluate(() => [...document.querySelectorAll('.cb-update-actions, .cb-logo-actions, .cb-update-field')].map((row) => {
 			const kids = [...row.children].filter((c) => c.offsetParent && c.getBoundingClientRect().width);
 			/* compare items on the same line only (rows may wrap on phones) */
@@ -2044,10 +2045,10 @@ test('settings page: device traffic source is automatic and has no setting', asy
 		const { page, context, errors } = await open('/src/tests/fixtures/settings.html' + query, { width });
 		try {
 			await page.waitForSelector('body[data-ready]');
-			assert.equal(await page.locator('#carbon-traffic-source').count(), 0);
+			assert.equal(await page.locator('#prism-traffic-source').count(), 0);
 			assert.equal(await page.getByText('流量数据源', { exact: true }).count(), 0);
 			assert.equal(await page.getByText('Traffic source', { exact: true }).count(), 0);
-			assert.ok(await page.locator('#carbon-mirror').isVisible(), 'other settings remain available');
+			assert.ok(await page.locator('#prism-mirror').isVisible(), 'other settings remain available');
 			assert.deepEqual(errors, []);
 		} finally { await context.close(); }
 	}
@@ -2057,7 +2058,7 @@ test('settings page: the mirror explanation lives in a ? toggletip', async () =>
 	for (const width of [1200, 390]) {
 		const { page, context, errors } = await open('/src/tests/fixtures/settings.html', { width, height: 900 });
 		await page.waitForSelector('body[data-ready]');
-		const section = page.locator('section.cbi-section', { has: page.locator('#carbon-mirror') });
+		const section = page.locator('section.cbi-section', { has: page.locator('#prism-mirror') });
 		assert.equal(await section.locator('.cbi-section-descr').count(), 0, 'no long paragraph on the page');
 		const btn = section.locator('h3 .cb-hint-btn'), bubble = section.locator('.cb-hint-bubble');
 		const shown = () => bubble.evaluate((b) => getComputedStyle(b).visibility === 'visible');
@@ -2099,7 +2100,7 @@ test('settings page: the mirror explanation lives in a ? toggletip', async () =>
 	}
 });
 
-test('language switch is a Carbon listbox with every bundled language', async () => {
+test('language switch is a Prism listbox with every bundled language', async () => {
 	const { page, context } = await open('/src/preview/index.html?lang=en');
 	await page.waitForSelector('.cb-lang .cb-lb');
 	assert.equal(await page.$('.cb-lang select'), null, 'no native select');
@@ -2434,10 +2435,10 @@ test('network topology renders SVG wires, filters discovered devices on click, a
 		const topoBox = await page.locator('.cb-topology .cb-topo-wires').boundingBox();
 		assert.ok(topoBox.width > 400 && topoBox.height > 120, 'SVG wire overlay sized to topology stage');
 
-		// Click Carbon-Home-5G SSID row -> filters .cb-clients to 5 Wi-Fi clients
-		await page.locator('.cb-topology .cb-topo-row', { hasText: 'Carbon-Home-5G' }).click();
+		// Click Prism-Home-5G SSID row -> filters .cb-clients to 5 Wi-Fi clients
+		await page.locator('.cb-topology .cb-topo-row', { hasText: 'Prism-Home-5G' }).click();
 		await page.waitForSelector('.cb-filter-chip');
-		assert.match(await page.textContent('.cb-filter-chip'), /Carbon-Home-5G/);
+		assert.match(await page.textContent('.cb-filter-chip'), /Prism-Home-5G/);
 		assert.equal(await page.locator('.cb-clients .cb-list li').count(), 5);
 		assert.equal(await page.textContent('.cb-clients .cb-count'), '5 / 17');
 
@@ -2610,7 +2611,7 @@ test('overview dashboard and long LuCI status badges fit narrow phones', async (
 		const { page, context, errors } = await open('/src/preview/index.html?lang=en', { width, height: 844 });
 		try {
 			await dashboardReady(page);
-			assert.equal(await page.locator('#cb-dashboard + #view').count(), 1, 'Carbon sits above the original overview');
+			assert.equal(await page.locator('#cb-dashboard + #view').count(), 1, 'Prism sits above the original overview');
 			await page.evaluate(() => {
 				const bar = document.getElementById('indicators');
 				bar.replaceChildren(...['Refreshing', 'Unsaved Changes: 1'].map(text => {
@@ -2676,14 +2677,14 @@ test('content width stays uniform across table and non-table pages and toggles f
 		assert.equal(before.update, before.inner, 'settings card fills the standard content width instead of staying capped at 920px');
 		assert.equal(await settings.page.evaluate(() => document.documentElement.getAttribute('data-content-width')), null);
 
-		await settings.page.click('#carbon-content-width');
+		await settings.page.click('#prism-content-width');
 		await settings.page.locator('.cb-lb-list [role="option"]', { hasText: '全宽' }).click();
 		await settings.page.waitForFunction(() => document.documentElement.getAttribute('data-content-width') === 'full');
 		const full = await measureSettings();
 		assert.ok(full.content > 1800, `settings page expands immediately to full width (got ${full.content})`);
 		assert.equal(full.update, full.inner, `settings card expands with full-width mode (got ${full.update} vs ${full.inner})`);
 
-		await settings.page.click('#carbon-content-width');
+		await settings.page.click('#prism-content-width');
 		await settings.page.locator('.cb-lb-list [role="option"]', { hasText: '标准' }).click();
 		await settings.page.waitForFunction(() => document.documentElement.getAttribute('data-content-width') === null);
 		const after = await measureSettings();

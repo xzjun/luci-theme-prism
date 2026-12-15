@@ -20,7 +20,7 @@ case "$cmd" in
 		[ -n "$repos" ] && [ -r "$repos" ] && cp "$repos" "$STATE/repos"
 		for a in "$@"; do
 			case "$a" in
-				*.apk) [ "${APK_ADD_RC:-0}" = 0 ] || exit 1; cat "$(dirname "$a")/apk.version" > "$STATE/pkgs/luci-theme-carbon" ;;
+				*.apk) [ "${APK_ADD_RC:-0}" = 0 ] || exit 1; cat "$(dirname "$a")/apk.version" > "$STATE/pkgs/luci-theme-prism" ;;
 				*) [ -z "$DEPS_FAIL" ] || exit 1; echo 1.0-r1 > "$STATE/pkgs/$a" ;;
 			esac
 		done ;;

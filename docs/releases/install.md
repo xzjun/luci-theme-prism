@@ -4,29 +4,29 @@
 
 | Firmware | Package manager | File |
 |---|---|---|
-| OpenWrt / ImmortalWrt 23.05, 24.10 | opkg | `luci-theme-carbon_*_all.ipk` |
-| OpenWrt / ImmortalWrt 25.x, snapshot | apk | `luci-theme-carbon-*.apk` (signed) |
-| Any of the above | apk or opkg | `carbon-install.sh` |
+| OpenWrt / ImmortalWrt 23.05, 24.10 | opkg | `luci-theme-prism_*_all.ipk` |
+| OpenWrt / ImmortalWrt 25.x, snapshot | apk | `luci-theme-prism-*.apk` (signed) |
+| Any of the above | apk or opkg | `prism-install.sh` |
 
 **Install script.** Run on the router. It installs the signed APK or the IPK through apk/opkg, so online updates work and no key import is needed:
 
 ```sh
-curl -fsSL -o /tmp/carbon-install.sh https://github.com/@REPOSITORY@/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
+curl -fsSL -o /tmp/prism-install.sh https://github.com/@REPOSITORY@/releases/latest/download/prism-install.sh && sh /tmp/prism-install.sh
 ```
 
 Or, use `wget`.
 
 ```sh
-wget -O /tmp/carbon-install.sh https://github.com/@REPOSITORY@/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
+wget -O /tmp/prism-install.sh https://github.com/@REPOSITORY@/releases/latest/download/prism-install.sh && sh /tmp/prism-install.sh
 ```
 
-Add `--trust-key` to also trust Carbon's key for LuCI package uploads, or `--files` to only copy the files.
+Add `--trust-key` to also trust Prism's key for LuCI package uploads, or `--files` to only copy the files.
 
-**Upload in LuCI (opkg, 23.05 / 24.10).** Upload `luci-theme-carbon_*_all.ipk` in System → Software → Upload Package, or install it over SSH with `opkg install`. The same `.ipk` works on both OpenWrt / ImmortalWrt 23.05 and 24.10.
+**Upload in LuCI (opkg, 23.05 / 24.10).** Upload `luci-theme-prism_*_all.ipk` in System → Software → Upload Package, or install it over SSH with `opkg install`. The same `.ipk` works on both OpenWrt / ImmortalWrt 23.05 and 24.10.
 
-**Upload in LuCI (apk).** Import the attached `carbon-apk.pem` once in System → Administration → Repo Public Keys, then upload the APK in System → Software. The attached `APK-INSTALL.md` covers firmware without that page.
+**Upload in LuCI (apk).** Import the attached `prism-apk.pem` once in System → Administration → Repo Public Keys, then upload the APK in System → Software. The attached `APK-INSTALL.md` covers firmware without that page.
 
-**Online updates.** Once installed through apk/opkg, System → Carbon Theme Settings checks and installs new releases (including OpenWrt 23.05 without `setsid` and 23.05 SDK builds). APK signatures stay verified; IPK downloads are checked against this release's SHA-256 and size.
+**Online updates.** Once installed through apk/opkg, System → Prism Theme Settings checks and installs new releases (including OpenWrt 23.05 without `setsid` and 23.05 SDK builds). APK signatures stay verified; IPK downloads are checked against this release's SHA-256 and size.
 
 After a first install, log out and back in once so the dashboard and settings permissions take effect.
 
@@ -36,28 +36,28 @@ After a first install, log out and back in once so the dashboard and settings pe
 
 | 固件 | 包管理器 | 文件 |
 |---|---|---|
-| OpenWrt / ImmortalWrt 23.05、24.10 | opkg | `luci-theme-carbon_*_all.ipk` |
-| OpenWrt / ImmortalWrt 25.x、snapshot | apk | `luci-theme-carbon-*.apk`（已签名） |
-| 以上任意固件 | apk 或 opkg | `carbon-install.sh` |
+| OpenWrt / ImmortalWrt 23.05、24.10 | opkg | `luci-theme-prism_*_all.ipk` |
+| OpenWrt / ImmortalWrt 25.x、snapshot | apk | `luci-theme-prism-*.apk`（已签名） |
+| 以上任意固件 | apk 或 opkg | `prism-install.sh` |
 
 **安装脚本。** 在路由器上执行。脚本通过 apk/opkg 安装已签名的 APK 或 IPK，在线升级可用，无需导入公钥：
 
 ```sh
-curl -fsSL -o /tmp/carbon-install.sh https://github.com/@REPOSITORY@/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
+curl -fsSL -o /tmp/prism-install.sh https://github.com/@REPOSITORY@/releases/latest/download/prism-install.sh && sh /tmp/prism-install.sh
 ```
 
 或者使用 `wget`。
 
 ```sh
-wget -O /tmp/carbon-install.sh https://github.com/@REPOSITORY@/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
+wget -O /tmp/prism-install.sh https://github.com/@REPOSITORY@/releases/latest/download/prism-install.sh && sh /tmp/prism-install.sh
 ```
 
-加 `--trust-key` 可同时信任 Carbon 公钥（用于在 LuCI 上传软件包），加 `--files` 只复制文件。
+加 `--trust-key` 可同时信任 Prism 公钥（用于在 LuCI 上传软件包），加 `--files` 只复制文件。
 
-**在 LuCI 上传（opkg，23.05 / 24.10）。** 在「系统 → 软件包 → 上传软件包」上传 `luci-theme-carbon_*_all.ipk`，或在 SSH 中用 `opkg install` 安装。同一个 `.ipk` 通用 OpenWrt / ImmortalWrt 23.05 和 24.10。
+**在 LuCI 上传（opkg，23.05 / 24.10）。** 在「系统 → 软件包 → 上传软件包」上传 `luci-theme-prism_*_all.ipk`，或在 SSH 中用 `opkg install` 安装。同一个 `.ipk` 通用 OpenWrt / ImmortalWrt 23.05 和 24.10。
 
-**在 LuCI 上传（apk）。** 首次在「系统 → 管理权 → 软件源公钥」导入附件 `carbon-apk.pem`，之后在「系统 → 软件包」上传 APK。没有该页面的固件请参考附件 `APK-INSTALL.md`。
+**在 LuCI 上传（apk）。** 首次在「系统 → 管理权 → 软件源公钥」导入附件 `prism-apk.pem`，之后在「系统 → 软件包」上传 APK。没有该页面的固件请参考附件 `APK-INSTALL.md`。
 
-**在线升级。** 通过 apk/opkg 安装后，可在「系统 → Carbon 主题」检查并安装新版本（含无 `setsid` 的 OpenWrt 23.05 及 23.05 SDK 构建包）。APK 保留签名校验；IPK 按本版本公布的 SHA-256 和文件大小校验。
+**在线升级。** 通过 apk/opkg 安装后，可在「系统 → Prism 主题」检查并安装新版本（含无 `setsid` 的 OpenWrt 23.05 及 23.05 SDK 构建包）。APK 保留签名校验；IPK 按本版本公布的 SHA-256 和文件大小校验。
 
 首次安装后请退出并重新登录一次，让仪表盘和设置页的权限生效。

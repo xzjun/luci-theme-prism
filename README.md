@@ -1,26 +1,26 @@
 
 <div align="center">
 
-<img src="htdocs/luci-static/carbon/logo.svg" width="72" height="72" alt="Carbon">
+<img src="htdocs/luci-static/prism/logo.svg" width="72" height="72" alt="Prism">
 
-# luci-theme-carbon
+# luci-theme-prism
 
 A clean, glass-style LuCI theme for OpenWrt — built for everyday users.
 
-> This is a fork of [mrjoechen/luci-theme-carbon](https://github.com/mrjoechen/luci-theme-carbon) (Apache-2.0), adding a customizable login-page background. Online updates are served from this fork (xzjun/luci-theme-carbon).
+> This is a fork of [mrjoechen/luci-theme-carbon](https://github.com/mrjoechen/luci-theme-carbon) (Apache-2.0), renamed to Prism (formerly Carbon), adding a customizable login-page background. Online updates are served from this fork (xzjun/luci-theme-prism).
 
 **English** · [简体中文](README.zh-CN.md)
 
-[![Build](https://github.com/xzjun/luci-theme-carbon/actions/workflows/build.yml/badge.svg)](https://github.com/xzjun/luci-theme-carbon/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/xzjun/luci-theme-carbon)](https://github.com/xzjun/luci-theme-carbon/releases/latest)
-[![License](https://img.shields.io/github/license/xzjun/luci-theme-carbon)](LICENSE)
-[![Download](https://img.shields.io/github/downloads/xzjun/luci-theme-carbon/total?style=flat)](https://github.com/xzjun/luci-theme-carbon/releases/latest)
-[![Star](https://img.shields.io/github/stars/xzjun/luci-theme-carbon)](https://github.com/xzjun/luci-theme-carbon/stargazers)
+[![Build](https://github.com/xzjun/luci-theme-prism/actions/workflows/build.yml/badge.svg)](https://github.com/xzjun/luci-theme-prism/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/xzjun/luci-theme-prism)](https://github.com/xzjun/luci-theme-prism/releases/latest)
+[![License](https://img.shields.io/github/license/xzjun/luci-theme-prism)](LICENSE)
+[![Download](https://img.shields.io/github/downloads/xzjun/luci-theme-prism/total?style=flat)](https://github.com/xzjun/luci-theme-prism/releases/latest)
+[![Star](https://img.shields.io/github/stars/xzjun/luci-theme-prism)](https://github.com/xzjun/luci-theme-prism/stargazers)
 
 
-**[Live demo](https://xzjun.github.io/luci-theme-carbon/) · [English demo](https://xzjun.github.io/luci-theme-carbon/?lang=en)**
+**[Live demo](https://xzjun.github.io/luci-theme-prism/) · [English demo](https://xzjun.github.io/luci-theme-prism/?lang=en)**
 
-<p align="center"><img src=".github/screenshots/intro.png" alt="Carbon desktop and mobile preview" width="100%"></p>
+<p align="center"><img src=".github/screenshots/intro.png" alt="Prism desktop and mobile preview" width="100%"></p>
 
 https://github.com/user-attachments/assets/e3786af2-336f-4d6b-86bc-396e26679d6b
 
@@ -36,7 +36,7 @@ https://github.com/user-attachments/assets/e3786af2-336f-4d6b-86bc-396e26679d6b
 ## Features
 
 - **Dashboard**: live traffic charts, CPU / memory / storage gauges, temperature, Wi‑Fi, and interface status panels; supports presets, toggling, and reordering (saved in UCI) while keeping LuCI's original status view.
-- **Homepage behaviour**: Carbon appears above **Status → Overview**, and the logo always opens that page. Firmware homepages remain the default. If the firmware starts on another page, **System → Carbon Theme Settings → Homepage** offers an optional **Use Carbon as the homepage** switch (off by default). Direct firmware and plugin links stay accessible.
+- **Homepage behaviour**: Prism appears above **Status → Overview**, and the logo always opens that page. Firmware homepages remain the default. If the firmware starts on another page, **System → Prism Theme Settings → Homepage** offers an optional **Use Prism as the homepage** switch (off by default). Direct firmware and plugin links stay accessible.
 - **Device upload/download speeds**: prefers `nlbwmon` and automatically falls back to existing `nftables` named counters (5-second sampling) when unavailable ([setup guide](docs/device-traffic.md)).
 - **Discovered devices**: merges DHCP leases, Wi‑Fi stations (band and signal), and ARP neighbours by MAC, works without local DHCP, and recognises 35 device brands.
 - **Simple / Pro navigation**: *Simple* keeps everyday pages up front and lets you pin, remove, and reorder any installed LuCI page or plugin (saved in UCI); *Pro* shows the full LuCI menu with an icon for every page.
@@ -44,7 +44,7 @@ https://github.com/user-attachments/assets/e3786af2-336f-4d6b-86bc-396e26679d6b
 - **Themes & languages**: light / dark / auto mode switch and a built-in language switcher for all installed LuCI languages (13 built-in theme translations).
 - **Keyboard & touch friendly**: arrow-key controls, focus-managed phone drawer, and rail sub-menus accessible via tap or keyboard.
 - **Mobile friendly**: drawer navigation and tables that reflow into cards.
-- **Liquid Glass login page**: animated silk wallpaper, frosted-glass card with auto/light/dark capsule (synced with the toolbar capsule via the router, so every device matches), live clock/lunar date/weather (automatic by IP, or a manual city under Appearance → Weather location), Chinese/English switch, a centered or left card position, and adjustable card opacity (0 = fully transparent, ~0.2 = ultra-clear liquid glass with true edge refraction, 1 = fuller frosted glass). **Login background**: keep the silk wallpaper, upload a custom image, or use the Bing daily wallpaper (fetched and cached on the router, refreshed daily) under **System → Carbon Theme Settings → Appearance**.
+- **Liquid Glass login page**: animated silk wallpaper, frosted-glass card with auto/light/dark capsule (synced with the toolbar capsule via the router, so every device matches), live clock/lunar date/weather (automatic by IP, or a manual city under Appearance → Weather location), Chinese/English switch, a centered or left card position, and adjustable card opacity (0 = fully transparent, ~0.2 = ultra-clear liquid glass with true edge refraction, 1 = fuller frosted glass). **Login background**: keep the silk wallpaper, upload a custom image, or use the Bing daily wallpaper (fetched and cached on the router, refreshed daily) under **System → Prism Theme Settings → Appearance**.
 - **Custom logo**: upload common image formats or safe SVGs in theme settings to replace icons across pages and browser tabs; preserved across upgrades.
 - **Online updates**: check and install stable releases from theme settings with optional HTTPS mirrors, signature verification, and SHA-256 checks.
 - **Broad compatibility**: existing LuCI pages and plugins keep working; one architecture-independent package for every router.
@@ -60,54 +60,54 @@ https://github.com/user-attachments/assets/e3786af2-336f-4d6b-86bc-396e26679d6b
 
 Requires the ucode-based LuCI (23.05 or newer). The same `.ipk` package and online updater work on OpenWrt 23.05 (including stock 23.05 BusyBox without `setsid` and 23.05 SDK builds) and 24.10.
 
-All files are on the [Releases](https://github.com/xzjun/luci-theme-carbon/releases/latest) page.
+All files are on the [Releases](https://github.com/xzjun/luci-theme-prism/releases/latest) page.
 
 ### Option 1 — install script (any firmware)
 
 Run on the router (SSH):
 
 ```bash
-curl -fsSL -o /tmp/carbon-install.sh https://github.com/xzjun/luci-theme-carbon/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
+curl -fsSL -o /tmp/prism-install.sh https://github.com/xzjun/luci-theme-prism/releases/latest/download/prism-install.sh && sh /tmp/prism-install.sh
 ```
 
 Or use `wget`.
 
 ```bash
-wget -O /tmp/carbon-install.sh https://github.com/xzjun/luci-theme-carbon/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
+wget -O /tmp/prism-install.sh https://github.com/xzjun/luci-theme-prism/releases/latest/download/prism-install.sh && sh /tmp/prism-install.sh
 ```
 
-The script embeds the release's signed `.apk`, its `.ipk` and Carbon's public key, and installs through the system package manager — so online updates work and **no key import is needed**. The APK signature is checked with the embedded key in a private key directory; `/etc/apk/keys` is left alone. Missing dependencies (`curl`, `ca-bundle`, `flock`) come from your firmware's feeds. Options:
+The script embeds the release's signed `.apk`, its `.ipk` and Prism's public key, and installs through the system package manager — so online updates work and **no key import is needed**. The APK signature is checked with the embedded key in a private key directory; `/etc/apk/keys` is left alone. Missing dependencies (`curl`, `ca-bundle`, `flock`) come from your firmware's feeds. Options:
 
 | Command | Effect |
 |---|---|
-| `sh carbon-install.sh --trust-key` | also add Carbon's key to `/etc/apk/keys`, so later LuCI uploads of Carbon APKs work |
-| `sh carbon-install.sh --files` | only copy files (no package record, no online updates) |
+| `sh prism-install.sh --trust-key` | also add Prism's key to `/etc/apk/keys`, so later LuCI uploads of Prism APKs work |
+| `sh prism-install.sh --files` | only copy files (no package record, no online updates) |
 
 Running the script again upgrades in place, and turns an older script-only install into a registered package. If a native install is impossible (for example offline with missing dependencies), it falls back to copying files and says so.
 
-If the router has no internet access, download `carbon-install.sh` on your computer and copy it over (`-O` is needed because OpenWrt's SSH server has no SFTP):
+If the router has no internet access, download `prism-install.sh` on your computer and copy it over (`-O` is needed because OpenWrt's SSH server has no SFTP):
 
 ```bash
-scp -O carbon-install.sh root@192.168.1.1:/tmp/
+scp -O prism-install.sh root@192.168.1.1:/tmp/
 ```
 
 ```bash
-ssh root@192.168.1.1 "sh /tmp/carbon-install.sh"
+ssh root@192.168.1.1 "sh /tmp/prism-install.sh"
 ```
 
 ### Option 2 — opkg (`.ipk`, 23.05 / 24.10)
 
-Upload `luci-theme-carbon_*_all.ipk` in *System → Software → Upload Package*, or:
+Upload `luci-theme-prism_*_all.ipk` in *System → Software → Upload Package*, or:
 
 ```bash
-opkg install /tmp/luci-theme-carbon_*_all.ipk
+opkg install /tmp/luci-theme-prism_*_all.ipk
 ```
 
 ### Option 3 — apk (`.apk`, 25.x / snapshot)
 
-**v1.0.1 and newer Release APKs are signed.** Import `carbon-apk.pem` once per device, then install or upgrade directly in LuCI:
+**v1.0.1 and newer Release APKs are signed.** Import `prism-apk.pem` once per device, then install or upgrade directly in LuCI:
 
-1. Download the public key and APK from [Releases](https://github.com/xzjun/luci-theme-carbon/releases/latest).
+1. Download the public key and APK from [Releases](https://github.com/xzjun/luci-theme-prism/releases/latest).
 2. In Pro mode, open **System → Administration → Repo Public Keys**, paste the full public key and click **Add key** (if your firmware provides this page).
 3. Open **System → Software → Upload Package**, upload the APK and install.
 
@@ -115,40 +115,40 @@ Older LuCI needs a one-time SSH key import. See [APK configuration and troublesh
 
 ### After installing
 
-Carbon becomes the default theme. Refresh the page, then **log out and log in once** so the dashboard gets its read-only permissions. Switch themes any time in *System → System → Language and Style*.
+Prism becomes the default theme. Refresh the page, then **log out and log in once** so the dashboard gets its read-only permissions. Switch themes any time in *System → System → Language and Style*.
 
 ### Usage
 
 | What | Where |
 |---|---|
-| Simple / Pro menu | segmented control at the top of the sidebar (*Customize menu* in Simple mode or System → Carbon Theme Settings → Simple menu to pin and reorder pages, saved in UCI) |
+| Simple / Pro menu | segmented control at the top of the sidebar (*Customize menu* in Simple mode or System → Prism Theme Settings → Simple menu to pin and reorder pages, saved in UCI) |
 | Collapse sidebar | round button on the sidebar edge, or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>\\</kbd> |
 | Light / dark / auto | top-right of the toolbar |
 | Language | bottom-left of the sidebar (changes LuCI's language, same as *System → Language*; a list when more than two are installed) |
 | Live traffic interface | picker in each *Live Traffic* card: *Auto* follows the WAN; any interface or network device (e.g. an xPON port such as `pon0` that also carries IPTV) can be picked; add up to four cards in *Customize* |
-| Customize dashboard | *Customize* button under the dashboard (or reset in System → Carbon Theme Settings → Dashboard layout); saved in UCI (`/etc/config/carbon`) |
-| Check and install theme updates | System → Carbon Theme Settings (Simple and Pro modes) |
-| Custom logo | System → Carbon Theme Settings → Logo (*Restore default* undoes it) |
-| Content width | System → Carbon Theme Settings → Content width (*Standard* keeps a uniform width across pages; *Full width* fills the screen, saved in UCI) |
+| Customize dashboard | *Customize* button under the dashboard (or reset in System → Prism Theme Settings → Dashboard layout); saved in UCI (`/etc/config/prism`) |
+| Check and install theme updates | System → Prism Theme Settings (Simple and Pro modes) |
+| Custom logo | System → Prism Theme Settings → Logo (*Restore default* undoes it) |
+| Content width | System → Prism Theme Settings → Content width (*Standard* keeps a uniform width across pages; *Full width* fills the screen, saved in UCI) |
 | LuCI's original status page | *Show detailed status* under the dashboard |
 
 ### Online upgrades (v1.1.0+)
 
-Install v1.1.0 or newer through the native package manager once. Open **System → Carbon Theme Settings** (**Carbon Update** in v1.1.0), click **Check for updates**, then **Install update** and confirm. The page shows release notes, progress and installation logs; refreshing it resumes monitoring. Theme preferences and router configuration are retained. Same-version installs, downgrades and expired update requests are rejected.
+Install v1.1.0 or newer through the native package manager once. Open **System → Prism Theme Settings** (**Prism Update** in v1.1.0), click **Check for updates**, then **Install update** and confirm. The page shows release notes, progress and installation logs; refreshing it resumes monitoring. Theme preferences and router configuration are retained. Same-version installs, downgrades and expired update requests are rejected.
 
-APK updates verify the bundled Carbon public key, then use APK's normal signature verification again during installation. They use already-installed dependencies without fetching firmware indexes. This does not change `/etc/apk/keys`; standard LuCI package uploads still need the one-time key import above. IPK updates use HTTPS plus the release asset's SHA-256 and size checks. Updates check GitHub first and automatically fall back to the release manifest and packages hosted on GitHub Pages if GitHub API is rate-limited, unreachable or times out (correct system time is required). See [online update details](docs/online-update.md).
+APK updates verify the bundled Prism public key, then use APK's normal signature verification again during installation. They use already-installed dependencies without fetching firmware indexes. This does not change `/etc/apk/keys`; standard LuCI package uploads still need the one-time key import above. IPK updates use HTTPS plus the release asset's SHA-256 and size checks. Updates check GitHub first and automatically fall back to the release manifest and packages hosted on GitHub Pages if GitHub API is rate-limited, unreachable or times out (correct system time is required). See [online update details](docs/online-update.md).
 
 If GitHub downloads are slow or blocked, enter an HTTPS **Download mirror** prefix on the same page. Only the package bytes use the mirror; version, size and SHA-256 come from GitHub (or the official GitHub Pages fallback), and if the mirror fails the updater tries GitHub Releases and then GitHub Pages.
 
-Required packages: `curl`, `ca-bundle`, `flock` (installed as native package dependencies; `setsid` is not required on OpenWrt 23.05). OpenWrt 23.05 SDK packages whose versions omit the `-r` prefix (such as `1.1.8-1`) are also recognised and can upgrade cleanly to official `-rN` releases. Installs made with `--files` or with installers before v1.1.3 are not registered with apk/opkg; run the current `carbon-install.sh` once to enable online updates.
+Required packages: `curl`, `ca-bundle`, `flock` (installed as native package dependencies; `setsid` is not required on OpenWrt 23.05). OpenWrt 23.05 SDK packages whose versions omit the `-r` prefix (such as `1.1.8-1`) are also recognised and can upgrade cleanly to official `-rN` releases. Installs made with `--files` or with installers before v1.1.3 are not registered with apk/opkg; run the current `prism-install.sh` once to enable online updates.
 
 ### Uninstall
 
 ```bash
-sh /tmp/carbon-install.sh uninstall
+sh /tmp/prism-install.sh uninstall
 ```
 
-or remove the package with `opkg remove luci-theme-carbon` / `apk del luci-theme-carbon`. The previous theme is restored automatically.
+or remove the package with `opkg remove luci-theme-prism` / `apk del luci-theme-prism`. The previous theme is restored automatically.
 
 ## Build from source
 
@@ -162,7 +162,7 @@ sh scripts/build-installer.sh
 sh scripts/build-ipk.sh
 ```
 
-**With the OpenWrt SDK**: put this directory under `package/` and run `make package/luci-theme-carbon/compile` (supports 23.05 / 24.10 `opkg` and 25.x `apk` SDKs; 23.05 `-1` revisions are handled consistently by the installer and online updater).
+**With the OpenWrt SDK**: put this directory under `package/` and run `make package/luci-theme-prism/compile` (supports 23.05 / 24.10 `opkg` and 25.x `apk` SDKs; 23.05 `-1` revisions are handled consistently by the installer and online updater).
 
 **APK signing**: raw SDK APKs are unsigned. See [signing setup and validation](docs/apk-signing.md) for local signing and the `APK_SIGNING_KEY` Actions secret required for releases.
 
@@ -172,13 +172,13 @@ sh scripts/build-ipk.sh
 
 | Source | Generated | Command |
 |---|---|---|
-| `styles/NN-*.css` (one file per section) | `htdocs/luci-static/carbon/carbon.css` | `python3 -I scripts/build-css.py` |
-| `po/<lang>/carbon.po` (gettext) | `po/templates/carbon.pot`, `htdocs/luci-static/carbon/i18n/<lang>.js` | `python3 -I scripts/gen-i18n.py` |
-| `Makefile` `PKG_VERSION` / `PKG_RELEASE` | `root/usr/share/carbon/version` (keep in sync) | `sh scripts/check-version.sh` |
+| `styles/NN-*.css` (one file per section) | `htdocs/luci-static/prism/prism.css` | `python3 -I scripts/build-css.py` |
+| `po/<lang>/prism.po` (gettext) | `po/templates/prism.pot`, `htdocs/luci-static/prism/i18n/<lang>.js` | `python3 -I scripts/gen-i18n.py` |
+| `Makefile` `PKG_VERSION` / `PKG_RELEASE` | `root/usr/share/prism/version` (keep in sync) | `sh scripts/check-version.sh` |
 
-Generated files are committed so every install path works without a build step; CI fails if they are stale (`--check`). The version file is the only version source: the theme template appends it to asset URLs and `carbon.js` reads it from there.
+Generated files are committed so every install path works without a build step; CI fails if they are stale (`--check`). The version file is the only version source: the theme template appends it to asset URLs and `prism.js` reads it from there.
 
-To add a language, create `po/<lang>/carbon.po` (copy the template), translate it and run `gen-i18n.py`. The SDK also builds it into a `luci-i18n-carbon-<lang>` package.
+To add a language, create `po/<lang>/prism.po` (copy the template), translate it and run `gen-i18n.py`. The SDK also builds it into a `luci-i18n-prism-<lang>` package.
 
 Release notes: write `docs/releases/vX.Y.Z.md` (copy the layout of the previous one) with a `## English` and a `## 简体中文` section. The release job (`scripts/release-notes.sh`) appends the matching section of `docs/releases/install.md` to each, so every language reads through once.
 

@@ -3,7 +3,7 @@
    ========================================================================== */
 
 /* Realtime plots: LuCI supplies an inline white frame and fixed SVG colours.
-   Keep its coordinates, height and polling intact; Carbon's existing resize
+   Keep its coordinates, height and polling intact; Prism's existing resize
    adapter fits the plot inside the card. Only active panes receive padding. */
 [data-page^="admin-status-realtime"] .cbi-section:has(> div > svg > #label_25):is(:not([data-tab]), [data-tab-active="true"]) {
 	padding: 20px;

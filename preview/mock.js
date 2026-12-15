@@ -1,5 +1,5 @@
 /*
- * Carbon preview — mock LuCI menu + ubus data.
+ * Prism preview — mock LuCI menu + ubus data.
  * Lets you iterate on the theme in any browser without a router.
  */
 (function () {
@@ -24,7 +24,7 @@
 	];
 
 	const url = (path) => 'index.html?' + new URLSearchParams({ lang: ZH ? 'zh-Hans' : 'en', page: path });
-	const defaults = { hostname: 'OpenWrt', ssid: 'Carbon-Home', channel: '6', encryption: 'psk2', enabled: true, guest: false };
+	const defaults = { hostname: 'OpenWrt', ssid: 'Prism-Home', channel: '6', encryption: 'psk2', enabled: true, guest: false };
 	let settings = Object.assign({}, defaults);
 	try { Object.assign(settings, JSON.parse(sessionStorage.getItem('carbon.demo.settings') || '{}')); } catch (e) { /* storage may be blocked */ }
 
@@ -200,10 +200,10 @@
 		wireless: () => wait({
 			radio0: { up: settings.enabled, config: { band: '2g', channel: settings.channel, htmode: 'HE40' }, interfaces: [
 				{ ifname: 'phy0-ap0', config: { mode: 'ap', ssid: settings.ssid, encryption: settings.encryption, disabled: !settings.enabled } },
-				{ ifname: 'phy0-ap1', config: { mode: 'ap', ssid: 'Carbon-Guest', encryption: 'psk2', disabled: !settings.guest } }
+				{ ifname: 'phy0-ap1', config: { mode: 'ap', ssid: 'Prism-Guest', encryption: 'psk2', disabled: !settings.guest } }
 			] },
 			radio1: { up: true, config: { band: '5g', channel: '149', htmode: 'HE160' }, interfaces: [
-				{ ifname: 'phy1-ap0', config: { mode: 'ap', ssid: 'Carbon-Home-5G', encryption: 'sae-mixed' } }
+				{ ifname: 'phy1-ap0', config: { mode: 'ap', ssid: 'Prism-Home-5G', encryption: 'sae-mixed' } }
 			] }
 		}),
 		/* Wi‑Fi clients, a static-IP NAS seen only in ARP, and host hints for names */

@@ -56,19 +56,19 @@ def archive(files):
 
 
 def make_ipk(path, version, postrm=None):
-    control_files = {'control': f'Package: luci-theme-carbon\nVersion: {version}\nArchitecture: all\nDescription: Upgrade regression fixture\n'}
+    control_files = {'control': f'Package: luci-theme-prism\nVersion: {version}\nArchitecture: all\nDescription: Upgrade regression fixture\n'}
     if postrm is not None:
         control_files['postrm'] = postrm
     control = archive(control_files)
-    path.write_bytes(archive({'control.tar.gz': control, 'data.tar.gz': archive({'usr/share/carbon-test-marker': 'old'}), 'debian-binary': '2.0\n'}))
+    path.write_bytes(archive({'control.tar.gz': control, 'data.tar.gz': archive({'usr/share/prism-test-marker': 'old'}), 'debian-binary': '2.0\n'}))
 
 
 class OpkgUpgrade(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         OUT.mkdir(parents=True, exist_ok=True)
-        cls.fullversion = (ROOT / 'root/usr/share/carbon/version').read_text().strip()
-        cls.name = f'luci-theme-carbon_{cls.fullversion}_all.ipk'
+        cls.fullversion = (ROOT / 'root/usr/share/prism/version').read_text().strip()
+        cls.name = f'luci-theme-prism_{cls.fullversion}_all.ipk'
         docker('run', '--rm', '--mount', f'type=bind,source={ROOT},target=/source,readonly',
                '--mount', f'type=bind,source={OUT},target=/out',
                'alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2',
@@ -87,7 +87,7 @@ class OpkgUpgrade(unittest.TestCase):
         def shell(command): return docker('exec', c, 'sh', '-c', command)
         def put(path, text): docker('exec', '-i', c, 'sh', '-c', 'cat > "$1"', 'sh', path, input=text)
         def rpc(method, payload=None):
-            return json.loads(docker('exec', '-i', c, '/usr/libexec/rpcd/luci.carbon_update', 'call', method, input=json.dumps(payload or {})))
+            return json.loads(docker('exec', '-i', c, '/usr/libexec/rpcd/luci.prism_update', 'call', method, input=json.dumps(payload or {})))
         def wait():
             for _ in range(100):
                 result = rpc('status')
@@ -99,7 +99,7 @@ class OpkgUpgrade(unittest.TestCase):
             self.assertEqual(has_setsid, 'yes' if expect_setsid else 'no')
             install_opkg_tools(c, image)
             shell('sh /source/tests/opkg-lock.sh')
-            shell(f'opkg install /source/.cache/opkg-update/legacy-{legacy_version}.ipk; cp -r /source/root/usr/. /usr/; chmod 755 /usr/libexec/rpcd/luci.carbon_update')
+            shell(f'opkg install /source/.cache/opkg-update/legacy-{legacy_version}.ipk; cp -r /source/root/usr/. /usr/; chmod 755 /usr/libexec/rpcd/luci.prism_update')
             put('/tmp/release.json', json.dumps(dict(tag_name='v' + self.fullversion.split('-r')[0], draft=False, prerelease=False, body='IPK test',
                 assets=[dict(name=self.name, size=len(self.content), digest='sha256:' + hashlib.sha256(self.content).hexdigest())])))
             shell('mv /usr/bin/curl /usr/bin/test-real-curl')
@@ -109,14 +109,14 @@ while [ "$#" -gt 0 ]; do
  shift
 done
 case "$url" in
- https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest) [ ! -f /tmp/github-fail ] || exit 22; cp /tmp/release.json "$out" ;;
- https://github.com/xzjun/luci-theme-carbon/releases/download/v*/luci-theme-carbon_*_all.ipk) [ ! -f /tmp/github-fail ] || exit 28; cp /source/.cache/opkg-update/''' + self.name + ''' "$out" ;;
- https://xzjun.github.io/luci-theme-carbon/updates/latest.json) cp /tmp/release.json "$out" ;;
- https://xzjun.github.io/luci-theme-carbon/updates/v*/luci-theme-carbon_*_all.ipk) cp /source/.cache/opkg-update/''' + self.name + ''' "$out" ;;
+ https://api.github.com/repos/xzjun/luci-theme-prism/releases/latest) [ ! -f /tmp/github-fail ] || exit 22; cp /tmp/release.json "$out" ;;
+ https://github.com/xzjun/luci-theme-prism/releases/download/v*/luci-theme-prism_*_all.ipk) [ ! -f /tmp/github-fail ] || exit 28; cp /source/.cache/opkg-update/''' + self.name + ''' "$out" ;;
+ https://xzjun.github.io/luci-theme-prism/updates/latest.json) cp /tmp/release.json "$out" ;;
+ https://xzjun.github.io/luci-theme-prism/updates/v*/luci-theme-prism_*_all.ipk) cp /source/.cache/opkg-update/''' + self.name + ''' "$out" ;;
  *) exit 22 ;;
 esac
 ''')
-            shell('chmod 755 /usr/bin/curl; touch /etc/config/luci; uci -q get luci.main >/dev/null || uci set luci.main=core; uci set luci.main.lang=zh_cn; uci set luci.main.mediaurlbase=/luci-static/carbon; uci commit luci')
+            shell('chmod 755 /usr/bin/curl; touch /etc/config/luci; uci -q get luci.main >/dev/null || uci set luci.main=core; uci set luci.main.lang=zh_cn; uci set luci.main.mediaurlbase=/luci-static/prism; uci commit luci')
             if fallback_to_pages:
                 shell('touch /tmp/github-fail')
             before = shell('uci show luci.main')
@@ -162,7 +162,7 @@ esac
         def shell(command): return docker('exec', c, 'sh', '-c', command)
         def put(path, text): docker('exec', '-i', c, 'sh', '-c', 'cat > "$1"', 'sh', path, input=text)
         def rpc(method, payload=None):
-            return json.loads(docker('exec', '-i', c, '/usr/libexec/rpcd/luci.carbon_update', 'call', method, input=json.dumps(payload or {})))
+            return json.loads(docker('exec', '-i', c, '/usr/libexec/rpcd/luci.prism_update', 'call', method, input=json.dumps(payload or {})))
         def wait():
             for _ in range(100):
                 result = rpc('status')
@@ -171,7 +171,7 @@ esac
             self.fail('Worker did not finish')
         try:
             install_opkg_tools(c, IMAGES['23.05'])
-            shell(f'opkg install /source/.cache/opkg-update/same-{same_sdk_ver}.ipk; cp -r /source/root/usr/. /usr/; chmod 755 /usr/libexec/rpcd/luci.carbon_update')
+            shell(f'opkg install /source/.cache/opkg-update/same-{same_sdk_ver}.ipk; cp -r /source/root/usr/. /usr/; chmod 755 /usr/libexec/rpcd/luci.prism_update')
             put('/tmp/release.json', json.dumps(dict(tag_name='v' + self.fullversion.split('-r')[0], draft=False, prerelease=False, body='IPK test',
                 assets=[dict(name=self.name, size=len(self.content), digest='sha256:' + hashlib.sha256(self.content).hexdigest())])))
             shell('mv /usr/bin/curl /usr/bin/test-real-curl')
@@ -181,8 +181,8 @@ while [ "$#" -gt 0 ]; do
  shift
 done
 case "$url" in
- https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest) [ ! -f /tmp/github-fail ] || exit 22; cp /tmp/release.json "$out" ;;
- https://xzjun.github.io/luci-theme-carbon/updates/latest.json) cp /tmp/release.json "$out" ;;
+ https://api.github.com/repos/xzjun/luci-theme-prism/releases/latest) [ ! -f /tmp/github-fail ] || exit 22; cp /tmp/release.json "$out" ;;
+ https://xzjun.github.io/luci-theme-prism/updates/latest.json) cp /tmp/release.json "$out" ;;
  *) exit 22 ;;
 esac
 ''')

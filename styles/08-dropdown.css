@@ -132,7 +132,7 @@
 .cbi-dropdown[open] > ul.dropdown > li .hide-open { display: none; }
 .cbi-dropdown[open] > ul.dropdown > li .hide-close { display: initial; }
 
-/* items match the Carbon listbox (.cb-lb-list): soft hover tint, accent for the selection */
+/* items match the Prism listbox (.cb-lb-list): soft hover tint, accent for the selection */
 .cbi-dropdown[open] > ul.dropdown > li {
 	min-height: 34px;
 	padding: 5px 12px;
@@ -151,7 +151,7 @@
 .cbi-dropdown[open] .zonebadge { width: auto; }
 
 
-/* ---- Carbon listbox (C.listbox): a select in the sidebar's glass style ---- */
+/* ---- Prism listbox (C.listbox): a select in the sidebar's glass style ---- */
 .cb-lb {
 	display: inline-flex;
 	align-items: center;

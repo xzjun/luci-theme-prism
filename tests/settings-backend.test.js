@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Theme settings backend (root/usr/libexec/rpcd/luci.carbon_update): custom
+ * Theme settings backend (root/usr/libexec/rpcd/luci.prism_update): custom
  * logo. The real shell functions run with a minimal jshn stand-in and
  * temporary paths.
  */
@@ -12,19 +12,19 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'root/usr/libexec/rpcd/luci.carbon_update'), 'utf8');
+const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'root/usr/libexec/rpcd/luci.prism_update'), 'utf8');
 
 const JSHN = path.join(__dirname, 'shell-stubs', 'jshn.sh');
 
 function backend() {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-logo-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-logo-'));
 	const body = SCRIPT
 		.replace('. /usr/share/libubox/jshn.sh', `. "${JSHN}"`)
 		.replace(/\ncase "\$1" in\n\tlist\)[\s\S]*$/, '\n');
 	assert.notEqual(body, SCRIPT, 'dispatch block stripped');
 	const lib = path.join(dir, 'backend.sh');
 	fs.writeFileSync(lib, body + `\nlogo_dir="${dir}/www/custom"\nlogo_upload="${dir}/upload"\n`);
-	const call = (action) => JSON.parse(execFileSync(process.env.CARBON_TEST_SH || 'sh', ['-c', `. "${lib}"; input='{"action":"${action}"}'; logo`], { encoding: 'utf8' }));
+	const call = (action) => JSON.parse(execFileSync(process.env.PRISM_TEST_SH || 'sh', ['-c', `. "${lib}"; input='{"action":"${action}"}'; logo`], { encoding: 'utf8' }));
 	const upload = (data) => fs.writeFileSync(path.join(dir, 'upload'), data);
 	const files = () => fs.existsSync(path.join(dir, 'www/custom')) ? fs.readdirSync(path.join(dir, 'www/custom')).sort() : [];
 	return { dir, call, upload, files, uploaded: () => fs.existsSync(path.join(dir, 'upload')) };
@@ -35,13 +35,13 @@ const JPEG = Buffer.concat([Buffer.from('ffd8ffe000104a464946', 'hex'), Buffer.a
 const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.from('24000000', 'hex'), Buffer.from('WEBPVP8 '), Buffer.alloc(32)]);
 const SVG = '<?xml version="1.0"?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n' +
 	'<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#4F5BEA"/>' +
-	'<text font-family="Montserrat" x="8" y="40">Carbon one</text></SVG>';
+	'<text font-family="Montserrat" x="8" y="40">Prism one</text></SVG>';
 
 test('a PNG upload becomes the logo; a later JPEG replaces it', () => {
 	const b = backend();
 	b.upload(PNG);
 	const r = b.call('set');
-	assert.match(r.logo, /^\/luci-static\/carbon\/custom\/logo\.png(\?v=\d+)?$/);
+	assert.match(r.logo, /^\/luci-static\/prism\/custom\/logo\.png(\?v=\d+)?$/);
 	assert.deepEqual(b.files(), ['logo.png']);
 	assert.equal(b.uploaded(), false, 'upload is consumed');
 	b.upload(JPEG);
@@ -75,7 +75,7 @@ test('plain SVG logos are accepted, including DOCTYPE and raster data: images', 
 	const b = backend();
 	b.upload(SVG);
 	assert.match(b.call('set').logo, /logo\.svg/);
-	b.upload(fs.readFileSync('htdocs/luci-static/carbon/logo.svg'));
+	b.upload(fs.readFileSync('htdocs/luci-static/prism/logo.svg'));
 	assert.match(b.call('set').logo, /logo\.svg/);
 	b.upload('<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,iVBORw0KGgo="/></svg>');
 	assert.match(b.call('set').logo, /logo\.svg/);
@@ -123,7 +123,7 @@ test('a symlinked upload is refused', () => {
 });
 
 function dashboardBackend(method = 'set_dashboard') {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-dash-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-dash-'));
 	const uciDir = path.join(dir, 'uci');
 	const uciCommitted = path.join(dir, 'uci-committed');
 	fs.mkdirSync(uciDir);
@@ -135,7 +135,7 @@ function dashboardBackend(method = 'set_dashboard') {
 	const uciStub = `
 uci_dir="${uciDir}"
 uci_committed="${uciCommitted}"
-carbon_config="${dir}/carbon.cfg"
+prism_config="${dir}/prism.cfg"
 uci() {
 	[ "$1" = -q ] && shift
 	case "$1" in
@@ -176,19 +176,30 @@ uci() {
 	esac
 }
 `;
-	fs.writeFileSync(lib, uciStub + body.replaceAll('/etc/config/carbon', '${carbon_config}') + '\n');
-	const call = (payload, extraEnv = {}) => JSON.parse(execFileSync(process.env.CARBON_TEST_SH || 'sh', ['-c', `. "${lib}"; input='${JSON.stringify(payload).replace(/'/g, "'\\''")}'; ${method}`], {
+	fs.writeFileSync(lib, uciStub + body.replaceAll('/etc/config/prism', '${prism_config}') + '\n');
+	const call = (payload, extraEnv = {}) => JSON.parse(execFileSync(process.env.PRISM_TEST_SH || 'sh', ['-c', `. "${lib}"; input='${JSON.stringify(payload).replace(/'/g, "'\\''")}'; ${method}`], {
 		encoding: 'utf8',
 		env: { ...process.env, ...extraEnv }
 	}));
 	const readUci = (k) => fs.existsSync(path.join(uciDir, k)) ? fs.readFileSync(path.join(uciDir, k), 'utf8').trim() : null;
-	const isCustom = () => execFileSync(process.env.CARBON_TEST_SH || 'sh', ['-c', `. "${lib}"; dashboard_custom`], { encoding: 'utf8' }).trim();
+	const isCustom = () => execFileSync(process.env.PRISM_TEST_SH || 'sh', ['-c', `. "${lib}"; dashboard_custom`], { encoding: 'utf8' }).trim();
 	const reverts = () => {
 		const p = path.join(uciDir, '.reverts');
 		return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim().split('\n').filter(Boolean) : [];
 	};
-	return { dir, call, readUci, isCustom, reverts };
+	const seedUci = (k, v) => fs.writeFileSync(path.join(uciDir, k), v + '\n');
+	return { dir, call, readUci, isCustom, reverts, seedUci };
 }
+
+test('dual-read: carbon UCI is the fallback, prism wins, reset clears both', () => {
+	const b = dashboardBackend();
+	b.seedUci('carbon.dashboard', 'dashboard');
+	assert.equal(b.isCustom(), '1', 'carbon-only dashboard counts as custom');
+	const res = b.call({ action: 'reset' });
+	assert.deepEqual(res, { dashboard_custom: false });
+	assert.equal(b.readUci('carbon.dashboard'), null, 'reset clears the carbon fallback');
+	assert.equal(b.isCustom(), '0');
+});
 
 test('set_dashboard saves validated UCI options, supports empty sections via none, and resets cleanly', () => {
 	const b = dashboardBackend();
@@ -211,18 +222,18 @@ test('set_dashboard saves validated UCI options, supports empty sections via non
 		details: 'none'
 	});
 	assert.equal(b.isCustom(), '1');
-	assert.equal(b.readUci('carbon.dashboard'), 'dashboard');
-	assert.equal(b.readUci('carbon.dashboard.hero'), '1');
-	assert.equal(b.readUci('carbon.dashboard.sections'), 'tiles monitor details');
-	assert.equal(b.readUci('carbon.dashboard.monitor'), 'traffic:auto traffic:br-lan resources');
-	assert.equal(b.readUci('carbon.dashboard.tiles'), 'wifi temp');
-	assert.equal(b.readUci('carbon.dashboard.details'), 'none');
+	assert.equal(b.readUci('prism.dashboard'), 'dashboard');
+	assert.equal(b.readUci('prism.dashboard.hero'), '1');
+	assert.equal(b.readUci('prism.dashboard.sections'), 'tiles monitor details');
+	assert.equal(b.readUci('prism.dashboard.monitor'), 'traffic:auto traffic:br-lan resources');
+	assert.equal(b.readUci('prism.dashboard.tiles'), 'wifi temp');
+	assert.equal(b.readUci('prism.dashboard.details'), 'none');
 
 	const reset = b.call({ action: 'reset' });
 	assert.deepEqual(reset, { dashboard_custom: false });
 	assert.equal(b.isCustom(), '0');
-	assert.equal(b.readUci('carbon.dashboard'), null);
-	assert.equal(b.readUci('carbon.dashboard.hero'), null);
+	assert.equal(b.readUci('prism.dashboard'), null);
+	assert.equal(b.readUci('prism.dashboard.hero'), null);
 });
 
 test('set_dashboard rejects invalid tokens, duplicates, >4 traffic panels, unsafe names and all-empty layouts', () => {
@@ -274,8 +285,8 @@ test('set_dashboard validates topology flag and 4-section ordering while preserv
 		tiles: 'devices',
 		details: 'clients'
 	});
-	assert.equal(b.readUci('carbon.dashboard.topology'), '1');
-	assert.equal(b.readUci('carbon.dashboard.sections'), 'monitor topology tiles details');
+	assert.equal(b.readUci('prism.dashboard.topology'), '1');
+	assert.equal(b.readUci('prism.dashboard.sections'), 'monitor topology tiles details');
 
 	// Topology alone counts as an enabled panel
 	const onlyTopo = b.call({
@@ -302,9 +313,9 @@ test('set_dashboard validates topology flag and 4-section ordering while preserv
 	});
 	assert.equal(topoOff.dashboard_custom, true);
 	assert.equal(topoOff.topology, '0');
-	assert.equal(b.readUci('carbon.dashboard.topology'), '0');
+	assert.equal(b.readUci('prism.dashboard.topology'), '0');
 
-	// Subsequent legacy 3-section call clears carbon.dashboard.topology and omits topology from reply
+	// Subsequent legacy 3-section call clears prism.dashboard.topology and omits topology from reply
 	const legacy = b.call({
 		action: 'set',
 		hero: '1',
@@ -322,7 +333,7 @@ test('set_dashboard validates topology flag and 4-section ordering while preserv
 		details: 'none'
 	});
 	assert.equal('topology' in legacy, false);
-	assert.equal(b.readUci('carbon.dashboard.topology'), null);
+	assert.equal(b.readUci('prism.dashboard.topology'), null);
 
 	// Extra whitespace in 4-section sections is normalized before saving
 	const wsNorm = b.call({
@@ -335,9 +346,9 @@ test('set_dashboard validates topology flag and 4-section ordering while preserv
 		details: 'clients'
 	});
 	assert.equal(wsNorm.sections, 'monitor topology tiles details');
-	assert.equal(b.readUci('carbon.dashboard.sections'), 'monitor topology tiles details');
+	assert.equal(b.readUci('prism.dashboard.sections'), 'monitor topology tiles details');
 
-	// Explicit topology: '' is accepted for legacy 3-section and clears carbon.dashboard.topology
+	// Explicit topology: '' is accepted for legacy 3-section and clears prism.dashboard.topology
 	const emptyTopoLegacy = b.call({
 		action: 'set',
 		hero: '1',
@@ -356,9 +367,9 @@ test('set_dashboard validates topology flag and 4-section ordering while preserv
 		details: 'none'
 	});
 	assert.equal('topology' in emptyTopoLegacy, false);
-	assert.equal(b.readUci('carbon.dashboard.topology'), null);
+	assert.equal(b.readUci('prism.dashboard.topology'), null);
 
-	// action: 'reset' after saving topology: '1' deletes carbon.dashboard.topology
+	// action: 'reset' after saving topology: '1' deletes prism.dashboard.topology
 	b.call({
 		action: 'set',
 		hero: '1',
@@ -368,11 +379,11 @@ test('set_dashboard validates topology flag and 4-section ordering while preserv
 		tiles: 'devices',
 		details: 'clients'
 	});
-	assert.equal(b.readUci('carbon.dashboard.topology'), '1');
+	assert.equal(b.readUci('prism.dashboard.topology'), '1');
 	assert.deepEqual(b.call({ action: 'reset' }), { dashboard_custom: false });
 	assert.equal(b.isCustom(), '0');
-	assert.equal(b.readUci('carbon.dashboard'), null);
-	assert.equal(b.readUci('carbon.dashboard.topology'), null);
+	assert.equal(b.readUci('prism.dashboard'), null);
+	assert.equal(b.readUci('prism.dashboard.topology'), null);
 
 	// Invalid topology / mismatched section count / duplicates / all-empty with topology=0 rejected
 	const invalid = [
@@ -389,12 +400,12 @@ test('set_dashboard validates topology flag and 4-section ordering while preserv
 		assert.deepEqual(b.call(payload), { error: 'invalid_dashboard' }, JSON.stringify(payload));
 });
 
-test('luci.carbon_update list declares topology in set_dashboard RPC schema', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-list-'));
+test('luci.prism_update list declares topology in set_dashboard RPC schema', () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-list-'));
 	try {
-		const rpc = path.join(dir, 'luci.carbon_update');
+		const rpc = path.join(dir, 'luci.prism_update');
 		fs.writeFileSync(rpc, SCRIPT.replace('. /usr/share/libubox/jshn.sh', `. "${JSHN}"`));
-		const out = execFileSync(process.env.CARBON_TEST_SH || 'sh', [rpc, 'list'], { encoding: 'utf8' });
+		const out = execFileSync(process.env.PRISM_TEST_SH || 'sh', [rpc, 'list'], { encoding: 'utf8' });
 		const schema = JSON.parse(out);
 		assert.deepEqual(schema.set_dashboard, {
 			action: '',
@@ -424,13 +435,13 @@ test('set_dashboard reverts staged UCI changes when uci set, delete, or commit f
 		details: 'clients'
 	}, { UCI_FAIL_COMMIT: '1' });
 	assert.deepEqual(failCommit, { error: 'state' });
-	assert.deepEqual(b.reverts(), ['carbon.dashboard']);
+	assert.deepEqual(b.reverts(), ['prism.dashboard']);
 	assert.equal(b.isCustom(), '0');
-	assert.equal(b.readUci('carbon.dashboard'), null);
-	assert.equal(b.readUci('carbon.dashboard.hero'), null);
-	assert.equal(b.readUci('carbon.dashboard.topology'), null);
+	assert.equal(b.readUci('prism.dashboard'), null);
+	assert.equal(b.readUci('prism.dashboard.hero'), null);
+	assert.equal(b.readUci('prism.dashboard.topology'), null);
 
-	// 2. Commit a valid baseline, then fail mid-write on uci set carbon.dashboard.topology
+	// 2. Commit a valid baseline, then fail mid-write on uci set prism.dashboard.topology
 	const saved = b.call({
 		action: 'set',
 		hero: '1',
@@ -450,15 +461,15 @@ test('set_dashboard reverts staged UCI changes when uci set, delete, or commit f
 		monitor: 'none',
 		tiles: 'wifi',
 		details: 'none'
-	}, { UCI_FAIL_SET: 'carbon.dashboard.topology' });
+	}, { UCI_FAIL_SET: 'prism.dashboard.topology' });
 	assert.deepEqual(failSet, { error: 'state' });
-	assert.deepEqual(b.reverts(), ['carbon.dashboard', 'carbon.dashboard']);
-	assert.equal(b.readUci('carbon.dashboard.hero'), '1');
-	assert.equal(b.readUci('carbon.dashboard.topology'), '1');
-	assert.equal(b.readUci('carbon.dashboard.sections'), 'topology monitor tiles details');
-	assert.equal(b.readUci('carbon.dashboard.monitor'), 'resources');
+	assert.deepEqual(b.reverts(), ['prism.dashboard', 'prism.dashboard']);
+	assert.equal(b.readUci('prism.dashboard.hero'), '1');
+	assert.equal(b.readUci('prism.dashboard.topology'), '1');
+	assert.equal(b.readUci('prism.dashboard.sections'), 'topology monitor tiles details');
+	assert.equal(b.readUci('prism.dashboard.monitor'), 'resources');
 
-	// 3. Legacy 3-section write failing on uci delete carbon.dashboard.topology reverts cleanly
+	// 3. Legacy 3-section write failing on uci delete prism.dashboard.topology reverts cleanly
 	const failDelete = b.call({
 		action: 'set',
 		hero: '0',
@@ -466,29 +477,29 @@ test('set_dashboard reverts staged UCI changes when uci set, delete, or commit f
 		monitor: 'none',
 		tiles: 'wifi',
 		details: 'none'
-	}, { UCI_FAIL_DELETE: 'carbon.dashboard.topology' });
+	}, { UCI_FAIL_DELETE: 'prism.dashboard.topology' });
 	assert.deepEqual(failDelete, { error: 'state' });
-	assert.deepEqual(b.reverts(), ['carbon.dashboard', 'carbon.dashboard', 'carbon.dashboard']);
-	assert.equal(b.readUci('carbon.dashboard.hero'), '1');
-	assert.equal(b.readUci('carbon.dashboard.topology'), '1');
-	assert.equal(b.readUci('carbon.dashboard.sections'), 'topology monitor tiles details');
+	assert.deepEqual(b.reverts(), ['prism.dashboard', 'prism.dashboard', 'prism.dashboard']);
+	assert.equal(b.readUci('prism.dashboard.hero'), '1');
+	assert.equal(b.readUci('prism.dashboard.topology'), '1');
+	assert.equal(b.readUci('prism.dashboard.sections'), 'topology monitor tiles details');
 
 	// 4. uci commit failure during reset reverts deletion and preserves committed dashboard config
 	const failReset = b.call({ action: 'reset' }, { UCI_FAIL_COMMIT: '1' });
 	assert.deepEqual(failReset, { error: 'state' });
-	assert.deepEqual(b.reverts(), ['carbon.dashboard', 'carbon.dashboard', 'carbon.dashboard', 'carbon.dashboard']);
+	assert.deepEqual(b.reverts(), ['prism.dashboard', 'prism.dashboard', 'prism.dashboard', 'prism.dashboard']);
 	assert.equal(b.isCustom(), '1');
-	assert.equal(b.readUci('carbon.dashboard.topology'), '1');
+	assert.equal(b.readUci('prism.dashboard.topology'), '1');
 });
 
-test('settings ACL grants write access to set_dashboard only under luci.carbon_update', () => {
-	const acl = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json'), 'utf8'))['luci-theme-carbon-update'];
-	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_dashboard'));
-	assert.equal(acl.read.ubus['luci.carbon_update'].includes('set_dashboard'), false);
+test('settings ACL grants write access to set_dashboard only under luci.prism_update', () => {
+	const acl = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'root/usr/share/rpcd/acl.d/luci-theme-prism-update.json'), 'utf8'))['luci-theme-prism-update'];
+	assert.ok(acl.write.ubus['luci.prism_update'].includes('set_dashboard'));
+	assert.equal(acl.read.ubus['luci.prism_update'].includes('set_dashboard'), false);
 });
 
 function simpleMenuBackend() {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-menu-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-menu-'));
 	const uciDir = path.join(dir, 'uci');
 	fs.mkdirSync(uciDir);
 	const body = SCRIPT
@@ -497,7 +508,7 @@ function simpleMenuBackend() {
 	const lib = path.join(dir, 'backend.sh');
 	const uciStub = `
 uci_dir="${uciDir}"
-carbon_config="${dir}/carbon.cfg"
+prism_config="${dir}/prism.cfg"
 uci() {
 	[ "$1" = -q ] && shift
 	case "$1" in
@@ -518,10 +529,10 @@ uci() {
 	esac
 }
 `;
-	fs.writeFileSync(lib, uciStub + body.replaceAll('/etc/config/carbon', '${carbon_config}') + '\n');
-	const call = (payload) => JSON.parse(execFileSync(process.env.CARBON_TEST_SH || 'sh', ['-c', `. "${lib}"; input='${JSON.stringify(payload).replace(/'/g, "'\\''")}'; set_simple_menu`], { encoding: 'utf8' }));
+	fs.writeFileSync(lib, uciStub + body.replaceAll('/etc/config/prism', '${prism_config}') + '\n');
+	const call = (payload) => JSON.parse(execFileSync(process.env.PRISM_TEST_SH || 'sh', ['-c', `. "${lib}"; input='${JSON.stringify(payload).replace(/'/g, "'\\''")}'; set_simple_menu`], { encoding: 'utf8' }));
 	const readUci = (k) => fs.existsSync(path.join(uciDir, k)) ? fs.readFileSync(path.join(uciDir, k), 'utf8').trim() : null;
-	const isCustom = () => execFileSync(process.env.CARBON_TEST_SH || 'sh', ['-c', `. "${lib}"; simple_menu_custom`], { encoding: 'utf8' }).trim();
+	const isCustom = () => execFileSync(process.env.PRISM_TEST_SH || 'sh', ['-c', `. "${lib}"; simple_menu_custom`], { encoding: 'utf8' }).trim();
 	return { dir, call, readUci, isCustom };
 }
 
@@ -532,17 +543,17 @@ test('set_simple_menu saves validated UCI options, supports an empty group via n
 	const res = b.call({
 		action: 'set',
 		common: 'status/overview network/network services/openclash network/dhcp',
-		system: 'system/package-manager system/carbon-update system/reboot'
+		system: 'system/package-manager system/prism-update system/reboot'
 	});
 	assert.deepEqual(res, {
 		simple_menu_custom: true,
 		common: 'status/overview network/network services/openclash network/dhcp',
-		system: 'system/package-manager system/carbon-update system/reboot'
+		system: 'system/package-manager system/prism-update system/reboot'
 	});
 	assert.equal(b.isCustom(), '1');
-	assert.equal(b.readUci('carbon.simple_menu'), 'simple_menu');
-	assert.equal(b.readUci('carbon.simple_menu.common'), 'status/overview network/network services/openclash network/dhcp');
-	assert.equal(b.readUci('carbon.simple_menu.system'), 'system/package-manager system/carbon-update system/reboot');
+	assert.equal(b.readUci('prism.simple_menu'), 'simple_menu');
+	assert.equal(b.readUci('prism.simple_menu.common'), 'status/overview network/network services/openclash network/dhcp');
+	assert.equal(b.readUci('prism.simple_menu.system'), 'system/package-manager system/prism-update system/reboot');
 
 	const singleGroup = b.call({
 		action: 'set',
@@ -558,8 +569,8 @@ test('set_simple_menu saves validated UCI options, supports an empty group via n
 	const reset = b.call({ action: 'reset' });
 	assert.deepEqual(reset, { simple_menu_custom: false });
 	assert.equal(b.isCustom(), '0');
-	assert.equal(b.readUci('carbon.simple_menu'), null);
-	assert.equal(b.readUci('carbon.simple_menu.common'), null);
+	assert.equal(b.readUci('prism.simple_menu'), null);
+	assert.equal(b.readUci('prism.simple_menu.common'), null);
 });
 
 test('set_simple_menu rejects invalid paths, logout, duplicates, >32 items, oversized payloads and all-empty menus', () => {
@@ -592,14 +603,14 @@ test('set_simple_menu rejects invalid paths, logout, duplicates, >32 items, over
 	assert.equal(b.isCustom(), '0');
 });
 
-test('settings ACL grants write access to set_simple_menu only under luci.carbon_update', () => {
-	const acl = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json'), 'utf8'))['luci-theme-carbon-update'];
-	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_simple_menu'));
-	assert.equal(acl.read.ubus['luci.carbon_update'].includes('set_simple_menu'), false);
+test('settings ACL grants write access to set_simple_menu only under luci.prism_update', () => {
+	const acl = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'root/usr/share/rpcd/acl.d/luci-theme-prism-update.json'), 'utf8'))['luci-theme-prism-update'];
+	assert.ok(acl.write.ubus['luci.prism_update'].includes('set_simple_menu'));
+	assert.equal(acl.read.ubus['luci.prism_update'].includes('set_simple_menu'), false);
 });
 
 function updaterEnv({ withSetsid = false, manager = 'opkg', installedVersion = '1.1.8-1' } = {}) {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-updater-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-updater-'));
 	const bin = path.join(dir, 'bin');
 	fs.mkdirSync(bin);
 	const log = path.join(dir, 'calls.log');
@@ -629,7 +640,7 @@ function updaterEnv({ withSetsid = false, manager = 'opkg', installedVersion = '
 echo "opkg $*" >> "${log}"
 case "$1" in
 	status)
-		printf 'Package: luci-theme-carbon\\nVersion: %s\\nStatus: install user installed\\n' "${installedVersion}"
+		printf 'Package: luci-theme-prism\\nVersion: %s\\nStatus: install user installed\\n' "${installedVersion}"
 		;;
 	compare-versions)
 		a=$2; op=$3; b=$4
@@ -656,7 +667,7 @@ esac
 		.replace(/\ncase "\$1" in\n\tlist\)[\s\S]*$/, '\n');
 	const lib = path.join(dir, 'backend.sh');
 	fs.writeFileSync(lib, body + `\nstate_dir="${dir}/state"\nmkdir -p "$state_dir"\n`);
-	const run = (snippet) => execFileSync(process.env.CARBON_TEST_SH || 'sh', ['-c', `. "${lib}"; ${snippet}`], {
+	const run = (snippet) => execFileSync(process.env.PRISM_TEST_SH || 'sh', ['-c', `. "${lib}"; ${snippet}`], {
 		encoding: 'utf8',
 		stdio: ['ignore', 'pipe', 'pipe'],
 		env: { PATH: bin }
@@ -674,7 +685,7 @@ test('tools_ready and start_job work without setsid (OpenWrt 23.05) while preser
 			const scriptCopy = path.join(env.dir, 'rpc.sh');
 			fs.writeFileSync(scriptCopy, SCRIPT
 				.replace('. /usr/share/libubox/jshn.sh', `. "${JSHN}"`)
-				.replace('state_dir=/tmp/carbon-update', `state_dir="${env.dir}/state"`)
+				.replace('state_dir=/tmp/prism-update', `state_dir="${env.dir}/state"`)
 				.replace('[ "$(ls -nd "$state_dir" | awk \'{print $3}\')" = 0 ] && ', '')
 				.replace('check_release() {', 'check_release() { echo "RAN_CHECK" > "' + env.dir + '/worker.ran"; return 0; }\norig_check_release() {'));
 			fs.chmodSync(scriptCopy, 0o755);
@@ -750,7 +761,7 @@ test('settings view treats 23.05 SDK 1.1.8-1 as matching latest 1.1.8-r1', () =>
 	const renderState = (data) => {
 		nodes.length = 0;
 		const subject = new Function('view', 'rpc', 'poll', 'ui', 'markdown', 'document', 'E', 'L', 'window', '_',
-			fs.readFileSync(path.join(__dirname, '..', 'htdocs/luci-static/resources/view/system/carbon-update.js'), 'utf8'))(
+			fs.readFileSync(path.join(__dirname, '..', 'htdocs/luci-static/resources/view/system/prism-update.js'), 'utf8'))(
 			{ extend: v => v }, { declare: () => async () => data }, { add() {} }, {}, { render: s => s },
 			{ documentElement: { lang: 'en' }, querySelectorAll: () => [] }, E, { hasViewPermission: () => true }, {}, s => s);
 		subject.render(data);
@@ -766,7 +777,7 @@ test('settings view treats 23.05 SDK 1.1.8-1 as matching latest 1.1.8-r1', () =>
 });
 
 function releaseFallbackEnv({ manager = 'opkg', mirror = '' } = {}) {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-fallback-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-fallback-'));
 	const bin = path.join(dir, 'bin');
 	const stateDir = path.join(dir, 'state');
 	const jobDir = path.join(stateDir, 'job.test');
@@ -793,14 +804,14 @@ function releaseFallbackEnv({ manager = 'opkg', mirror = '' } = {}) {
 	makeStub('flock', '#!/bin/sh\nexit 0\n');
 	makeStub('uci', `#!/bin/sh
 [ "$1" = -q ] && shift
-if [ "$1" = get ] && [ "$2" = carbon.update.mirror ]; then
+if [ "$1" = get ] && [ "$2" = prism.update.mirror ]; then
 	[ -n "${mirror}" ] && printf '%s\\n' "${mirror}" || exit 1
 	exit 0
 fi
 exit 0
 `);
 
-	const pkgName = manager === 'apk' ? 'luci-theme-carbon-1.2.0-r1.apk' : 'luci-theme-carbon_1.2.0-r1_all.ipk';
+	const pkgName = manager === 'apk' ? 'luci-theme-prism-1.2.0-r1.apk' : 'luci-theme-prism_1.2.0-r1_all.ipk';
 	const pkgBytes = Buffer.from(`fake-${manager}-package-bytes-1.2.0-r1`);
 	const pkgHash = crypto.createHash('sha256').update(pkgBytes).digest('hex');
 	fs.writeFileSync(path.join(fixtures, 'pkg.bin'), pkgBytes);
@@ -810,8 +821,8 @@ exit 0
 		prerelease: false,
 		body: 'Release 1.2.0',
 		assets: [
-			{ name: 'luci-theme-carbon-1.2.0-r1.apk', size: pkgBytes.length, digest: 'sha256:' + pkgHash },
-			{ name: 'luci-theme-carbon_1.2.0-r1_all.ipk', size: pkgBytes.length, digest: 'sha256:' + pkgHash }
+			{ name: 'luci-theme-prism-1.2.0-r1.apk', size: pkgBytes.length, digest: 'sha256:' + pkgHash },
+			{ name: 'luci-theme-prism_1.2.0-r1_all.ipk', size: pkgBytes.length, digest: 'sha256:' + pkgHash }
 		]
 	}));
 
@@ -825,21 +836,21 @@ while [ "$#" -gt 0 ]; do
 done
 printf '%s\\n' "$url" >> "${urlLog}"
 case "$url" in
-	https://mirror.test/https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/${pkgName})
+	https://mirror.test/https://github.com/xzjun/luci-theme-prism/releases/download/v1.2.0/${pkgName})
 		[ ! -f "${dir}/mirror-fail" ] || { echo 'mirror timeout' >&2; exit 28; }
 		if [ -f "${dir}/mirror-corrupt" ]; then printf corrupt > "$out"; else cp "${fixtures}/pkg.bin" "$out"; fi ;;
-	https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest)
+	https://api.github.com/repos/xzjun/luci-theme-prism/releases/latest)
 		[ ! -f "${dir}/github-api-fail" ] || { echo 'HTTP 403 rate limit' >&2; exit 22; }
 		if [ -f "${dir}/github-api-bad" ]; then printf '<html>blocked</html>' > "$out"
 		elif [ -f "${dir}/github-api-prerelease" ]; then printf '{"tag_name":"v1.2.0","draft":false,"prerelease":true,"assets":[]}' > "$out"
 		else cp "${fixtures}/release.json" "$out"; fi ;;
-	https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/${pkgName})
+	https://github.com/xzjun/luci-theme-prism/releases/download/v1.2.0/${pkgName})
 		[ ! -f "${dir}/github-pkg-fail" ] || { echo 'github timeout' >&2; exit 28; }
 		if [ -f "${dir}/github-pkg-corrupt" ]; then printf corrupt > "$out"; else cp "${fixtures}/pkg.bin" "$out"; fi ;;
-	https://xzjun.github.io/luci-theme-carbon/updates/latest.json)
+	https://xzjun.github.io/luci-theme-prism/updates/latest.json)
 		[ ! -f "${dir}/pages-api-fail" ] || { echo 'pages error' >&2; exit 7; }
 		if [ -f "${dir}/pages-api-bad" ]; then printf 'not-json' > "$out"; else cp "${fixtures}/release.json" "$out"; fi ;;
-	https://xzjun.github.io/luci-theme-carbon/updates/v1.2.0/${pkgName})
+	https://xzjun.github.io/luci-theme-prism/updates/v1.2.0/${pkgName})
 		[ ! -f "${dir}/pages-pkg-fail" ] || { echo 'pages pkg error' >&2; exit 7; }
 		if [ -f "${dir}/pages-pkg-corrupt" ]; then printf corrupt > "$out"; else cp "${fixtures}/pkg.bin" "$out"; fi ;;
 	*) echo "unexpected url: $url" >&2; exit 22 ;;
@@ -914,7 +925,7 @@ json_get_vars() { eval "$("${process.execPath}" "${jshnHelper}" "$_JSHN_STATE" v
 	const lib = path.join(dir, 'backend.sh');
 	fs.writeFileSync(lib, body + `\nstate_dir="${stateDir}"\njob="${jobDir}"\nmanager="${manager}"\nmanaged=1\ncurrent="1.1.8-r1"\n`);
 
-	const run = (snippet) => execFileSync(process.env.CARBON_TEST_SH || 'sh', ['-c', `. "${lib}"; ${snippet}`], {
+	const run = (snippet) => execFileSync(process.env.PRISM_TEST_SH || 'sh', ['-c', `. "${lib}"; ${snippet}`], {
 		encoding: 'utf8',
 		stdio: ['ignore', 'pipe', 'pipe'],
 		env: { PATH: bin }
@@ -932,10 +943,10 @@ test('check_release prefers GitHub API and falls back to GitHub Pages on rate-li
 		const out = env.run('check_release && echo OK');
 		assert.match(out, /Checking release from github/);
 		assert.doesNotMatch(out, /Checking release from pages/);
-		assert.deepEqual(env.urls(), ['https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest']);
+		assert.deepEqual(env.urls(), ['https://api.github.com/repos/xzjun/luci-theme-prism/releases/latest']);
 		const checked = JSON.parse(fs.readFileSync(path.join(env.stateDir, 'release.json'), 'utf8'));
 		assert.equal(checked.target, '1.2.0-r1');
-		assert.equal(checked.filename, 'luci-theme-carbon_1.2.0-r1_all.ipk');
+		assert.equal(checked.filename, 'luci-theme-prism_1.2.0-r1_all.ipk');
 	} finally { env.cleanup(); }
 
 	// 2. GitHub API rate-limited / failed -> falls back to Pages latest.json.
@@ -946,12 +957,12 @@ test('check_release prefers GitHub API and falls back to GitHub Pages on rate-li
 		assert.match(out, /Release check from github failed/);
 		assert.match(out, /Checking release from pages/);
 		assert.deepEqual(env.urls(), [
-			'https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest',
-			'https://xzjun.github.io/luci-theme-carbon/updates/latest.json'
+			'https://api.github.com/repos/xzjun/luci-theme-prism/releases/latest',
+			'https://xzjun.github.io/luci-theme-prism/updates/latest.json'
 		]);
 		const checked = JSON.parse(fs.readFileSync(path.join(env.stateDir, 'release.json'), 'utf8'));
 		assert.equal(checked.target, '1.2.0-r1');
-		assert.equal(checked.filename, 'luci-theme-carbon-1.2.0-r1.apk');
+		assert.equal(checked.filename, 'luci-theme-prism-1.2.0-r1.apk');
 	} finally { env.cleanup(); }
 
 	// 3. GitHub API returns HTTP 200 HTML/invalid metadata -> falls back to Pages latest.json.
@@ -962,8 +973,8 @@ test('check_release prefers GitHub API and falls back to GitHub Pages on rate-li
 		assert.match(out, /Invalid release metadata from github/);
 		assert.match(out, /Checking release from pages/);
 		assert.deepEqual(env.urls(), [
-			'https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest',
-			'https://xzjun.github.io/luci-theme-carbon/updates/latest.json'
+			'https://api.github.com/repos/xzjun/luci-theme-prism/releases/latest',
+			'https://xzjun.github.io/luci-theme-prism/updates/latest.json'
 		]);
 	} finally { env.cleanup(); }
 
@@ -1008,13 +1019,13 @@ test('install_release tries mirror -> GitHub Releases -> GitHub Pages fallback a
 	// 1. No mirror, GitHub Releases succeeds -> Pages is not requested.
 	let env = releaseFallbackEnv({ manager: 'opkg' });
 	try {
-		const out = env.run(installSnippet(`tar() { printf 'Package: luci-theme-carbon\\nVersion: 1.2.0-r1\\n'; }`));
+		const out = env.run(installSnippet(`tar() { printf 'Package: luci-theme-prism\\nVersion: 1.2.0-r1\\n'; }`));
 		assert.match(out, /Downloading from github:/);
 		assert.doesNotMatch(out, /Downloading from pages:/);
 		assert.match(out, /INSTALLED/);
 		assert.deepEqual(env.urls(), [
-			'https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest',
-			'https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk'
+			'https://api.github.com/repos/xzjun/luci-theme-prism/releases/latest',
+			'https://github.com/xzjun/luci-theme-prism/releases/download/v1.2.0/luci-theme-prism_1.2.0-r1_all.ipk'
 		]);
 	} finally { env.cleanup(); }
 
@@ -1023,16 +1034,16 @@ test('install_release tries mirror -> GitHub Releases -> GitHub Pages fallback a
 	try {
 		env.touch('github-api-fail');
 		env.touch('github-pkg-fail');
-		const out = env.run(installSnippet(`tar() { printf 'Package: luci-theme-carbon\\nVersion: 1.2.0-r1\\n'; }`));
+		const out = env.run(installSnippet(`tar() { printf 'Package: luci-theme-prism\\nVersion: 1.2.0-r1\\n'; }`));
 		assert.match(out, /Downloading from github:/);
 		assert.match(out, /Download from github failed/);
 		assert.match(out, /Downloading from pages:/);
 		assert.match(out, /INSTALLED/);
 		assert.deepEqual(env.urls(), [
-			'https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest',
-			'https://xzjun.github.io/luci-theme-carbon/updates/latest.json',
-			'https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk',
-			'https://xzjun.github.io/luci-theme-carbon/updates/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk'
+			'https://api.github.com/repos/xzjun/luci-theme-prism/releases/latest',
+			'https://xzjun.github.io/luci-theme-prism/updates/latest.json',
+			'https://github.com/xzjun/luci-theme-prism/releases/download/v1.2.0/luci-theme-prism_1.2.0-r1_all.ipk',
+			'https://xzjun.github.io/luci-theme-prism/updates/v1.2.0/luci-theme-prism_1.2.0-r1_all.ipk'
 		]);
 	} finally { env.cleanup(); }
 
@@ -1041,16 +1052,16 @@ test('install_release tries mirror -> GitHub Releases -> GitHub Pages fallback a
 	try {
 		env.touch('mirror-corrupt');
 		env.touch('github-pkg-corrupt');
-		const out = env.run(installSnippet(`tar() { printf 'Package: luci-theme-carbon\\nVersion: 1.2.0-r1\\n'; }`));
+		const out = env.run(installSnippet(`tar() { printf 'Package: luci-theme-prism\\nVersion: 1.2.0-r1\\n'; }`));
 		assert.match(out, /Size or SHA-256 mismatch from mirror/);
 		assert.match(out, /Size or SHA-256 mismatch from github/);
 		assert.match(out, /Downloading from pages:/);
 		assert.match(out, /INSTALLED/);
 		assert.deepEqual(env.urls(), [
-			'https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest',
-			'https://mirror.test/https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk',
-			'https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk',
-			'https://xzjun.github.io/luci-theme-carbon/updates/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk'
+			'https://api.github.com/repos/xzjun/luci-theme-prism/releases/latest',
+			'https://mirror.test/https://github.com/xzjun/luci-theme-prism/releases/download/v1.2.0/luci-theme-prism_1.2.0-r1_all.ipk',
+			'https://github.com/xzjun/luci-theme-prism/releases/download/v1.2.0/luci-theme-prism_1.2.0-r1_all.ipk',
+			'https://xzjun.github.io/luci-theme-prism/updates/v1.2.0/luci-theme-prism_1.2.0-r1_all.ipk'
 		]);
 	} finally { env.cleanup(); }
 
@@ -1060,59 +1071,59 @@ test('install_release tries mirror -> GitHub Releases -> GitHub Pages fallback a
 	try {
 		env.touch('github-pkg-corrupt');
 		env.touch('pages-pkg-corrupt');
-		const out = env.run(installSnippet(`tar() { printf 'Package: luci-theme-carbon\\nVersion: 1.2.0-r1\\n'; }`).replace('&& echo INSTALLED', '|| echo "FAIL:$failure"'));
+		const out = env.run(installSnippet(`tar() { printf 'Package: luci-theme-prism\\nVersion: 1.2.0-r1\\n'; }`).replace('&& echo INSTALLED', '|| echo "FAIL:$failure"'));
 		assert.match(out, /Size or SHA-256 mismatch from github/);
-		assert.match(out, /Downloading from pages-prism:/);
+		assert.match(out, /Downloading from pages-carbon:/);
 		assert.match(out, /FAIL:checksum/);
 	} finally { env.cleanup(); }
 });
 
 test('homepage preference defaults off, persists both states, rejects invalid input and rolls back a failed save', () => {
 	const b = dashboardBackend('set_default_home');
-	assert.equal(b.readUci('carbon.home.enabled'), null);
+	assert.equal(b.readUci('prism.home.enabled'), null);
 	assert.deepEqual(b.call({ enabled: '1' }), { default_home: true });
-	assert.equal(b.readUci('carbon.home.enabled'), '1');
+	assert.equal(b.readUci('prism.home.enabled'), '1');
 	assert.deepEqual(b.call({ enabled: '0' }), { default_home: false });
-	assert.equal(b.readUci('carbon.home.enabled'), '0');
+	assert.equal(b.readUci('prism.home.enabled'), '0');
 	for (const enabled of ['', 'yes', '2', '1; reboot']) {
 		assert.deepEqual(b.call({ enabled }), { error: 'invalid_home' });
-		assert.equal(b.readUci('carbon.home.enabled'), '0');
+		assert.equal(b.readUci('prism.home.enabled'), '0');
 	}
 	assert.deepEqual(b.call({ enabled: '1' }, { UCI_FAIL_COMMIT: '1' }), { error: 'state' });
-	assert.equal(b.readUci('carbon.home.enabled'), '0');
-	assert.deepEqual(b.reverts(), ['carbon.home']);
+	assert.equal(b.readUci('prism.home.enabled'), '0');
+	assert.deepEqual(b.reverts(), ['prism.home']);
 });
 
-test('homepage preference writes require the existing Carbon settings write ACL', () => {
-	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json', 'utf8'))['luci-theme-carbon-update'];
-	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_default_home'));
-	assert.ok(!acl.read.ubus['luci.carbon_update'].includes('set_default_home'));
+test('homepage preference writes require the existing Prism settings write ACL', () => {
+	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-prism-update.json', 'utf8'))['luci-theme-prism-update'];
+	assert.ok(acl.write.ubus['luci.prism_update'].includes('set_default_home'));
+	assert.ok(!acl.read.ubus['luci.prism_update'].includes('set_default_home'));
 });
 
 test('content width preference defaults to standard, persists both modes, rejects invalid input and rolls back a failed save', () => {
 	const b = dashboardBackend('set_content_width');
-	assert.equal(b.readUci('carbon.layout.content_width'), null);
+	assert.equal(b.readUci('prism.layout.content_width'), null);
 	assert.deepEqual(b.call({ width: 'full' }), { content_width: 'full' });
-	assert.equal(b.readUci('carbon.layout.content_width'), 'full');
+	assert.equal(b.readUci('prism.layout.content_width'), 'full');
 	assert.deepEqual(b.call({ width: 'standard' }), { content_width: 'standard' });
-	assert.equal(b.readUci('carbon.layout.content_width'), 'standard');
+	assert.equal(b.readUci('prism.layout.content_width'), 'standard');
 	for (const width of ['', 'wide', 'none', '1480px', 'full; reboot']) {
 		assert.deepEqual(b.call({ width }), { error: 'invalid_width' });
-		assert.equal(b.readUci('carbon.layout.content_width'), 'standard');
+		assert.equal(b.readUci('prism.layout.content_width'), 'standard');
 	}
 	assert.deepEqual(b.call({ width: 'full' }, { UCI_FAIL_COMMIT: '1' }), { error: 'state' });
-	assert.equal(b.readUci('carbon.layout.content_width'), 'standard');
-	assert.deepEqual(b.reverts(), ['carbon.layout']);
+	assert.equal(b.readUci('prism.layout.content_width'), 'standard');
+	assert.deepEqual(b.reverts(), ['prism.layout']);
 });
 
-test('content width preference writes require the existing Carbon settings write ACL', () => {
-	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json', 'utf8'))['luci-theme-carbon-update'];
-	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_content_width'));
-	assert.ok(!acl.read.ubus['luci.carbon_update'].includes('set_content_width'));
+test('content width preference writes require the existing Prism settings write ACL', () => {
+	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-prism-update.json', 'utf8'))['luci-theme-prism-update'];
+	assert.ok(acl.write.ubus['luci.prism_update'].includes('set_content_width'));
+	assert.ok(!acl.read.ubus['luci.prism_update'].includes('set_content_width'));
 });
 
 function loginBgBackend() {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-loginbg-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-loginbg-'));
 	const uciDir = path.join(dir, 'uci');
 	const bin = path.join(dir, 'bin');
 	fs.mkdirSync(uciDir);
@@ -1154,7 +1165,7 @@ esac
 	const lib = path.join(dir, 'backend.sh');
 	const uciStub = `
 uci_dir="${uciDir}"
-carbon_config="${dir}/carbon.cfg"
+prism_config="${dir}/prism.cfg"
 uci() {
 	[ "$1" = -q ] && shift
 	case "$1" in
@@ -1167,12 +1178,12 @@ uci() {
 	esac
 }
 `;
-	fs.writeFileSync(lib, uciStub + body.replaceAll('/etc/config/carbon', '${carbon_config}') +
+	fs.writeFileSync(lib, uciStub + body.replaceAll('/etc/config/prism', '${prism_config}') +
 		`\nlogo_dir="${dir}/www/custom"\nlogo_upload="${dir}/logo-upload"\nlogin_bg_upload="${dir}/bg-upload"\ncron_file="${dir}/crontab"\nstate_dir="${dir}/state"\n`);
 	const env = { ...process.env, PATH: bin + ':' + process.env.PATH };
-	const call = (payload) => JSON.parse(execFileSync(process.env.CARBON_TEST_SH || 'sh',
+	const call = (payload) => JSON.parse(execFileSync(process.env.PRISM_TEST_SH || 'sh',
 		['-c', `. "${lib}"; input='${JSON.stringify(payload)}'; set_login_background`], { encoding: 'utf8', env }));
-	const run = (snippet) => execFileSync(process.env.CARBON_TEST_SH || 'sh',
+	const run = (snippet) => execFileSync(process.env.PRISM_TEST_SH || 'sh',
 		['-c', `. "${lib}"; ${snippet}`], { encoding: 'utf8', env });
 	return {
 		dir, call, run,
@@ -1194,9 +1205,9 @@ test('login background upload publishes, replaces, sets custom mode and writes t
 	b.upload(PNG);
 	const r = b.call({ action: 'upload', mode: '' });
 	assert.equal(r.login_bg_mode, 'custom');
-	assert.match(r.login_bg_url, /^\/luci-static\/carbon\/custom\/login-bg\.png(\?v=\d+)?$/);
+	assert.match(r.login_bg_url, /^\/luci-static\/prism\/custom\/login-bg\.png(\?v=\d+)?$/);
 	assert.equal(r.login_bg_custom_url, r.login_bg_url);
-	assert.equal(b.readUci('carbon.login_background.mode'), 'custom');
+	assert.equal(b.readUci('prism.login_background.mode'), 'custom');
 	assert.equal(b.state()[0], 'custom');
 	assert.deepEqual(b.files(), ['login-bg.png', 'login-bg.txt']);
 	b.upload(JPEG);
@@ -1227,7 +1238,7 @@ test('bing mode fetches the daily wallpaper, records title/date, installs one cr
 	assert.match(r.login_bg_url, /bing-bg\.jpg/);
 	assert.equal(r.login_bg_bing_title, 'Test Title');
 	assert.match(r.login_bg_bing_date, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(b.readUci('carbon.login_background.mode'), 'bing');
+	assert.equal(b.readUci('prism.login_background.mode'), 'bing');
 	assert.deepEqual(b.state().slice(0, 3), ['bing', 'Test Title', 'Test Copyright']);
 	assert.ok(b.files().includes('bing-bg.jpg'));
 	assert.equal(b.cron().match(/bing-refresh/g).length, 1);
@@ -1254,7 +1265,7 @@ test('bing fetch failure warns but saves the mode; a cached image keeps being us
 	assert.equal(r.login_bg_mode, 'bing');
 	assert.equal(r.warning, 'bing_network');
 	assert.equal(r.login_bg_url, '');
-	assert.equal(b.readUci('carbon.login_background.mode'), 'bing');
+	assert.equal(b.readUci('prism.login_background.mode'), 'bing');
 	assert.deepEqual(b.call({ action: 'refresh', mode: '' }), { error: 'bing_network' });
 	// A urlbase outside the whitelist is never fetched.
 	b.unflag('bing-fail');
@@ -1306,7 +1317,7 @@ test('login card position saves to UCI, mirrors to the state file and survives m
 	const b = loginBgBackend();
 	let r = b.call({ action: 'set_position', mode: 'left' });
 	assert.equal(r.login_position, 'left');
-	assert.equal(b.readUci('carbon.login_background.position'), 'left');
+	assert.equal(b.readUci('prism.login_background.position'), 'left');
 	assert.equal(b.state()[4], 'left');
 	assert.equal(b.state()[0], 'default');
 	/* switching the background mode keeps the position line */
@@ -1317,7 +1328,7 @@ test('login card position saves to UCI, mirrors to the state file and survives m
 	assert.equal(r.login_position, 'center');
 	assert.equal(b.state()[4], 'center');
 	assert.deepEqual(b.call({ action: 'set_position', mode: 'right' }), { error: 'invalid_login_bg' });
-	assert.equal(b.readUci('carbon.login_background.position'), 'center');
+	assert.equal(b.readUci('prism.login_background.position'), 'center');
 });
 
 test('manual weather city geocodes on the router, mirrors coords and keeps old value on failure', () => {
@@ -1327,7 +1338,7 @@ test('manual weather city geocodes on the router, mirrors coords and keeps old v
 	assert.equal(r.weather_name, '深圳');
 	assert.equal(r.weather_lat, '22.54554');
 	assert.equal(r.weather_lon, '114.0683');
-	assert.equal(b.readUci('carbon.login_background.weather_lat'), '22.54554');
+	assert.equal(b.readUci('prism.login_background.weather_lat'), '22.54554');
 	assert.deepEqual(b.state().slice(5, 8), ['22.54554', '114.0683', '深圳']);
 	assert.ok(b.curlUrls().some(u => u.includes('geocoding-api.open-meteo.com')));
 	/* mode/position switches keep the weather lines */
@@ -1336,16 +1347,16 @@ test('manual weather city geocodes on the router, mirrors coords and keeps old v
 	assert.deepEqual(b.state().slice(4, 8), ['left', '22.54554', '114.0683', '深圳']);
 	/* unknown city and network failure keep the previous location */
 	assert.deepEqual(b.call({ action: 'set_weather', mode: '', city: 'Nowhere' }), { error: 'weather_city_not_found' });
-	assert.equal(b.readUci('carbon.login_background.weather_name'), '深圳');
+	assert.equal(b.readUci('prism.login_background.weather_name'), '深圳');
 	b.flag('geocode-fail');
 	assert.deepEqual(b.call({ action: 'set_weather', mode: '', city: '北京' }), { error: 'weather_network' });
-	assert.equal(b.readUci('carbon.login_background.weather_name'), '深圳');
+	assert.equal(b.readUci('prism.login_background.weather_name'), '深圳');
 	b.unflag('geocode-fail');
 	/* empty city clears back to automatic IP location */
 	r = b.call({ action: 'set_weather', mode: '', city: '  ' });
 	assert.equal(r.weather_city, '');
 	assert.equal(r.weather_name, '');
-	assert.equal(b.readUci('carbon.login_background.weather_lat'), null);
+	assert.equal(b.readUci('prism.login_background.weather_lat'), null);
 	assert.deepEqual(b.state().slice(5, 8), ['', '', '']);
 });
 
@@ -1357,7 +1368,7 @@ test('login card opacity saves to UCI, mirrors to state line 9 and rejects out o
 	assert.equal(b.state()[8], '1');
 	r = b.call({ action: 'set_opacity', opacity: '0.65' });
 	assert.equal(r.login_opacity, '0.65');
-	assert.equal(b.readUci('carbon.login_background.opacity'), '0.65');
+	assert.equal(b.readUci('prism.login_background.opacity'), '0.65');
 	assert.equal(b.state()[8], '0.65');
 	assert.equal(b.state()[4], 'left', 'position line kept');
 	/* normalization: trailing zeros dropped, bounds accepted */
@@ -1373,7 +1384,7 @@ test('login card opacity saves to UCI, mirrors to state line 9 and rejects out o
 	/* out of range / malformed values are rejected, old value kept */
 	for (const bad of ['1.5', '-0.1', '2', 'abc', '', '0.123', '.5', '1e0', '0,5'])
 		assert.deepEqual(b.call({ action: 'set_opacity', opacity: bad }), { error: 'invalid_login_bg' }, bad);
-	assert.equal(b.readUci('carbon.login_background.opacity'), '0.35');
+	assert.equal(b.readUci('prism.login_background.opacity'), '0.35');
 	assert.equal(b.state()[8], '0.35');
 });
 
@@ -1385,7 +1396,7 @@ test('login appearance saves to UCI, mirrors to state line 10 and rejects junk',
 	assert.equal(b.state()[9], 'auto');
 	r = b.call({ action: 'set_appearance', mode: 'dark' });
 	assert.equal(r.login_appearance, 'dark');
-	assert.equal(b.readUci('carbon.appearance.mode'), 'dark');
+	assert.equal(b.readUci('prism.appearance.mode'), 'dark');
 	assert.equal(b.state()[9], 'dark');
 	assert.equal(b.state()[4], 'left', 'position line kept');
 	/* mode/opacity switches keep the appearance line */
@@ -1397,19 +1408,19 @@ test('login appearance saves to UCI, mirrors to state line 10 and rejects junk',
 	assert.equal(b.call({ action: 'set_appearance', mode: 'auto' }).login_appearance, 'auto');
 	for (const bad of ['sepia', '', 'DARK', 'system'])
 		assert.deepEqual(b.call({ action: 'set_appearance', mode: bad }), { error: 'invalid_login_bg' }, bad);
-	assert.equal(b.readUci('carbon.appearance.mode'), 'auto');
+	assert.equal(b.readUci('prism.appearance.mode'), 'auto');
 });
 
 test('settings ACL and RPC schema expose set_login_background for writing only', () => {
-	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json', 'utf8'))['luci-theme-carbon-update'];
-	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_login_background'));
-	assert.ok(!acl.read.ubus['luci.carbon_update'].includes('set_login_background'));
-	assert.deepEqual(acl.write.file['/tmp/carbon-login-bg.upload'], ['write']);
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-list-'));
+	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-prism-update.json', 'utf8'))['luci-theme-prism-update'];
+	assert.ok(acl.write.ubus['luci.prism_update'].includes('set_login_background'));
+	assert.ok(!acl.read.ubus['luci.prism_update'].includes('set_login_background'));
+	assert.deepEqual(acl.write.file['/tmp/prism-login-bg.upload'], ['write']);
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-list-'));
 	try {
-		const rpc = path.join(dir, 'luci.carbon_update');
+		const rpc = path.join(dir, 'luci.prism_update');
 		fs.writeFileSync(rpc, SCRIPT.replace('. /usr/share/libubox/jshn.sh', `. "${JSHN}"`));
-		const schema = JSON.parse(execFileSync(process.env.CARBON_TEST_SH || 'sh', [rpc, 'list'], { encoding: 'utf8' }));
+		const schema = JSON.parse(execFileSync(process.env.PRISM_TEST_SH || 'sh', [rpc, 'list'], { encoding: 'utf8' }));
 		assert.deepEqual(schema.set_login_background, { action: '', mode: '', city: '', opacity: '' });
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });

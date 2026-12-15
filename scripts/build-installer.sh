@@ -1,15 +1,15 @@
 #!/bin/sh
 #
-# Build carbon-install.sh — a single self-extracting installer for opkg and
+# Build prism-install.sh — a single self-extracting installer for opkg and
 # apk based OpenWrt / ImmortalWrt (LuCI 23.05+).
 #
 # Usage: sh scripts/build-installer.sh [output-dir] [--ipk FILE] [--apk FILE] [--key FILE] [--index FILE]
 #   --ipk    .ipk to embed for opkg (default: built with scripts/build-ipk.sh)
 #   --apk    signed .apk to embed for apk systems (release builds). Without it,
 #            apk systems fall back to copying files (no online updates).
-#   --key    public key that verifies --apk (default: keys/carbon-apk.pem)
+#   --key    public key that verifies --apk (default: keys/prism-apk.pem)
 #   --index  signed empty .adb index (0 packages) for offline apk installs when
-#            /etc/apk/world has @tag entries (default: keys/carbon-empty.adb if present)
+#            /etc/apk/world has @tag entries (default: keys/prism-empty.adb if present)
 #
 # The --files payload is taken from the .ipk, so both install modes ship
 # exactly the same theme files.
@@ -20,7 +20,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=''
 IPK=''
 APK=''
-KEY="$ROOT/keys/carbon-apk.pem"
+KEY="$ROOT/keys/prism-apk.pem"
 INDEX=''
 die() { echo "build-installer: $*" >&2; exit 1; }
 while [ "$#" -gt 0 ]; do
@@ -38,9 +38,9 @@ VER=$(sed -n 's/^PKG_VERSION:=//p' "$ROOT/Makefile")
 REL=$(sed -n 's/^PKG_RELEASE:=//p' "$ROOT/Makefile")
 FULLVER="$VER-r$REL"
 mkdir -p "$OUT" && OUT=$(cd "$OUT" && pwd)   # absolute: later steps run from a temp dir
-TARGET="$OUT/carbon-install.sh"
+TARGET="$OUT/prism-install.sh"
 
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/carbon-inst.XXXXXX")
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/prism-inst.XXXXXX")
 cleanup() { [ -n "$WORK" ] && [ -d "$WORK" ] && rm -r "$WORK"; }
 trap cleanup EXIT INT TERM
 
@@ -57,26 +57,26 @@ fi
 ipk_version=$(tar -xzOf "$IPK" ./control.tar.gz | tar -xzOf - ./control | sed -n 's/^Version: //p')
 [ -n "$ipk_version" ] || die "cannot read the .ipk version"
 [ "$ipk_version" = "$FULLVER" ] || echo "build-installer: note: .ipk is $ipk_version, Makefile is $FULLVER" >&2
-cp "$IPK" "$PAYLOAD/pkg/luci-theme-carbon.ipk"
+cp "$IPK" "$PAYLOAD/pkg/luci-theme-prism.ipk"
 printf '%s\n' "$ipk_version" > "$PAYLOAD/pkg/opkg.version"
 tar -xzOf "$IPK" ./data.tar.gz | tar -xzf - -C "$PAYLOAD/files" ./www ./usr
 
 if [ -n "$APK" ]; then
 	[ -s "$APK" ] || die "missing .apk: $APK"
-	apk_version=$(basename "$APK" | sed -n 's/^luci-theme-carbon-\([0-9][^/]*-r[0-9]*\)\.apk$/\1/p')
-	[ -n "$apk_version" ] || die "expected luci-theme-carbon-VERSION-rN.apk, got $(basename "$APK")"
-	cp "$APK" "$PAYLOAD/pkg/luci-theme-carbon.apk"
+	apk_version=$(basename "$APK" | sed -n 's/^luci-theme-prism-\([0-9][^/]*-r[0-9]*\)\.apk$/\1/p')
+	[ -n "$apk_version" ] || die "expected luci-theme-prism-VERSION-rN.apk, got $(basename "$APK")"
+	cp "$APK" "$PAYLOAD/pkg/luci-theme-prism.apk"
 	printf '%s\n' "$apk_version" > "$PAYLOAD/pkg/apk.version"
 	if [ -n "$INDEX" ]; then
 		[ -s "$INDEX" ] || die "missing empty index: $INDEX"
-		cp "$INDEX" "$PAYLOAD/pkg/carbon-empty.adb"
-	elif [ -s "$ROOT/keys/carbon-empty.adb" ]; then
-		cp "$ROOT/keys/carbon-empty.adb" "$PAYLOAD/pkg/carbon-empty.adb"
+		cp "$INDEX" "$PAYLOAD/pkg/prism-empty.adb"
+	elif [ -s "$ROOT/keys/prism-empty.adb" ]; then
+		cp "$ROOT/keys/prism-empty.adb" "$PAYLOAD/pkg/prism-empty.adb"
 	fi
 else
 	echo "build-installer: no --apk given; apk systems will fall back to copying files" >&2
 fi
-cp "$KEY" "$PAYLOAD/pkg/carbon-apk.pem"
+cp "$KEY" "$PAYLOAD/pkg/prism-apk.pem"
 
 if tar --version 2>/dev/null | grep -q 'GNU tar'; then
 	TAROPTS="--format=ustar --owner=0 --group=0 --numeric-owner"
@@ -89,8 +89,10 @@ fi
 (cd "$PAYLOAD" && tar $TAROPTS -czf "$WORK/payload.tar.gz" ./pkg ./files)
 
 sed "s/@VERSION@/$FULLVER/" "$ROOT/scripts/installer-head.sh" > "$TARGET"
-printf '__CARBON_PAYLOAD__\n' >> "$TARGET"
+printf '__PRISM_PAYLOAD__\n' >> "$TARGET"
 cat "$WORK/payload.tar.gz" >> "$TARGET"
 chmod 0755 "$TARGET"
+# One-release alias under the pre-rename name.
+cp "$TARGET" "$OUT/carbon-install.sh"
 
 echo "Built $TARGET ($(du -k "$TARGET" | cut -f1) KB; ipk $ipk_version${APK:+, apk $apk_version})"

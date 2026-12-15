@@ -8,7 +8,7 @@ const getChildren = node => Object.entries(node?.children || {})
 	.filter(([, child]) => child.satisfied !== false)
 	.map(([name, child]) => ({ ...child, name }))
 	.sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
-const homeFile = 'htdocs/luci-static/resources/carbon/home.js';
+const homeFile = 'htdocs/luci-static/resources/prism/home.js';
 const home = vm.runInNewContext('(function(){' + fs.readFileSync(homeFile, 'utf8') + '})()', {
 	baseclass: { extend: value => value }, ui: { menu: { getChildren } }
 });
@@ -38,7 +38,7 @@ test('aliases to overview do not count as custom homepages and loops fail closed
 	assert.equal(home.inspect(tree).hasOverview, false);
 });
 
-function settings({ tree = menu({ dashboard: custom }), enabled = false, contentWidth = 'standard', writable = true, failure, carbon = false } = {}) {
+function settings({ tree = menu({ dashboard: custom }), enabled = false, contentWidth = 'standard', writable = true, failure, prism = false } = {}) {
 	const nodes = [], writes = [];
 	const rootAttrs = {};
 	const documentElement = {
@@ -51,7 +51,7 @@ function settings({ tree = menu({ dashboard: custom }), enabled = false, content
 		nodes.push(node); return node;
 	};
 	let pickerState = null;
-	const win = carbon ? {
+	const win = prism ? {
 		Carbon: {
 			contentWidth: {
 				get: () => (rootAttrs['data-content-width'] === 'full' ? 'full' : 'standard'),
@@ -64,7 +64,7 @@ function settings({ tree = menu({ dashboard: custom }), enabled = false, content
 			}
 		}
 	} : {};
-	const source = fs.readFileSync('htdocs/luci-static/resources/view/system/carbon-update.js', 'utf8');
+	const source = fs.readFileSync('htdocs/luci-static/resources/view/system/prism-update.js', 'utf8');
 	const subject = new Function('view', 'rpc', 'poll', 'ui', 'markdown', 'home', 'document', 'E', 'L', 'window', '_', source)(
 		{ extend: value => value }, { declare: spec => async (...args) => {
 			if (spec.method === 'status') return { default_home: enabled, content_width: contentWidth };
@@ -81,13 +81,13 @@ function settings({ tree = menu({ dashboard: custom }), enabled = false, content
 
 test('settings omits the device traffic source control', async () => {
 	const f = settings(); f.subject.render(await f.subject.load());
-	assert.equal(f.nodes.some(n => n.attrs.id === 'carbon-traffic-source'), false);
+	assert.equal(f.nodes.some(n => n.attrs.id === 'prism-traffic-source'), false);
 });
 
 test('settings shows an off-by-default switch only for a custom firmware homepage with overview access', async () => {
 	for (const [tree, shown] of [[menu(), false], [menu({ dashboard: custom }), true], [menu({ status: { satisfied: false }, dashboard: custom }), false]]) {
 		const f = settings({ tree }); f.subject.render(await f.subject.load());
-		const input = f.nodes.find(n => n.attrs.id === 'carbon-default-home');
+		const input = f.nodes.find(n => n.attrs.id === 'prism-default-home');
 		assert.equal(!!input, shown);
 		if (input) assert.equal(input.checked, false);
 	}
@@ -95,7 +95,7 @@ test('settings shows an off-by-default switch only for a custom firmware homepag
 
 test('settings saves both states, reflects read-only access and restores the checkbox after a failed save', async () => {
 	const f = settings(); f.subject.render(await f.subject.load());
-	const input = f.nodes.find(n => n.attrs.id === 'carbon-default-home');
+	const input = f.nodes.find(n => n.attrs.id === 'prism-default-home');
 	assert.ok(input);
 	input.checked = true; await input.attrs.change();
 	assert.deepEqual(f.writes[0], ['set_default_home', '1']);
@@ -104,19 +104,19 @@ test('settings saves both states, reflects read-only access and restores the che
 	assert.deepEqual(f.writes[1], ['set_default_home', '0']);
 	for (const failure of ['state', new Error('Access denied')]) {
 		const failed = settings({ failure }); failed.subject.render(await failed.subject.load());
-		const toggle = failed.nodes.find(n => n.attrs.id === 'carbon-default-home');
+		const toggle = failed.nodes.find(n => n.attrs.id === 'prism-default-home');
 		toggle.checked = true; await toggle.attrs.change();
 		assert.equal(toggle.checked, false);
 		assert.equal(toggle.disabled, false);
 	}
 	const ro = settings({ writable: false }); ro.subject.render(await ro.subject.load());
-	assert.equal(ro.nodes.find(n => n.attrs.id === 'carbon-default-home').disabled, true);
+	assert.equal(ro.nodes.find(n => n.attrs.id === 'prism-default-home').disabled, true);
 });
 
 test('content width setting saves both modes, applies live DOM state, handles fallback and rolls back on failure', async () => {
-	/* Native <select> fallback (non-Carbon theme) */
+	/* Native <select> fallback (non-Prism theme) */
 	const f = settings(); f.subject.render(await f.subject.load());
-	const select = f.nodes.find(n => n.id === 'carbon-content-width');
+	const select = f.nodes.find(n => n.id === 'prism-content-width');
 	assert.ok(select);
 	assert.equal(select.tag, 'select');
 	assert.equal(select.value, 'standard');
@@ -129,15 +129,15 @@ test('content width setting saves both modes, applies live DOM state, handles fa
 	assert.equal(select.value, 'standard');
 	assert.equal(f.rootAttrs['data-content-width'], undefined);
 
-	/* Carbon listbox mode + rollback on RPC error / denied */
-	const c = settings({ carbon: true, contentWidth: 'full' }); c.subject.render(await c.subject.load());
+	/* Prism listbox mode + rollback on RPC error / denied */
+	const c = settings({ prism: true, contentWidth: 'full' }); c.subject.render(await c.subject.load());
 	assert.equal(c.getPicker().value, 'full');
 	await c.getPicker().opts.onChange('standard');
 	assert.deepEqual(c.writes[0], ['set_content_width', 'standard']);
 	assert.equal(c.getPicker().value, 'standard');
 
 	for (const failure of ['state', new Error('Access denied')]) {
-		const failed = settings({ carbon: true, failure }); failed.subject.render(await failed.subject.load());
+		const failed = settings({ prism: true, failure }); failed.subject.render(await failed.subject.load());
 		const picker = failed.getPicker();
 		await picker.opts.onChange('full');
 		assert.equal(picker.value, 'standard');
@@ -146,5 +146,5 @@ test('content width setting saves both modes, applies live DOM state, handles fa
 	}
 
 	const ro = settings({ writable: false }); ro.subject.render(await ro.subject.load());
-	assert.equal(ro.nodes.find(n => n.id === 'carbon-content-width').disabled, true);
+	assert.equal(ro.nodes.find(n => n.id === 'prism-content-width').disabled, true);
 });

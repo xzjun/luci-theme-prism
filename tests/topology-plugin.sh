@@ -1,10 +1,10 @@
 #!/bin/sh
 # Syntax/bytecode check and stubbed behavioral tests for the ucode rpcd plugin
-# root/usr/share/rpcd/ucode/luci.carbon_topology (run inside OpenWrt containers).
+# root/usr/share/rpcd/ucode/luci.prism_topology (run inside OpenWrt containers).
 set -eu
 
 repo=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-PLUGIN="$repo/root/usr/share/rpcd/ucode/luci.carbon_topology"
+PLUGIN="$repo/root/usr/share/rpcd/ucode/luci.prism_topology"
 
 fail() {
 	echo "FAIL: $*" >&2
@@ -14,7 +14,7 @@ fail() {
 [ -f "$PLUGIN" ] || fail "plugin not found: $PLUGIN"
 command -v ucode >/dev/null 2>&1 || fail "ucode binary not found"
 
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/carbon-topo.XXXXXX")
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/prism-topo.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 
 cat > "$TMP/uci.uc" <<'EOF'
@@ -175,11 +175,11 @@ const fn = loadfile(ARGV[0], {
 	raw_mode: true,
 	module_search_path: [ ARGV[1] + "/*.uc" ]
 });
-check(type(fn) == "function", "loadfile compiled luci.carbon_topology");
+check(type(fn) == "function", "loadfile compiled luci.prism_topology");
 
 const reg = fn();
-check(type(reg) == "object" && type(reg["luci.carbon_topology"]) == "object", "exported luci.carbon_topology");
-const api = reg["luci.carbon_topology"];
+check(type(reg) == "object" && type(reg["luci.prism_topology"]) == "object", "exported luci.prism_topology");
+const api = reg["luci.prism_topology"];
 check(type(api.wired?.call) == "function" && type(api.routes?.call) == "function", "wired and routes methods present");
 
 function fdb_entry(b0, b1, b2, b3, b4, b5, port_lo, is_local, age_cs, port_hi) {

@@ -5,12 +5,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync('htdocs/luci-static/resources/menu-carbon.js', 'utf8');
+const source = fs.readFileSync('htdocs/luci-static/resources/menu-prism.js', 'utf8');
 
 function fixture({ stamp, memory = false, fail = false } = {}) {
-	const oldMenu = { title: 'Carbon Update' };
-	const newMenu = { title: 'Carbon Theme Settings' };
-	const data = { menu: oldMenu, 'carbon-menu-version': stamp, tab: { selected: 3 }, auth: 'unchanged' };
+	const oldMenu = { title: 'Prism Update' };
+	const newMenu = { title: 'Prism Theme Settings' };
+	const data = { menu: oldMenu, 'prism-menu-version': stamp, tab: { selected: 3 }, auth: 'unchanged' };
 	let requests = 0, rendered;
 	const session = {
 		getLocalData: key => data[key],
@@ -54,7 +54,7 @@ test('theme upgrade also invalidates a menu already loaded in memory', async () 
 	const f = fixture({ stamp: '1.1.1', memory: true });
 	await f.subject.__init__();
 	assert.equal(f.rendered, f.newMenu);
-	assert.equal(f.data['carbon-menu-version'], '1.1.2:overview-home');
+	assert.equal(f.data['prism-menu-version'], '1.1.2:overview-home');
 });
 
 test('normal navigation in the same version keeps the menu cache', async () => {
@@ -67,5 +67,5 @@ test('normal navigation in the same version keeps the menu cache', async () => {
 test('failed menu refresh does not mark the new version as loaded', async () => {
 	const f = fixture({ stamp: '1.1.1', fail: true });
 	await assert.rejects(() => f.subject.__init__(), /offline/);
-	assert.equal(f.data['carbon-menu-version'], '1.1.1');
+	assert.equal(f.data['prism-menu-version'], '1.1.1');
 });

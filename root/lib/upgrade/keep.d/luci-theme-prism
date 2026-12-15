@@ -1,0 +1,4 @@
+# Prism theme: custom logo + login background (System -> Prism Theme Settings)
+/www/luci-static/prism/custom/
+# Pre-rename Carbon custom files, kept one release for rollback
+/www/luci-static/carbon/custom/

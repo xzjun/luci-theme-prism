@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('htdocs/luci-static/resources/carbon/traffic.js', 'utf8');
+const source = fs.readFileSync('htdocs/luci-static/resources/prism/traffic.js', 'utf8');
 const empty = { columns: ['mac', 'rx_bytes', 'tx_bytes'], data: [] };
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
@@ -18,7 +18,7 @@ function load({ config = {}, nlbw = empty, nft = new Error('no table'), now = Da
 	return { subject, calls };
 }
 function counter(direction, bytes, extra = {}) {
-	return { counter: { family: 'inet', table: 'carbon_acct', name: 'carbon_' + direction + '_001122334455',
+	return { counter: { family: 'inet', table: 'carbon_acct', name: 'prism_' + direction + '_001122334455',
 		bytes, packets: 100, handle: direction === 'up' ? 1 : 2, ...extra } };
 }
 const validNft = () => ({ nftables: [counter('up', 1234), counter('down', 343000000)] });
@@ -75,7 +75,7 @@ test('nft counter read maps directions and tracks object identities per device',
 	assert.deepEqual(plain(sample.data), [['00:11:22:33:44:55', 343000000, 1234, '[2,1]']]);
 	nft.nftables.reverse();
 	assert.deepEqual(plain((await f.subject.read()).data), plain(sample.data));
-	nft.nftables.find((e) => e.counter?.name === 'carbon_down_001122334455').counter.handle = 9;
+	nft.nftables.find((e) => e.counter?.name === 'prism_down_001122334455').counter.handle = 9;
 	const next = await f.subject.read();
 	assert.equal(next.source, sample.source);
 	assert.equal(next.data[0][3], '[9,1]');
@@ -90,7 +90,7 @@ test('empty, incomplete, duplicate and invalid nft counters cannot select a sour
 		assert.equal(await load({ nft }).subject.read(), null);
 	}
 	const nft = validNft();
-	nft.nftables.push(counter('up', -1, { name: 'carbon_up_001122334466' }));
+	nft.nftables.push(counter('up', -1, { name: 'prism_up_001122334466' }));
 	assert.equal((await load({ nft }).subject.read()).data.length, 1, 'one bad device does not hide others');
 });
 
@@ -116,7 +116,7 @@ test('nlbwmon failure falls back to nft and recovery restores nlbwmon priority',
 });
 
 test('traffic permissions grant only fixed counter reads and read-only collector configuration', () => {
-	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-carbon.json'))['luci-theme-carbon'];
+	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-prism.json'))['luci-theme-prism'];
 	assert.deepEqual(acl.read.file['/usr/sbin/nlbw -c json -g mac -n'], ['exec']);
 	assert.deepEqual(acl.read.file['/usr/sbin/nft -j list counters table inet carbon_acct'], ['exec']);
 	assert.deepEqual(Object.entries(acl.read.file).filter(([, rights]) => rights.includes('exec')).map(([name]) => name),

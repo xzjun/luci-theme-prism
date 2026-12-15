@@ -508,15 +508,17 @@ html.dark .cb-lg-avatar {
 	align-items: center;
 	justify-content: center;
 }
-/* Theme logo (or the user's custom logo) inside the glass ring. */
+/* Theme logo (or the user's custom logo) fills the glass ring as a circle:
+   cover + round clip, no square tile or padding showing inside the ring. */
 .cb-lg-avatar-inner img {
 	width: 100%;
 	height: 100%;
 	display: block;
-	object-fit: contain;
-	padding: 12px;
+	object-fit: cover;
+	border-radius: 50%;
 }
-.cb-lg-avatar-inner img[data-custom] { object-fit: cover; padding: 0; }
+/* The packaged cat is pre-framed inside the inscribed circle (ears, raised
+   paw and shoes clear of the round clip), so no zoom here. */
 .cb-lg-host { margin: 2px 0 14px; text-align: center; }
 .cb-lg-host h1 {
 	margin: 0;
@@ -940,7 +942,7 @@ html:not(.dark) .cb-login-foot { font-weight: 600; }
 html:not(.dark) .cb-lg-date-row,
 html:not(.dark) .cb-lg-weather-desc { color: #020617; }
 
-/* Card position setting (System → Carbon Theme Settings → Appearance).
+/* Card position setting (System → Prism Theme Settings → Appearance).
    Left mode stretches the card into a near-full-height side panel with
    the content vertically centered; min-height (not height) lets short
    screens scroll instead of clipping. */

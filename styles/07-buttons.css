@@ -115,7 +115,7 @@ input:where([type="submit"], [type="button"], [type="reset"]):focus-visible { ou
 	--btn-ring: transparent;
 }
 
-/* primary: solid Carbon indigo */
+/* primary: solid Prism indigo */
 .btn.primary,
 .btn.important,
 .cbi-button-apply,

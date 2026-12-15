@@ -10,9 +10,9 @@ const { transform } = require('esbuild');
 
 const ROOT = path.resolve(__dirname, '../..');
 const SHOTS = path.join(ROOT, '.cache/screenshots');
-/* Screenshots are only written for local review: CARBON_SCREENSHOTS=1 npm run test:browser */
+/* Screenshots are only written for local review: PRISM_SCREENSHOTS=1 npm run test:browser */
 async function shot(target, name, opts = {}) {
-	if (!process.env.CARBON_SCREENSHOTS) return;
+	if (!process.env.PRISM_SCREENSHOTS) return;
 	fs.mkdirSync(SHOTS, { recursive: true });
 	await target.screenshot({ path: path.join(SHOTS, name), ...opts });
 }
@@ -20,8 +20,8 @@ const fixture = (name) => fs.readFileSync(path.join(ROOT, 'tests/fixtures/luci-r
 let server, base, browser;
 
 test.before(async () => {
-	const source = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/carbon/carbon.js'), 'utf8');
-	const css = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/carbon/carbon.css'), 'utf8');
+	const source = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/prism/prism.js'), 'utf8');
+	const css = fs.readFileSync(path.join(ROOT, 'htdocs/luci-static/prism/prism.css'), 'utf8');
 	const minified = (await transform(source, { minify: true, loader: 'js' })).code;
 	server = http.createServer((req, res) => {
 		const url = new URL(req.url, 'http://localhost');
@@ -41,7 +41,7 @@ test.before(async () => {
 	});
 	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 	base = 'http://127.0.0.1:' + server.address().port;
-	browser = await chromium.launch({ executablePath: process.env.CARBON_TEST_BROWSER || undefined });
+	browser = await chromium.launch({ executablePath: process.env.PRISM_TEST_BROWSER || undefined });
 });
 
 test.after(async () => {

@@ -2,22 +2,22 @@
 <html lang="zh-Hans">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Carbon navigation regressions</title>
-<link rel="stylesheet" href="../htdocs/luci-static/carbon/carbon.css">
+<title>Prism navigation regressions</title>
+<link rel="stylesheet" href="../htdocs/luci-static/prism/prism.css">
 <script>
-const carbonReady = new Promise((resolve, reject) => {
+const prismReady = new Promise((resolve, reject) => {
 	const script = document.createElement('script');
-	script.src = '../htdocs/luci-static/carbon/carbon.js?test=' + Date.now();
+	script.src = '../htdocs/luci-static/prism/prism.js?test=' + Date.now();
 	script.onload = resolve; script.onerror = reject; document.head.append(script);
 });
 </script>
 <style>body {padding:16px} #maincontent {max-width:358px} #results {white-space:pre-wrap} .test-spacer {height:900px}</style>
-<h1>Carbon navigation regressions</h1>
+<h1>Prism navigation regressions</h1>
 <pre id="results" role="status">Running…</pre>
 <div id="maincontent"><div id="tabmenu"></div><div id="view"></div></div>
 <script>
 (async function () {
-	await carbonReady;
+	await prismReady;
 	const results = [];
 	const report = (name, pass) => results.push((pass ? 'PASS ' : 'FAIL ') + name);
 	report('mobile viewport (390px recommended)', window.innerWidth <= 600);
@@ -75,7 +75,7 @@ const carbonReady = new Promise((resolve, reject) => {
 	report('revealing a tab does not scroll the document vertically', window.scrollY === before);
 	report('revealing a tab preserves input focus', document.activeElement === input);
 	document.getElementById('results').textContent = results.join('\n');
-	document.title = results.some(line => line.startsWith('FAIL')) ? 'FAIL — Carbon navigation' : 'PASS — Carbon navigation';
+	document.title = results.some(line => line.startsWith('FAIL')) ? 'FAIL — Prism navigation' : 'PASS — Prism navigation';
 })();
 </script>
 </html>
