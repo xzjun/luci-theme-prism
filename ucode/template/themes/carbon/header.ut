@@ -65,6 +65,7 @@
 	   missing image) renders exactly the stock gradient. */
 	let login_bg_url = '', login_bg_credit = '', login_position = 'center';
 	let login_weather_lat = '', login_weather_lon = '', login_weather_city = '';
+	let login_opacity = '';
 	if (is_login) {
 		const bg_lines = split(readfile(`/www${media}/custom/login-bg.txt`) ?? '', '\n');
 		const bg_mode = trim(bg_lines[0] ?? '');
@@ -78,6 +79,12 @@
 			login_weather_lon = w_lon;
 			login_weather_city = trim(bg_lines[7] ?? '');
 		}
+		/* Card opacity (line 9; absent in older state files). Only a
+		   plain decimal in [0, 1] reaches the page, as a CSS variable
+		   the login stylesheet scales card alphas by. */
+		const op = trim(bg_lines[8] ?? '');
+		if (match(op, /^(0(\.[0-9]{1,2})?|1(\.0{1,2})?)$/))
+			login_opacity = op;
 		const bg_file = (name) => {
 			const st = stat(`/www${media}/custom/${name}`);
 			if (st?.type != 'file') return '';
@@ -182,7 +189,7 @@
 		<script src="{{ resource }}/cbi.js"></script>
 	</head>
 
-	<body class="lang_{{ dispatcher.lang }}{{ is_login ? ' cb-login' : '' }}{{ login_bg_url ? ' cb-login-bg' : '' }}{{ is_login && login_position == 'left' ? ' cb-login-left' : '' }}" data-page="{{ entityencode(join('-', length(ctx.request_path) ? ctx.request_path : ctx.path), true) }}">
+	<body class="lang_{{ dispatcher.lang }}{{ is_login ? ' cb-login' : '' }}{{ login_bg_url ? ' cb-login-bg' : '' }}{{ is_login && login_position == 'left' ? ' cb-login-left' : '' }}"{% if (is_login && login_opacity): %} style="--lg-card-opacity:{{ login_opacity }}"{% endif %} data-page="{{ entityencode(join('-', length(ctx.request_path) ? ctx.request_path : ctx.path), true) }}">
 	{% if (is_login): %}
 	{% if (login_bg_url): %}
 		<div class="cb-login-bg-img" style="background-image:url('{{ login_bg_url }}')" aria-hidden="true"></div>

@@ -53,7 +53,7 @@ test('no external CDN or web font anywhere on the login page', () => {
 
 test('glass card metrics match the design', () => {
 	assert.match(css, /border-radius: 32px/);
-	assert.match(css, /backdrop-filter: blur\(42px\) saturate\(185%\)/);
+	assert.match(css, /backdrop-filter: blur\(calc\(42px \* var\(--lg-card-opacity\)\)\) saturate\(calc\(100% \+ 85% \* var\(--lg-card-opacity\)\)\)/);
 	assert.match(css, /html\.dark body\.cb-login/);
 	assert.match(css, /@keyframes cb-lg-silk/);
 	assert.match(css, /prefers-reduced-motion/);
@@ -77,7 +77,7 @@ test('JS enhances LuCI own form instead of faking a login', () => {
 
 test('settings page exposes login card position next to login background', () => {
 	assert.ok(settings.includes('function loginPositionSection(data)'));
-	assert.ok(settings.includes("setLoginBackground('set_position', next, '')"));
+	assert.ok(settings.includes("setLoginBackground('set_position', next, '', '')"));
 	assert.ok(settings.includes('loginBgSection(data), loginPositionSection(data)'));
 	assert.ok(settings.includes("tr('Login card position')"));
 	assert.ok(settings.includes("tr('Center')") && settings.includes("tr('Left')"));
@@ -86,8 +86,8 @@ test('settings page exposes login card position next to login background', () =>
 test('manual weather city, tall left card and CPU model line', () => {
 	/* settings: weather city row next to card position, errors surfaced */
 	assert.ok(settings.includes('function weatherSection(data)'));
-	assert.ok(settings.includes('loginPositionSection(data), weatherSection(data)'));
-	assert.ok(settings.includes("setLoginBackground('set_weather', '', next)"));
+	assert.ok(settings.includes('loginPositionSection(data), loginOpacitySection(data), weatherSection(data)'));
+	assert.ok(settings.includes("setLoginBackground('set_weather', '', next, '')"));
 	assert.ok(settings.includes('weather_city_not_found') && settings.includes('weather_network'));
 	/* template: coords from state lines 6-8, whitelist-validated */
 	assert.ok(header.includes('bg_lines[5]') && header.includes('bg_lines[7]'));
@@ -123,6 +123,29 @@ test('segment controls are clipped and button-paint-proof on iOS Safari', () => 
 	/* firmware line: inline flow keeps the icon with wrapped text */
 	assert.match(css, /\.cb-login-foot \{[\s\S]*?display: block;/);
 	assert.match(css, /\.cb-login-foot svg \{[\s\S]*?display: inline-block;/);
+});
+
+test('login card opacity setting scales the glass, fields keep a floor', () => {
+	/* settings: slider 0..1 step 0.05 with numeric readout, next to position */
+	assert.ok(settings.includes('function loginOpacitySection(data)'));
+	assert.ok(settings.includes("tr('Login card opacity')"));
+	assert.ok(settings.includes("'type': 'range'") && settings.includes("'min': '0'") &&
+		settings.includes("'max': '1'") && settings.includes("'step': '0.05'"));
+	assert.ok(settings.includes("setLoginBackground('set_opacity', '', '', next.toFixed(2))"));
+	assert.ok(settings.includes("call('set_login_background', [ 'action', 'mode', 'city', 'opacity' ])"));
+	/* template: state line 9 whitelist-validated into the CSS variable */
+	assert.ok(header.includes('bg_lines[8]'));
+	assert.ok(header.includes('style="--lg-card-opacity:{{ login_opacity }}"'));
+	assert.ok(header.includes('/^(0(\\.[0-9]{1,2})?|1(\\.0{1,2})?)$/'), 'opacity whitelist regex');
+	/* CSS: default 1 (current look), card alphas scale with the variable */
+	assert.match(css, /--lg-card-opacity: 1;/);
+	assert.match(css, /--lg-card-bg: linear-gradient\(165deg, rgba\(255, 255, 255, calc\(\.82 \* var\(--lg-card-opacity\)\)\)/);
+	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?--lg-card-bg: linear-gradient\(165deg, rgba\(30, 38, 66, calc\(\.54 \* var\(--lg-card-opacity\)\)\)/);
+	assert.match(css, /--lg-card-edge: linear-gradient\(145deg, rgba\(255, 255, 255, calc\(\.98 \* var\(--lg-card-opacity\)\)\)/);
+	/* fields/segments keep a readability floor instead of going invisible */
+	assert.match(css, /--lg-field-scale: calc\(\.4 \+ \.6 \* var\(--lg-card-opacity\)\);/);
+	assert.match(css, /--lg-field-bg: rgba\(255, 255, 255, calc\(\.72 \* var\(--lg-field-scale\)\)\);/);
+	assert.match(css, /--lg-seg-scale: calc\(\.35 \+ \.65 \* var\(--lg-card-opacity\)\);/);
 });
 
 test('version is 1.2.9-r1 everywhere', () => {

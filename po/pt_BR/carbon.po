@@ -604,6 +604,10 @@ msgid "Login background saved."
 msgstr "Fundo salvo."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login card opacity"
+msgstr "Opacidade do cartão de login"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login card position"
 msgstr "Posição do cartão de login"
 
@@ -1017,6 +1021,10 @@ msgstr "Papel de parede do Bing de hoje: %s"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Traffic interface"
 msgstr "Interface de tráfego"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
+msgstr "Transparência do fundo do cartão de login. 1 mantém o visual de vidro atual; 0 torna o cartão totalmente transparente, deixando apenas o texto e os controles flutuando sobre o fundo."
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "TV"

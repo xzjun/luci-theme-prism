@@ -8,34 +8,44 @@
    ========================================================================== */
 
 body.cb-login {
+	/* Card opacity setting (0..1, default 1): injected by the template
+	   from the state file. Card background/edge/shadow/blur scale with
+	   it directly, so 0 leaves text and controls floating on the
+	   wallpaper; fields and segment controls keep a floor factor so
+	   they stay readable and tappable at 0. */
+	--lg-card-opacity: 1;
+	--lg-field-scale: calc(.4 + .6 * var(--lg-card-opacity));
+	--lg-seg-scale: calc(.35 + .65 * var(--lg-card-opacity));
+	--lg-border-scale: calc(.5 + .5 * var(--lg-card-opacity));
+	--lg-text-shadow: 0 1px 14px rgba(255, 255, 255, calc((1 - var(--lg-card-opacity)) * .55));
 	--lg-text: #111827;
 	--lg-text-2: #5b6475;
 	--lg-text-3: #848d9e;
-	--lg-card-bg: linear-gradient(165deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .68));
+	--lg-card-bg: linear-gradient(165deg, rgba(255, 255, 255, calc(.82 * var(--lg-card-opacity))), rgba(255, 255, 255, calc(.68 * var(--lg-card-opacity))));
 	--lg-card-shadow:
-		0 28px 65px -12px rgba(31, 45, 90, .16),
-		0 8px 24px -6px rgba(31, 45, 90, .08),
-		inset 0 1.5px 1.5px rgba(255, 255, 255, .95),
-		inset 0 -1px 1px rgba(255, 255, 255, .45);
-	--lg-card-edge: linear-gradient(145deg, rgba(255, 255, 255, .98), rgba(255, 255, 255, .45) 50%, rgba(210, 224, 255, .85));
-	--lg-glare: rgba(255, 255, 255, .22);
-	--lg-field-bg: rgba(255, 255, 255, .72);
-	--lg-field-bg-focus: rgba(255, 255, 255, .96);
-	--lg-field-border: rgba(15, 23, 42, .08);
+		0 28px 65px -12px rgba(31, 45, 90, calc(.16 * var(--lg-card-opacity))),
+		0 8px 24px -6px rgba(31, 45, 90, calc(.08 * var(--lg-card-opacity))),
+		inset 0 1.5px 1.5px rgba(255, 255, 255, calc(.95 * var(--lg-card-opacity))),
+		inset 0 -1px 1px rgba(255, 255, 255, calc(.45 * var(--lg-card-opacity)));
+	--lg-card-edge: linear-gradient(145deg, rgba(255, 255, 255, calc(.98 * var(--lg-card-opacity))), rgba(255, 255, 255, calc(.45 * var(--lg-card-opacity))) 50%, rgba(210, 224, 255, calc(.85 * var(--lg-card-opacity))));
+	--lg-glare: rgba(255, 255, 255, calc(.22 * var(--lg-card-opacity)));
+	--lg-field-bg: rgba(255, 255, 255, calc(.72 * var(--lg-field-scale)));
+	--lg-field-bg-focus: rgba(255, 255, 255, calc(.96 * var(--lg-field-scale)));
+	--lg-field-border: rgba(15, 23, 42, calc(.08 * var(--lg-border-scale)));
 	--lg-field-shadow: inset 0 1px 2px rgba(15, 23, 42, .03);
 	--lg-field-focus-border: rgba(0, 122, 255, .65);
 	--lg-field-focus-ring: 0 0 0 3.5px rgba(0, 122, 255, .16);
 	--lg-placeholder: #8e96a4;
-	--lg-sep: rgba(15, 23, 42, .06);
-	--lg-seg-bg: rgba(226, 232, 240, .85);
-	--lg-seg-border: rgba(255, 255, 255, .9);
+	--lg-sep: rgba(15, 23, 42, calc(.06 * var(--lg-card-opacity)));
+	--lg-seg-bg: rgba(226, 232, 240, calc(.85 * var(--lg-seg-scale)));
+	--lg-seg-border: rgba(255, 255, 255, calc(.9 * var(--lg-border-scale)));
 	--lg-seg-shadow: inset 0 1px 2px rgba(15, 23, 42, .06);
-	--lg-thumb-bg: #fff;
+	--lg-thumb-bg: rgba(255, 255, 255, var(--lg-seg-scale));
 	--lg-thumb-shadow: 0 2px 6px rgba(15, 23, 42, .12), 0 1px 2px rgba(15, 23, 42, .06);
 	--lg-seg-text: #64748b;
 	--lg-seg-text-active: #0f172a;
-	--lg-lang-bg: rgba(15, 23, 42, .06);
-	--lg-lang-border: rgba(15, 23, 42, .05);
+	--lg-lang-bg: rgba(15, 23, 42, calc(.06 * var(--lg-seg-scale)));
+	--lg-lang-border: rgba(15, 23, 42, calc(.05 * var(--lg-border-scale)));
 	--lg-lang-thumb-shadow: 0 2px 8px rgba(15, 23, 42, .12);
 	--lg-btn-bg: linear-gradient(180deg, #1684ff, #006ee6);
 	--lg-btn-bg-hover: linear-gradient(180deg, #248eff, #0077fa);
@@ -55,34 +65,38 @@ body.cb-login {
 	transition: background-color .6s cubic-bezier(.22, 1, .36, 1);
 }
 html.dark body.cb-login {
+	/* Dark field/segment alphas start low, so their floors sit higher. */
+	--lg-field-scale: calc(.75 + .25 * var(--lg-card-opacity));
+	--lg-seg-scale: calc(.6 + .4 * var(--lg-card-opacity));
+	--lg-text-shadow: 0 1px 14px rgba(0, 0, 0, calc((1 - var(--lg-card-opacity)) * .6));
 	--lg-text: #f8fafc;
 	--lg-text-2: rgba(226, 232, 240, .72);
 	--lg-text-3: rgba(203, 213, 225, .56);
-	--lg-card-bg: linear-gradient(165deg, rgba(30, 38, 66, .54), rgba(19, 24, 44, .48));
+	--lg-card-bg: linear-gradient(165deg, rgba(30, 38, 66, calc(.54 * var(--lg-card-opacity))), rgba(19, 24, 44, calc(.48 * var(--lg-card-opacity))));
 	--lg-card-shadow:
-		0 32px 75px -10px rgba(0, 0, 0, .68),
-		0 0 42px rgba(105, 130, 255, .12),
-		inset 0 1.5px 1.5px rgba(255, 255, 255, .24),
-		inset 0 -1px 1px rgba(145, 168, 255, .14);
-	--lg-card-edge: linear-gradient(135deg, rgba(175, 215, 255, .62), rgba(255, 255, 255, .14) 36%, rgba(190, 155, 255, .36) 72%, rgba(235, 175, 255, .65));
-	--lg-glare: rgba(185, 210, 255, .14);
-	--lg-field-bg: rgba(255, 255, 255, .07);
-	--lg-field-bg-focus: rgba(255, 255, 255, .11);
-	--lg-field-border: rgba(255, 255, 255, .15);
+		0 32px 75px -10px rgba(0, 0, 0, calc(.68 * var(--lg-card-opacity))),
+		0 0 42px rgba(105, 130, 255, calc(.12 * var(--lg-card-opacity))),
+		inset 0 1.5px 1.5px rgba(255, 255, 255, calc(.24 * var(--lg-card-opacity))),
+		inset 0 -1px 1px rgba(145, 168, 255, calc(.14 * var(--lg-card-opacity)));
+	--lg-card-edge: linear-gradient(135deg, rgba(175, 215, 255, calc(.62 * var(--lg-card-opacity))), rgba(255, 255, 255, calc(.14 * var(--lg-card-opacity))) 36%, rgba(190, 155, 255, calc(.36 * var(--lg-card-opacity))) 72%, rgba(235, 175, 255, calc(.65 * var(--lg-card-opacity))));
+	--lg-glare: rgba(185, 210, 255, calc(.14 * var(--lg-card-opacity)));
+	--lg-field-bg: rgba(255, 255, 255, calc(.07 * var(--lg-field-scale)));
+	--lg-field-bg-focus: rgba(255, 255, 255, calc(.11 * var(--lg-field-scale)));
+	--lg-field-border: rgba(255, 255, 255, calc(.15 * var(--lg-border-scale)));
 	--lg-field-shadow: inset 0 1px 1px rgba(255, 255, 255, .08);
 	--lg-field-focus-border: rgba(155, 195, 255, .65);
 	--lg-field-focus-ring: 0 0 0 3.5px rgba(130, 175, 255, .22);
 	--lg-placeholder: rgba(226, 232, 240, .56);
-	--lg-sep: rgba(255, 255, 255, .1);
-	--lg-seg-bg: rgba(255, 255, 255, .09);
-	--lg-seg-border: rgba(255, 255, 255, .14);
+	--lg-sep: rgba(255, 255, 255, calc(.1 * var(--lg-card-opacity)));
+	--lg-seg-bg: rgba(255, 255, 255, calc(.09 * var(--lg-seg-scale)));
+	--lg-seg-border: rgba(255, 255, 255, calc(.14 * var(--lg-border-scale)));
 	--lg-seg-shadow: inset 0 1px 2px rgba(0, 0, 0, .3);
-	--lg-thumb-bg: rgba(255, 255, 255, .18);
+	--lg-thumb-bg: rgba(255, 255, 255, calc(.18 * var(--lg-seg-scale)));
 	--lg-thumb-shadow: 0 2px 8px rgba(0, 0, 0, .35), inset 0 1px 1px rgba(255, 255, 255, .25);
 	--lg-seg-text: rgba(226, 232, 240, .55);
 	--lg-seg-text-active: #fff;
-	--lg-lang-bg: rgba(255, 255, 255, .07);
-	--lg-lang-border: rgba(255, 255, 255, .14);
+	--lg-lang-bg: rgba(255, 255, 255, calc(.07 * var(--lg-seg-scale)));
+	--lg-lang-border: rgba(255, 255, 255, calc(.14 * var(--lg-border-scale)));
 	--lg-lang-thumb-shadow: 0 2px 10px rgba(0, 0, 0, .32), inset 0 1px 1px rgba(255, 255, 255, .25);
 	--lg-btn-bg: linear-gradient(135deg, rgba(140, 195, 255, .32), rgba(115, 135, 235, .24) 50%, rgba(195, 145, 245, .32));
 	--lg-btn-bg-hover: linear-gradient(135deg, rgba(165, 210, 255, .42), rgba(135, 155, 250, .32) 50%, rgba(215, 165, 255, .42));
@@ -199,8 +213,8 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	border-radius: 32px;
 	background: var(--lg-card-bg);
 	box-shadow: var(--lg-card-shadow);
-	-webkit-backdrop-filter: blur(42px) saturate(185%);
-	backdrop-filter: blur(42px) saturate(185%);
+	-webkit-backdrop-filter: blur(calc(42px * var(--lg-card-opacity))) saturate(calc(100% + 85% * var(--lg-card-opacity)));
+	backdrop-filter: blur(calc(42px * var(--lg-card-opacity))) saturate(calc(100% + 85% * var(--lg-card-opacity)));
 	transition:
 		background .55s cubic-bezier(.22, 1, .36, 1),
 		box-shadow .55s cubic-bezier(.22, 1, .36, 1),
@@ -318,11 +332,11 @@ body.cb-lg-enhanced .cb-lg-js-only { visibility: visible; }
 	margin-bottom: 14px;
 	padding: 3px;
 	border-radius: 50%;
-	background: linear-gradient(to top right, rgba(96, 165, 250, .6), rgba(216, 180, 254, .6), rgba(255, 255, 255, .9));
+	background: linear-gradient(to top right, rgba(96, 165, 250, calc(.6 * var(--lg-seg-scale))), rgba(216, 180, 254, calc(.6 * var(--lg-seg-scale))), rgba(255, 255, 255, calc(.9 * var(--lg-seg-scale))));
 	box-shadow: 0 10px 15px -3px rgba(30, 27, 75, .15);
 }
 html.dark .cb-lg-avatar {
-	background: linear-gradient(to top right, rgba(56, 189, 248, .5), rgba(192, 132, 252, .5), rgba(255, 255, 255, .4));
+	background: linear-gradient(to top right, rgba(56, 189, 248, calc(.5 * var(--lg-seg-scale))), rgba(192, 132, 252, calc(.5 * var(--lg-seg-scale))), rgba(255, 255, 255, calc(.4 * var(--lg-seg-scale))));
 }
 .cb-lg-avatar-inner {
 	width: 100%;
@@ -346,6 +360,7 @@ html.dark .cb-lg-avatar {
 .cb-lg-host { margin: 2px 0 14px; text-align: center; }
 .cb-lg-host h1 {
 	margin: 0;
+	text-shadow: var(--lg-text-shadow);
 	font-size: 22px;
 	font-weight: 700;
 	letter-spacing: -.025em;
@@ -355,6 +370,7 @@ html.dark .cb-lg-avatar {
 }
 .cb-lg-arch {
 	margin: 4px 0 0;
+	text-shadow: var(--lg-text-shadow);
 	font-family: var(--cb-mono);
 	font-size: 12px;
 	font-weight: 500;
@@ -706,6 +722,7 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 html.dark .cb-lg-lang-btn svg { box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 0 0 1px rgba(255, 255, 255, .2); }
 .cb-lg-by {
 	margin: 10px 0 0;
+	text-shadow: var(--lg-text-shadow);
 	font-size: 11px;
 	letter-spacing: .025em;
 	color: var(--lg-text-3);
@@ -722,6 +739,7 @@ html.dark .cb-lg-lang-btn svg { box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 0 0 1
 	font-size: 11px;
 	color: var(--lg-text-3);
 	text-align: center;
+	text-shadow: var(--lg-text-shadow);
 }
 .cb-login-foot svg {
 	display: inline-block;

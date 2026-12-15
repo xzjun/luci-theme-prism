@@ -79,6 +79,12 @@ out=$(render "$T/header.ut" en login)
 printf '%s' "$out" | grep -q 'data-weather-lat="22.54554" data-weather-lon="114.0683" data-weather-city="Shenzhen"' || fail "manual weather city from state file"
 printf 'default\n\n\n\nleft\n999\n114.0683\nShenzhen\n' > /www/luci-static/carbon/custom/login-bg.txt
 render "$T/header.ut" en login | grep -q 'data-weather-lat' && fail "invalid weather latitude rejected"
+printf 'default\n\n\n\nleft\n22.54554\n114.0683\nShenzhen\n0.35\n' > /www/luci-static/carbon/custom/login-bg.txt
+render "$T/header.ut" en login | grep -q 'style="--lg-card-opacity:0.35"' || fail "card opacity from state file"
+printf 'default\n\n\n\nleft\n\n\n\n1.5\n' > /www/luci-static/carbon/custom/login-bg.txt
+render "$T/header.ut" en login | grep -q -- '--lg-card-opacity' && fail "out-of-range card opacity rejected"
+printf 'default\n\n\n\nleft\n\n\n\n0\n' > /www/luci-static/carbon/custom/login-bg.txt
+render "$T/header.ut" en login | grep -q 'style="--lg-card-opacity:0"' || fail "fully transparent card opacity"
 printf 'default\n\n\n\nright\n' > /www/luci-static/carbon/custom/login-bg.txt
 render "$T/header.ut" en login | grep -q 'cb-login-left' && fail "invalid card position rejected"
 printf 'evil\n\n\n\n' > /www/luci-static/carbon/custom/login-bg.txt

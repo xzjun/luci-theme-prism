@@ -604,6 +604,10 @@ msgid "Login background saved."
 msgstr "Anmeldehintergrund gespeichert."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login card opacity"
+msgstr "Deckkraft der Anmeldekarte"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login card position"
 msgstr "Position der Anmeldekarte"
 
@@ -1017,6 +1021,10 @@ msgstr "Bing-Hintergrund von heute: %s"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Traffic interface"
 msgstr "Schnittstelle für Datenverkehr"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
+msgstr "Transparenz des Hintergrunds der Anmeldekarte. 1 behält das aktuelle Glas-Aussehen; 0 macht die Karte vollständig transparent, sodass nur Text und Bedienelemente über dem Hintergrund schweben."
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "TV"

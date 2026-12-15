@@ -21,7 +21,7 @@ const setContentWidth = call('set_content_width', [ 'width' ]);
 const setDashboard = call('set_dashboard', [ 'action', 'hero', 'topology', 'sections', 'monitor', 'tiles', 'details' ]);
 const setSimpleMenu = call('set_simple_menu', [ 'action', 'common', 'system' ]);
 const setLogo = call('logo', [ 'action' ]);
-const setLoginBackground = call('set_login_background', [ 'action', 'mode', 'city' ]);
+const setLoginBackground = call('set_login_background', [ 'action', 'mode', 'city', 'opacity' ]);
 
 /* Must match the rpcd backend and its ACL (the only file cgi-upload may write). */
 const LOGO_UPLOAD = '/tmp/carbon-logo.upload';
@@ -220,8 +220,8 @@ function loginBgSection(data) {
 		}
 	});
 	const uploadButton = E('button', { 'class': 'cbi-button cbi-button-action', 'click': () => input.click() }, tr('Upload image…'));
-	const refreshButton = E('button', { 'class': 'cbi-button cbi-button-action', 'click': () => apply(() => setLoginBackground('refresh', '', ''), tr('Bing wallpaper refreshed.')) }, tr('Refresh now'));
-	const removeButton = E('button', { 'class': 'cbi-button cbi-button-reset', 'click': () => apply(() => setLoginBackground('remove_custom', '', ''), tr('Custom login background removed.')) }, tr('Remove custom image'));
+	const refreshButton = E('button', { 'class': 'cbi-button cbi-button-action', 'click': () => apply(() => setLoginBackground('refresh', '', '', ''), tr('Bing wallpaper refreshed.')) }, tr('Refresh now'));
+	const removeButton = E('button', { 'class': 'cbi-button cbi-button-reset', 'click': () => apply(() => setLoginBackground('remove_custom', '', '', ''), tr('Custom login background removed.')) }, tr('Remove custom image'));
 
 	let pickerInput = null;
 	const syncValue = () => {
@@ -248,7 +248,7 @@ function loginBgSection(data) {
 		const res = await request.post(L.env.cgi_base + '/cgi-upload', form, { timeout: 0 });
 		if (res.status === 403) return { error: 'logo_denied' };
 		if (!res.ok) throw new Error(res.statusText || ('HTTP ' + res.status));
-		return setLoginBackground('upload', '', '');
+		return setLoginBackground('upload', '', '', '');
 	}
 	async function apply(action, done) {
 		uploadButton.disabled = refreshButton.disabled = removeButton.disabled = true;
@@ -273,7 +273,7 @@ function loginBgSection(data) {
 	}
 	const onSelect = (next) => {
 		if (!writable() || next === mode) { syncValue(); return; }
-		return apply(() => setLoginBackground('set_mode', next, ''),
+		return apply(() => setLoginBackground('set_mode', next, '', ''),
 			next === 'bing' ? tr('Bing daily wallpaper enabled.') : tr('Login background saved.'));
 	};
 	const picker = window.Carbon && typeof window.Carbon.listbox === 'function' ? window.Carbon.listbox({
@@ -319,7 +319,7 @@ function loginPositionSection(data) {
 		input.disabled = true;
 		state.textContent = tr('Saving…');
 		try {
-			const result = await setLoginBackground('set_position', next, '');
+			const result = await setLoginBackground('set_position', next, '', '');
 			if (result && result.error) state.textContent = message(result.error);
 			else {
 				position = result && result.login_position === 'left' ? 'left' : 'center';
@@ -352,6 +352,53 @@ function loginPositionSection(data) {
 	});
 }
 
+/* ---- login card opacity: 0 fully transparent, 1 current glass look ---- */
+function loginOpacitySection(data) {
+	const clamp = (v) => {
+		const n = parseFloat(v);
+		return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 1;
+	};
+	let opacity = clamp(data.login_opacity);
+	const state = note();
+	const value = E('output', { 'class': 'cb-opacity-value', 'for': 'carbon-login-opacity' }, opacity.toFixed(2));
+	const input = E('input', {
+		'type': 'range', 'id': 'carbon-login-opacity', 'class': 'cb-opacity-range',
+		'min': '0', 'max': '1', 'step': '0.05', 'value': String(opacity),
+		'aria-label': tr('Login card opacity'),
+		'input': () => { value.textContent = clamp(input.value).toFixed(2); },
+		'change': () => save()
+	});
+	async function save() {
+		if (!writable() || input.disabled) return;
+		const next = clamp(input.value);
+		if (next === opacity) return;
+		input.disabled = true;
+		state.textContent = tr('Saving…');
+		try {
+			const result = await setLoginBackground('set_opacity', '', '', next.toFixed(2));
+			if (result && result.error) state.textContent = message(result.error);
+			else {
+				opacity = clamp(result && result.login_opacity);
+				state.textContent = tr('Saved.');
+			}
+		}
+		catch (e) {
+			state.textContent = /denied|forbidden|403|-32002|ubus code 6/i.test(String(e && e.message || e)) ? message('logo_denied') : e.message;
+		}
+		finally {
+			input.value = String(opacity);
+			value.textContent = opacity.toFixed(2);
+			input.disabled = !writable();
+		}
+	}
+	input.disabled = !writable();
+	return row({
+		title: tr('Login card opacity'), labelFor: 'carbon-login-opacity', status: state,
+		tip: tr('Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background.'),
+		control: E('div', { 'class': 'cb-opacity-row' }, [input, value])
+	});
+}
+
 /* ---- login weather location: manual city beats IP lookup (proxy exits) ---- */
 function weatherSection(data) {
 	let city = data.weather_city || '';
@@ -376,7 +423,7 @@ function weatherSection(data) {
 		input.disabled = saveButton.disabled = true;
 		state.textContent = tr('Saving…');
 		try {
-			const result = await setLoginBackground('set_weather', '', next);
+			const result = await setLoginBackground('set_weather', '', next, '');
 			if (result && result.error) {
 				state.textContent = message(result.error);
 				input.value = city;
@@ -725,7 +772,7 @@ return view.extend({
 		const customHome = data.home_info?.hasOverview && data.home_info.path && data.home_info.path !== 'admin/status/overview';
 		return E('div', { 'class': 'cbi-map cb-update' }, [
 			E('h2', {}, tr('Carbon Theme Settings')),
-			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), loginPositionSection(data), weatherSection(data), widthSection(data)]),
+			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), loginPositionSection(data), loginOpacitySection(data), weatherSection(data), widthSection(data)]),
 			group(tr('Customize'), [dashboardSection(data), simpleMenuSection(data)]),
 			group(tr('Updates'), [updates.main, updates.notes, mirrorSection(data), updates.log])
 		]);

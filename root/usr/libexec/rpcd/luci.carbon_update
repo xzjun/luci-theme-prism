@@ -626,10 +626,11 @@ logo() {
 # Modes: default (current gradient), custom (uploaded image), bing (daily
 # wallpaper). Files in $logo_dir: login-bg.<ext>, bing-bg.jpg and the state
 # file login-bg.txt (mode / Bing title / copyright / fetch date / card
-# position / weather latitude / longitude / city name, one per line) that
-# the unauthenticated login template reads. Older state files simply end
-# after the position line; the weather lines stay empty then.
+# position / weather latitude / longitude / city name / card opacity, one
+# per line) that the unauthenticated login template reads. Older state
+# files simply end earlier; the missing lines stay empty then.
 # Card position (center|left) lives in carbon.login_background.position.
+# Card opacity (0..1, default 1) lives in carbon.login_background.opacity.
 # A manual weather city (carbon.login_background.weather_*) overrides the
 # login page's IP-based lookup, which picks the proxy exit location when
 # the browser goes through a proxy.
@@ -657,6 +658,24 @@ weather_lat() { v=$(uci -q get carbon.login_background.weather_lat 2>/dev/null);
 weather_lon() { v=$(uci -q get carbon.login_background.weather_lon 2>/dev/null); valid_coord "$v" 180 && printf '%s' "$v"; }
 weather_name() { sanitize_line "$(uci -q get carbon.login_background.weather_name 2>/dev/null)"; }
 weather_query() { sanitize_line "$(uci -q get carbon.login_background.weather_city 2>/dev/null)"; }
+# Card opacity: a plain decimal in [0, 1] with at most two fraction
+# digits (the settings slider steps by 0.05). Anything else is rejected
+# on save and ignored (treated as 1) when read back.
+valid_opacity() {
+	printf '%s\n' "$1" | grep -Eq '^(0(\.[0-9]{1,2})?|1(\.0{1,2})?)$'
+}
+# Canonical form without trailing zeros: 0.50 -> 0.5, 1.00 -> 1, 0.05 stays.
+normalize_opacity() {
+	case "$1" in
+		*.*) v=$(printf '%s' "$1" | sed 's/0*$//; s/\.$//') ;;
+		*) v=$1 ;;
+	esac
+	printf '%s' "${v:-0}"
+}
+login_opacity() {
+	v=$(uci -q get carbon.login_background.opacity 2>/dev/null)
+	if valid_opacity "$v"; then normalize_opacity "$v"; else printf 1; fi
+}
 login_bg_meta() {
 	bg_title=''; bg_copyright=''; bg_date=''
 	[ -f "$logo_dir/login-bg.txt" ] && [ ! -L "$logo_dir/login-bg.txt" ] || return 0
@@ -686,6 +705,7 @@ write_login_bg_state() {
 		printf '%s\n' "$(weather_lat)"
 		printf '%s\n' "$(weather_lon)"
 		printf '%s\n' "$(weather_name)"
+		printf '%s\n' "$(login_opacity)"
 	} > "$logo_dir/.login-bg.txt.new" && chmod 644 "$logo_dir/.login-bg.txt.new" &&
 	mv -f "$logo_dir/.login-bg.txt.new" "$logo_dir/login-bg.txt"
 }
@@ -725,6 +745,7 @@ login_bg_fields() {
 	json_add_string weather_name "$(weather_name)"
 	json_add_string weather_lat "$(weather_lat)"
 	json_add_string weather_lon "$(weather_lon)"
+	json_add_string login_opacity "$(login_opacity)"
 }
 login_bg_reply() {
 	json_init
@@ -743,6 +764,12 @@ save_login_position() {
 	[ -f /etc/config/carbon ] || touch /etc/config/carbon || return 1
 	uci set carbon.login_background=login_background &&
 	uci set "carbon.login_background.position=$1" &&
+	uci commit carbon || { uci -q revert carbon.login_background || :; return 1; }
+}
+save_login_opacity() {
+	[ -f /etc/config/carbon ] || touch /etc/config/carbon || return 1
+	uci set carbon.login_background=login_background &&
+	uci set "carbon.login_background.opacity=$1" &&
 	uci commit carbon || { uci -q revert carbon.login_background || :; return 1; }
 }
 save_weather_city() { # query, resolved name, lat, lon
@@ -858,11 +885,12 @@ bing_refresh() {
 	return 0
 }
 set_login_background() {
-	action=''; mode=''; city=''
+	action=''; mode=''; city=''; opacity=''
 	json_load "$input" 2>/dev/null || { error_reply invalid_login_bg; return; }
 	json_get_var action action
 	json_get_var mode mode
 	json_get_var city city
+	json_get_var opacity opacity
 	case "$action" in
 		set_mode)
 			case "$mode" in default|custom|bing) ;; *) error_reply invalid_login_bg; return ;; esac
@@ -893,6 +921,12 @@ set_login_background() {
 		set_position)
 			case "$mode" in center|left) ;; *) error_reply invalid_login_bg; return ;; esac
 			save_login_position "$mode" || { error_reply state; return; }
+			write_login_bg_state "$(login_bg_mode)" || { error_reply state; return; }
+			login_bg_reply
+			;;
+		set_opacity)
+			valid_opacity "$opacity" || { error_reply invalid_login_bg; return; }
+			save_login_opacity "$(normalize_opacity "$opacity")" || { error_reply state; return; }
 			write_login_bg_state "$(login_bg_mode)" || { error_reply state; return; }
 			login_bg_reply
 			;;
@@ -937,7 +971,7 @@ set_login_background() {
 }
 
 case "$1" in
-	list) printf '%s\n' '{"status":{},"check":{},"upgrade":{"version":""},"configure":{"mirror":""},"logo":{"action":""},"set_default_home":{"enabled":""},"set_content_width":{"width":""},"set_dashboard":{"action":"","hero":"","topology":"","sections":"","monitor":"","tiles":"","details":""},"set_simple_menu":{"action":"","common":"","system":""},"set_login_background":{"action":"","mode":"","city":""}}' ;;
+	list) printf '%s\n' '{"status":{},"check":{},"upgrade":{"version":""},"configure":{"mirror":""},"logo":{"action":""},"set_default_home":{"enabled":""},"set_content_width":{"width":""},"set_dashboard":{"action":"","hero":"","topology":"","sections":"","monitor":"","tiles":"","details":""},"set_simple_menu":{"action":"","common":"","system":""},"set_login_background":{"action":"","mode":"","city":"","opacity":""}}' ;;
 	call)
 		input=$(cat)
 		prepare || { error_reply state; exit 0; }

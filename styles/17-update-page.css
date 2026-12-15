@@ -185,6 +185,9 @@
 .cb-loginbg-buttons { display: flex; gap: .6rem; flex-wrap: wrap; }
 .cb-weather-row { display: flex; gap: .6rem; align-items: center; }
 .cb-weather-row input { flex: 1; min-width: 10rem; height: 34px; margin: 0; }
+.cb-opacity-row { display: flex; gap: .75rem; align-items: center; min-width: 14rem; }
+.cb-opacity-range { flex: 1; min-width: 10rem; margin: 0; accent-color: var(--cb-accent, #007aff); }
+.cb-opacity-value { min-width: 2.6em; font-family: var(--cb-mono); font-size: .85rem; text-align: right; }
 
 /* "?" toggletip next to a heading: hover / keyboard focus shows, click pins */
 .cb-hint { position: relative; display: inline-flex; }

@@ -1321,6 +1321,34 @@ test('manual weather city geocodes on the router, mirrors coords and keeps old v
 	assert.deepEqual(b.state().slice(5, 8), ['', '', '']);
 });
 
+test('login card opacity saves to UCI, mirrors to state line 9 and rejects out of range', () => {
+	const b = loginBgBackend();
+	/* default is 1 (current glass look) before anything is saved */
+	let r = b.call({ action: 'set_position', mode: 'left' });
+	assert.equal(r.login_opacity, '1');
+	assert.equal(b.state()[8], '1');
+	r = b.call({ action: 'set_opacity', opacity: '0.65' });
+	assert.equal(r.login_opacity, '0.65');
+	assert.equal(b.readUci('carbon.login_background.opacity'), '0.65');
+	assert.equal(b.state()[8], '0.65');
+	assert.equal(b.state()[4], 'left', 'position line kept');
+	/* normalization: trailing zeros dropped, bounds accepted */
+	assert.equal(b.call({ action: 'set_opacity', opacity: '0.50' }).login_opacity, '0.5');
+	assert.equal(b.call({ action: 'set_opacity', opacity: '0' }).login_opacity, '0');
+	assert.equal(b.state()[8], '0');
+	assert.equal(b.call({ action: 'set_opacity', opacity: '1.00' }).login_opacity, '1');
+	/* mode/weather switches keep the opacity line */
+	b.call({ action: 'set_opacity', opacity: '0.35' });
+	r = b.call({ action: 'set_mode', mode: 'default' });
+	assert.equal(r.login_opacity, '0.35');
+	assert.equal(b.state()[8], '0.35');
+	/* out of range / malformed values are rejected, old value kept */
+	for (const bad of ['1.5', '-0.1', '2', 'abc', '', '0.123', '.5', '1e0', '0,5'])
+		assert.deepEqual(b.call({ action: 'set_opacity', opacity: bad }), { error: 'invalid_login_bg' }, bad);
+	assert.equal(b.readUci('carbon.login_background.opacity'), '0.35');
+	assert.equal(b.state()[8], '0.35');
+});
+
 test('settings ACL and RPC schema expose set_login_background for writing only', () => {
 	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json', 'utf8'))['luci-theme-carbon-update'];
 	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_login_background'));
@@ -1331,7 +1359,7 @@ test('settings ACL and RPC schema expose set_login_background for writing only',
 		const rpc = path.join(dir, 'luci.carbon_update');
 		fs.writeFileSync(rpc, SCRIPT.replace('. /usr/share/libubox/jshn.sh', `. "${JSHN}"`));
 		const schema = JSON.parse(execFileSync(process.env.CARBON_TEST_SH || 'sh', [rpc, 'list'], { encoding: 'utf8' }));
-		assert.deepEqual(schema.set_login_background, { action: '', mode: '', city: '' });
+		assert.deepEqual(schema.set_login_background, { action: '', mode: '', city: '', opacity: '' });
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}

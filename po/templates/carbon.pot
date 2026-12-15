@@ -603,6 +603,10 @@ msgid "Login background saved."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login card opacity"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login card position"
 msgstr ""
 
@@ -1015,6 +1019,10 @@ msgstr ""
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Traffic interface"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
 msgstr ""
 
 #: htdocs/luci-static/carbon/carbon.js
