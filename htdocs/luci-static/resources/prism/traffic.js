@@ -3,8 +3,12 @@
 'require fs';
 'require rpc';
 
-/* Prefer nlbwmon; only read existing nft counters when nlbwmon is unavailable. */
+/* Prefer nlbwmon, then existing nft counters, then the backend's
+ * conntrack-accounting aggregate (luci.prism_dashboard client_traffic).
+ * The conntrack totals cover live connections only and can fall as
+ * connections expire; the renderer treats a fall as a counter reset. */
 const callConfig = rpc.declare({ object: 'uci', method: 'get', params: ['config'], expect: { values: {} } });
+const callClientTraffic = rpc.declare({ object: 'luci.prism_dashboard', method: 'client_traffic', expect: { '': {} }, reject: true, nobatch: true });
 let config = null, configAt = 0;
 
 function interval(values) {
@@ -74,7 +78,17 @@ return baseclass.extend({
 		} catch (e) { /* Missing or failed collector: try the fallback. */ }
 		// Recheck unavailable configuration on the next poll, including new installs.
 		config = null;
-		try { return await nftSample(); }
-		catch (e) { return null; }
+		try {
+			const sample = await nftSample();
+			if (sample) return sample;
+		} catch (e) { /* fall through to conntrack accounting */ }
+		try {
+			const result = await callClientTraffic();
+			if (result && result.available && Array.isArray(result.columns) &&
+			    Array.isArray(result.data) && result.data.length)
+				return { source: 'conntrack', interval: 5,
+					columns: result.columns, data: result.data };
+		} catch (e) { /* backend absent: no per-client source */ }
+		return null;
 	}
 });

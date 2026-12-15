@@ -1,6 +1,6 @@
 'use strict';
 
-// Prism dashboard page (admin/prism/dashboard): menu registration, the old
+// Prism dashboard page (admin/status/prism-dashboard): menu registration, the old
 // overview dashboard staying untouched, and honesty constraints on the new
 // dashboard script/styles — no CDN or external resource loads, no fabricated
 // NAT-type / app-identification copy, no hover animation on the big cards.
@@ -17,10 +17,14 @@ function read(rel) {
 	return fs.readFileSync(rel, 'utf8');
 }
 
-test('menu registers admin/prism/dashboard without overriding status/overview', () => {
+test('menu registers admin/status/prism-dashboard without overriding status/overview', () => {
 	const menu = JSON.parse(read('root/usr/share/luci/menu.d/luci-theme-prism.json'));
-	const entry = menu['admin/prism/dashboard'];
-	assert.ok(entry, 'menu json must contain admin/prism/dashboard');
+	const entry = menu['admin/status/prism-dashboard'];
+	assert.ok(entry, 'menu json must contain admin/status/prism-dashboard');
+	assert.ok(!('admin/prism' in menu) && !('admin/prism/dashboard' in menu),
+		'no standalone Prism category');
+	assert.ok(entry.order > 1 && entry.order < 2,
+		'dashboard sits right after Overview (order 1), before Routes (order 2)');
 	assert.ok(entry.title, 'dashboard menu entry needs a title');
 	assert.equal(entry.action && entry.action.type, 'view');
 	assert.match(String(entry.action.path || ''), /dashboard/);
@@ -28,6 +32,231 @@ test('menu registers admin/prism/dashboard without overriding status/overview', 
 	   shadow it, and the existing settings page stays registered */
 	assert.ok(!('admin/status/overview' in menu), 'menu json must not override admin/status/overview');
 	assert.ok(menu['admin/system/prism-update'], 'existing prism-update entry must remain');
+});
+
+test('device label: real model wins, DMI placeholder falls back to CPU line', () => {
+	const vm = require('node:vm');
+	const sandbox = { window: {}, document: {} };
+	vm.runInNewContext(read('htdocs/luci-static/prism/dashboard.js'), sandbox);
+	const internals = sandbox.window.PrismDashboard._internals;
+	const board = { model: 'Default string Default string', release: { target: 'x86/64' } };
+	assert.equal(internals.deviceLabel(board, 'Intel(R) N150 x 4C 4T'),
+		'Intel(R) N150 x 4C 4T');
+	assert.equal(internals.deviceLabel(board, ''), 'x86/64');
+	assert.equal(internals.deviceLabel({ model: 'Xiaomi Redmi Router AX6000' },
+		'Intel(R) N150 x 4C 4T'), 'Xiaomi Redmi Router AX6000');
+	assert.equal(internals.deviceLabel({ model: 'To be filled by O.E.M.' }, ''), null);
+	const model = internals.buildModel({ board }, { deviceLabel: 'Intel(R) N150 x 4C 4T' });
+	assert.equal(model.model, 'Intel(R) N150 x 4C 4T',
+		'hero/topology model must match the sidebar label');
+	const view = read('htdocs/luci-static/resources/view/prism/dashboard.js');
+	assert.match(view, /dataset\.deviceLabel/,
+		'view passes the template device label to the renderer');
+});
+
+test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
+	const vm = require('node:vm');
+	const sandbox = { window: {}, document: {} };
+	vm.runInNewContext(read('htdocs/luci-static/prism/dashboard.js'), sandbox);
+	const internals = sandbox.window.PrismDashboard._internals;
+	const lease = (hostname, ipaddr, macaddr) => ({ hostname, ipaddr, macaddr, expires: 3600 });
+	const model = internals.buildModel({
+		board: { hostname: 'ImmortalWrt', model: 'Default string Default string',
+			release: { target: 'x86/64' } },
+		interfaces: [
+			{ interface: 'lan', up: true, proto: 'static', device: 'br-lan', l3_device: 'br-lan',
+				'ipv4-address': [{ address: '192.168.100.1', mask: 24 }] },
+			{ interface: 'wan', up: true, proto: 'pppoe', device: 'eth0', l3_device: 'pppoe-wan',
+				'ipv4-address': [{ address: '10.4.0.149', mask: 32 }] }
+		],
+		devices: { 'br-lan': { type: 'bridge', 'bridge-members': ['eth1', 'eth2', 'phy0-ap0'] } },
+		leases: { dhcp_leases: [
+			lease('iPhone-15', '192.168.100.23', 'a6:83:e7:2c:91:0f'),   /* Wi-Fi, Apple */
+			lease('zhimi-airpurifier', '192.168.100.110', '8c:d0:b2:8a:2f:01'), /* Wi-Fi, Xiaomi */
+			lease('DESKTOP-7Q2K', '192.168.100.20', 'e4:c7:67:12:7d:c4'), /* wired, PC */
+			lease('MacBook-Air', '192.168.100.31', 'f0:ee:7a:91:aa:12'),  /* unknown, Apple */
+			lease('container', '172.17.0.2', '02:42:ac:11:00:02'),       /* Docker: filtered */
+			lease('old-phone', '192.168.100.44', 'a6:83:e7:2c:91:99')    /* inactive lease */
+		] },
+		stations: [
+			{ ifname: 'phy1-ap0', mac: 'a6:83:e7:2c:91:0f', signal: -48 },
+			{ ifname: 'phy0-ap0', mac: '8c:d0:b2:8a:2f:01', signal: -71 }
+		],
+		topologyWired: { hosts: [{ mac: 'e4:c7:67:12:7d:c4', port: 'eth1', seen: 12 }] },
+		neighbors: 'IP address       HW type     Flags       HW address            Mask     Device\n' +
+			'192.168.100.31   0x1         0x2         f0:ee:7a:91:aa:12     *        br-lan\n' +
+			'172.17.0.2       0x1         0x2         02:42:ac:11:00:02     *        docker0\n',
+		wireless: {
+			radio0: { up: true, config: { band: '2g', channel: '6' }, interfaces: [
+				{ ifname: 'phy0-ap0', config: { mode: 'ap', ssid: 'Home' } } ] },
+			radio1: { up: true, config: { band: '5g', channel: '149' }, interfaces: [
+				{ ifname: 'phy1-ap0', config: { mode: 'ap', ssid: 'Home-5G' } } ] }
+		},
+		openclash: { present: true, running: true, mode: 'rule', node: 'HK-01', delay: 247 }
+	}, { deviceLabel: 'Intel(R) N150 x 4C 4T' });
+	assert.equal(model.model, 'Intel(R) N150 x 4C 4T',
+		'core node label falls back to the CPU line, never Default string');
+
+	assert.equal(model.clients.length, 5, 'Docker container is not a LAN client');
+	assert.equal(model.clients.filter((c) => c.active).length, 4,
+		'bare lease without station/FDB/ARP evidence is inactive');
+	const branches = internals.topologyBranches(model);
+	assert.equal(branches.map((b) => b.title).join(','), 'LAN,Wi-Fi',
+		'topology shows LAN and Wi-Fi branches only, no OpenClash node');
+	assert.ok(!JSON.stringify(branches).includes('OpenClash'));
+	const [lan, wifi] = branches;
+	assert.equal(lan.badge, '1 devices', 'LAN badge counts wired active clients');
+	assert.equal(lan.lines.length, 0, 'LAN node shows name + badge only, no detail lines');
+	assert.equal(wifi.badge, '2 devices', 'Wi-Fi counts assoclist-confirmed clients');
+	assert.equal(wifi.lines.length, 0, 'Wi-Fi node shows name + badge only, no SSID/band lines');
+	assert.ok(!JSON.stringify(branches).includes('br-lan') &&
+		!JSON.stringify(branches).includes('Home'),
+		'branch nodes carry no bridge/SSID detail');
+	/* one merged brand-leaf group generated from the brands actually
+	 * present among active clients (here Apple + Xiaomi; the unbranded
+	 * desktop aggregates into "Other devices", always last), with
+	 * total counts over the same active clients as the online list,
+	 * regardless of access kind (inactive old-phone excluded;
+	 * unknown-access MacBook counted in its brand total, matching the
+	 * rows the leaf click filter shows). Branches themselves carry no
+	 * leaves; both link into the same group. */
+	assert.ok(!('leaves' in lan) && !('leaves' in wifi),
+		'branches carry no per-branch leaves');
+	const leaves = internals.topologyLeaves(model);
+	assert.equal(leaves.map((l) => [l.title, l.group, l.access, l.sub].join('|')).join(','),
+		'Apple ecosystem|apple|online|2 devices \u2192,' +
+		'Xiaomi smart home|xiaomi|online|1 devices \u2192,' +
+		'Other devices|other|online|1 devices \u2192');
+	/* dynamic brands: whatever brands the active clients have get a
+	 * leaf (Samsung / OPPO / Huawei here, with their glyphs), sorted
+	 * by count, unknown aggregated last, inactive brands absent; the
+	 * leaf key is exactly what the client-list filter matches on */
+	const dynClients = [
+		{ active: true, group: 'pc', brand: 'Samsung', brandKey: 'samsung', brandGlyph: { m: 'S', bg: '#1428A0' } },
+		{ active: true, group: 'pc', brand: 'Samsung', brandKey: 'samsung', brandGlyph: { m: 'S', bg: '#1428A0' } },
+		{ active: true, group: 'pc', brand: 'OPPO', brandKey: 'oppo', brandGlyph: { m: 'O', bg: '#2D683D' } },
+		{ active: true, group: 'pc', brand: 'Huawei', brandKey: 'huawei', brandGlyph: { p: 'M0 0h24v24H0z', bg: '#FF0000' } },
+		{ active: true, group: 'apple', brand: null, brandKey: null, brandGlyph: null },
+		{ active: true, group: 'pc', brand: null, brandKey: null, brandGlyph: null },
+		{ active: true, group: 'pc', brand: null, brandKey: null, brandGlyph: null },
+		{ active: false, group: 'pc', brand: 'vivo', brandKey: 'vivo', brandGlyph: { m: 'v' } }
+	];
+	const dynLeaves = internals.topologyLeaves({ clients: dynClients });
+	assert.equal(dynLeaves.map((l) => [l.title, l.group, l.sub].join('|')).join(','),
+		'Samsung|samsung|2 devices \u2192,' +
+		'Apple ecosystem|apple|1 devices \u2192,' +
+		'Huawei|huawei|1 devices \u2192,' +
+		'OPPO|oppo|1 devices \u2192,' +
+		'Other devices|other|2 devices \u2192',
+		'leaves follow the actual active brands, other last, inactive excluded');
+	assert.equal(dynLeaves[0].glyph.m, 'S', 'leaf carries the brand glyph for its icon');
+	assert.equal(dynLeaves[2].glyph.bg, '#FF0000');
+	dynLeaves.forEach((leaf) => {
+		const rows = dynClients.filter((c) => c.active &&
+			internals.clientBrandKey(c) === leaf.group).length;
+		assert.equal(leaf.sub, rows + ' devices \u2192',
+			'leaf count matches the rows its click filter shows: ' + leaf.title);
+	});
+	assert.equal(internals.topologyLeaves({ clients: [] })[0].group, 'other',
+		'no active clients still shows a single other-devices leaf');
+	/* brand leaves fold by default: many brands show only the
+	 * first few, a list barely over the limit stays whole, and
+	 * expanding reveals every leaf */
+	const manyLeaves = Array.from({ length: 11 }, (_, i) => ({ group: 'b' + i }));
+	const folded = internals.visibleTopologyLeaves(manyLeaves, false);
+	assert.equal(folded.leaves.length, 4, 'folded leaves show the first few brands');
+	assert.equal(folded.hidden, 7, 'folded leaves count the hidden brands');
+	assert.equal(folded.collapsible, true);
+	const unfolded = internals.visibleTopologyLeaves(manyLeaves, true);
+	assert.equal(unfolded.leaves.length, 11, 'expanded leaves show every brand');
+	assert.equal(unfolded.hidden, 0);
+	assert.equal(unfolded.collapsible, true, 'expanded list can fold back');
+	assert.equal(internals.visibleTopologyLeaves(manyLeaves.slice(0, 5), false).collapsible,
+		false, 'five brands are shown whole, no toggle hiding one leaf');
+	assert.equal(internals.visibleTopologyLeaves(manyLeaves.slice(0, 5), false).leaves.length, 5);
+	assert.equal(internals.visibleTopologyLeaves(manyLeaves.slice(0, 3), false).collapsible, false);
+	assert.ok(!JSON.stringify(branches).match(/Wired clients|Wireless clients/),
+		'no wired/wireless terminal leaves in the topology');
+	/* client header: title is Clients, an online/offline capsule
+	 * sits right after it (offline lists the inactive devices),
+	 * and all/wired/wireless access tabs stay on the right with
+	 * search; leaf clicks set the internal brand filter on the
+	 * online tab, tab clicks clear it */
+	const dashSource = read('htdocs/luci-static/prism/dashboard.js');
+	assert.match(dashSource, /\['online', 'offline'\]/,
+		'status capsule is online/offline');
+	assert.match(dashSource, /\['all', 'wired', 'wifi'\]/,
+		'access tabs are all/wired/wireless');
+	assert.match(dashSource, /pd-clients-card', t\('Clients'\)/,
+		'clients card title is Clients');
+	assert.match(dashSource, /insertBefore\(statusBar/,
+		'status capsule sits right after the title');
+	assert.match(dashSource, /state\.clientAccess !== 'all'/,
+		'access tabs filter the client list');
+	assert.match(dashSource, /offlineClients = allClients \? allClients\.filter\(function \(c\) \{\s*return !isActiveClient\(c\);/,
+		'offline tab shows the inactive devices');
+	assert.match(dashSource, /state\.clientTab = access \|\| 'online'/,
+		'leaf click lands on the online tab');
+	assert.match(dashSource, /state\.clientBrand = key/,
+		'leaf click filters clients by brand');
+	assert.match(dashSource, /clientBrandKey\(c\) !== state\.clientBrand/,
+		'client list filters on the dynamic brand key, not the fixed group');
+	assert.match(dashSource, /glyphAvatar\(leaf\.glyph/,
+		'topology leaves show the brand icon');
+	/* mainstream brands carry real glyph paths, not letter monograms */
+	const brandData = JSON.parse(read('htdocs/luci-static/prism/brands.js')
+		.match(/C\.BRAND_DATA = (\{.*\});/)[1]);
+	for (const key of ['samsung', 'oppo', 'vivo', 'honor', 'sony',
+		'lenovo', 'asus', 'synology', 'roku'])
+		assert.ok(brandData.brands[key].p && !brandData.brands[key].m,
+			key + ' uses its brand glyph, not a letter');
+	assert.match(dashSource, /topoLeavesExpanded: false/,
+		'brand leaves start folded');
+	assert.match(dashSource, /visibleTopologyLeaves\(\s*topologyLeaves\(model, isActiveClient\), state\.topoLeavesExpanded\)/,
+		'painted leaves go through the fold helper');
+	assert.doesNotMatch(dashSource, /Collapse branches|Expand branches|topoCollapsed|pd-leaf-toggle/,
+		'no collapse-branches button or expand row under the leaves');
+	assert.match(dashSource, /connCapsule, natCapsule, leavesToggleBtn/,
+		'leaf expand/collapse control sits at the topology header right');
+	assert.match(dashSource, /leavesToggleBtn\.hidden = !collapsible/,
+		'leaf toggle hides when there is nothing to fold');
+	assert.match(dashSource, /t\('Expand'\) \+ ' \\u00b7 ' \+ t\('\+\%d more', leafView\.hidden\)/,
+		'folded toggle label shows how many brands are hidden');
+	assert.match(dashSource, /'\\u25b4 ' \+ t\('Show less'\)/,
+		'expanded toggle label collapses the leaves');
+	assert.match(dashSource, /state\.clientBrand = null/,
+		'tab click clears the brand filter');
+	assert.match(dashSource, /topoNodes\.leaves\.forEach/,
+		'both branches draw flow links into the same merged leaves');
+	assert.match(dashSource, /class: 'pd-link-dot'[^}]*opacity: 0/,
+		'flow dots start invisible so a not-yet-started SMIL motion leaves no blob at the canvas origin');
+	assert.match(dashSource, /attributeName: 'opacity', values: '0;1;1'/,
+		'flow dots fade in via SMIL in lockstep with their motion');
+	/* USB icon is the standard trident (circle/arrow/square) */
+	assert.match(dashSource, /standard USB trident/);
+	/* LAN / Wi-Fi nodes: name + badge row vertically centered */
+	const dashCss = read('styles/20-prism-dashboard.css');
+	assert.match(dashCss, /\.pd-node-slot \{ flex: 1; display: flex;/,
+		'branch slots fill the column height');
+	assert.match(dashCss, /\.pd-node-lan \.pd-node-head, \.pd-node-wifi \.pd-node-head \{ margin-bottom: 0; \}/,
+		'LAN/Wi-Fi head has no bottom margin offsetting the centering');
+
+	/* no wireless hardware/data: Wi-Fi branch says so instead of inventing */
+	const bare = internals.buildModel({ leases: { dhcp_leases: [] } });
+	const bareBranches = internals.topologyBranches(bare);
+	assert.equal(bareBranches.map((b) => b.title).join(','), 'LAN,Wi-Fi');
+	assert.equal(bareBranches[1].badge, 'No wireless');
+	assert.equal(bareBranches[1].lines.length, 0, 'no detail line even without wireless');
+});
+
+test('live traffic tabs are WAN/LAN only and the legend carries the chart peak', () => {
+	const source = read('htdocs/luci-static/prism/dashboard.js');
+	assert.match(source, /\[\['wan', 'WAN'\], \['lan', 'LAN'\]\]/,
+		'traffic tabs must be WAN and LAN only');
+	assert.doesNotMatch(source, /'clash', 'OpenClash'/,
+		'no OpenClash traffic tab');
+	assert.match(source, /pd-legend-peak/, 'upload legend has a peak annotation');
+	assert.match(source, /pd-legend-peak/, 'peak legend item present');
 });
 
 test('menu-prism still mounts the old dashboard only on status/overview', () => {
@@ -65,15 +294,20 @@ test('dashboard.js loads no CDN or external resources; only the NAT test link is
 	assert.doesNotMatch(source, /\bfetch\s*\(\s*['"]https?:/i, 'no external fetch');
 });
 
-test('dashboard.js carries no fabricated NAT-type or app-identification copy', () => {
+test('dashboard.js carries no fabricated NAT-type copy; DPI is honest about its source', () => {
 	const source = read('htdocs/luci-static/prism/dashboard.js');
 	/* a "检测 NAT 类型" button linking to the external test above is fine;
-	   claiming a cone/symmetric result, or identifying apps, is not —
-	   the router has no such data source */
+	   claiming a cone/symmetric result is not. The DPI card is allowed
+	   only with its honest source labelling: OpenClash host aggregates,
+	   inferred categories, and an explicit no-source state. */
 	assert.doesNotMatch(source, /锥形|对称型|对称\s*NAT|full[-\s]?cone|restricted\s+cone|symmetric\s+nat/i,
 		'no fabricated NAT type results');
-	assert.doesNotMatch(source.replace(/No DPI data source[^']*/g, ''), /应用识别|应用流量|流量识别|深度包检测|\bDPI\b|app(?:lication)?\s+identification/i,
-		'no app-identification claims');
+	assert.match(source, /Aggregated by host from OpenClash connections/,
+		'DPI card names its real data source');
+	assert.match(source, /No application traffic source/,
+		'DPI card has an explicit no-source state');
+	assert.doesNotMatch(source, /深度包检测|app(?:lication)?\s+identification/i,
+		'no deep-packet-inspection claims');
 });
 
 test('styles/20 dashboard cards have no hover animation', () => {
@@ -114,4 +348,97 @@ test('preview/dashboard.html mounts the dashboard with clearly-labelled mock dat
 	assert.match(html, /PrismDashboard\.mount\(/, 'preview must mount via window.PrismDashboard.mount(el, provider)');
 	assert.match(html, /data-darkmode/, 'preview theme toggle must flip the theme dark-mode attribute');
 	assert.doesNotMatch(html, /https?:\/\//, 'preview must not reference external resources');
+});
+
+test('DPI hosts aggregate into named apps with icons, never bare domains', () => {
+	const vm = require('node:vm');
+	const sandbox = { window: {}, document: {} };
+	vm.runInNewContext(read('htdocs/luci-static/prism/dashboard.js'), sandbox);
+	const internals = sandbox.window.PrismDashboard._internals;
+	const apps = internals.normalizeApps([
+		{ host: 'www.youtube.com', down: 100, up: 10, connections: 5, clients: 2 },
+		{ host: 'rr1---sn.googlevideo.com', down: 50, up: 5, connections: 3, clients: 3 },
+		{ host: 'weixin.qq.com', down: 20, up: 20, connections: 9, clients: 4 },
+		{ host: 'servicewechat.com', down: 5, up: 5, connections: 2, clients: 4 },
+		{ host: 'api.github.com', down: 10, up: 10, connections: 2, clients: 1 },
+		{ host: 'store.steampowered.com', down: 30, up: 1, connections: 1, clients: 1 },
+		{ host: 'api.telegram.org', down: 8, up: 8, connections: 4, clients: 2 }
+	]);
+	assert.equal(apps.map((a) => a.name).join(','),
+		'YouTube,\u5fae\u4fe1,Steam,GitHub,Telegram');
+	const yt = apps[0];
+	assert.equal(yt.down, 150, 'googlevideo folds into YouTube');
+	assert.equal(yt.connections, 8);
+	assert.equal(yt.hosts.length, 2);
+	assert.ok(yt.bg && yt.mono, 'app carries a brand colour + monogram icon');
+	assert.equal(apps.find((a) => a.key === 'wechat').hosts.length, 2);
+	const source = read('htdocs/luci-static/prism/dashboard.js');
+	assert.match(source, /pd-app-brand/, 'app tiles render the brand icon');
+	assert.doesNotMatch(source, /'pd-app-name', text: a\.host/,
+		'app tile title is the app name, not the bare domain');
+});
+
+test('USB ports are numbered per version, companions folded, empty shown', () => {
+	const vm = require('node:vm');
+	const sandbox = { window: {}, document: {} };
+	vm.runInNewContext(read('htdocs/luci-static/prism/dashboard.js'), sandbox);
+	const internals = sandbox.window.PrismDashboard._internals;
+	const devices = internals.normalizeUsb([
+		{ path: '2-1', product: 'USB LAN', idVendor: '0bda', idProduct: '8153', speed: '5000', netDev: 'eth4' },
+		{ path: '1-3', product: 'Keyboard', idVendor: '046d', idProduct: 'c31c', speed: '12' },
+		{ path: '1-5', product: 'Bluetooth', idVendor: '8087', idProduct: '0026', speed: '12' }
+	]);
+	const info = internals.normalizeUsbPorts([
+		{ bus: 2, port: 1, speed: '5000', removable: 'removable', connectType: 'hotplug' },
+		{ bus: 2, port: 2, speed: '5000', removable: 'removable', connectType: 'hotplug' },
+		{ bus: 1, port: 1, speed: '480', removable: 'removable', companionBus: 2, companionPort: 1 },
+		{ bus: 1, port: 2, speed: '480', removable: 'removable', companionBus: 2, companionPort: 2 },
+		{ bus: 1, port: 3, speed: '480', removable: 'removable' },
+		{ bus: 1, port: 4, speed: '480', removable: 'removable' },
+		{ bus: 1, port: 5, speed: '480', removable: 'fixed', connectType: 'hardwired' }
+	], devices);
+	assert.equal(info.tiles.map((t) => t.label + ':' + t.connected).join(','),
+		'USB3.0-1:true,USB3.0-2:false,USB2.0-1:true,USB2.0-2:false',
+		'one tile per physical socket, USB2 companions folded into USB3');
+	assert.equal(info.tiles[0].devices[0].name, 'USB LAN');
+	assert.equal(info.tiles[2].devices[0].name, 'Keyboard');
+	assert.equal(info.unassigned.map((d) => d.name).join(','), 'Bluetooth',
+		'fixed internal devices stay plain rows, not port tiles');
+	const view = read('htdocs/luci-static/resources/view/prism/dashboard.js');
+	assert.match(view, /usbPorts/, 'view enumerates physical USB ports');
+	assert.match(view, /connect_type/, 'view reads the hotplug flag');
+});
+
+test('traffic peak matches upload/download style, no y-axis peak label', () => {
+	const source = read('htdocs/luci-static/prism/dashboard.js');
+	assert.match(source, /pd-legend-dot pd-peak-dot/,
+		'peak carries a blue block marker like upload/download');
+	assert.match(source, /pd-legend-value pd-peak-value/,
+		'peak value uses the legend value style');
+	assert.doesNotMatch(source, /chartMax|pd-chart-max/,
+		'no right-side y-axis peak scale on WAN/LAN charts');
+	const css = read('styles/20-prism-dashboard.css');
+	assert.match(css, /\.pd-peak-dot \{ background: var\(--cb-blue/,
+		'peak marker is blue');
+	assert.doesNotMatch(css, /pd-chart-max/);
+});
+
+test('module switches/order live in Prism Theme Settings, not on the dashboard hero', () => {
+	const dash = read('htdocs/luci-static/prism/dashboard.js');
+	assert.doesNotMatch(dash, /pd-customize|customizeBtn|customizePanel/,
+		'no customize button or panel on the dashboard page');
+	assert.match(dash, /prism\.dashboard\.modules\.v1/,
+		'dashboard still applies the saved module layout');
+	const settings = read('htdocs/luci-static/resources/view/system/prism-update.js');
+	assert.match(settings, /dashboardModulesSection\(\)/,
+		'settings page renders the module switches/order section');
+	assert.match(settings, /group\(tr\('Customize'\), \[dashboardSection\(data\), dashboardModulesSection\(\), simpleMenuSection\(data\)\]\)/,
+		'module section sits in the Customize group');
+	assert.match(settings, /prism\.dashboard\.modules\.v1/,
+		'settings writes the same layout key the dashboard reads');
+	assert.match(settings, /cb-dashmod-row/, 'module rows render in settings');
+	const css = read('styles/20-prism-dashboard.css');
+	assert.doesNotMatch(css, /pd-customize/, 'customize panel styles removed');
+	assert.match(read('styles/17-update-page.css'), /\.cb-dashmod-list/,
+		'settings module list styles present');
 });

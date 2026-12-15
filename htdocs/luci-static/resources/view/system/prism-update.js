@@ -576,6 +576,110 @@ function dashboardSection(data) {
 	});
 }
 
+/* ---- Prism dashboard modules: switches + order (same browser-local
+ * layout the dashboard page applies; key shared with dashboard.js) ---- */
+function dashboardModulesSection() {
+	const MODULES = [
+		['hero', tr('Router overview')],
+		['internet', tr('Internet information')],
+		['topology', tr('Network topology') + ' (LAN / Wi-Fi)'],
+		['traffic', tr('Live Traffic') + ' (WAN / LAN)'],
+		['resources', tr('System resources')],
+		['apps', tr('Application traffic (DPI)')],
+		['clients', tr('Clients')],
+		['ports', tr('Physical interfaces') + ' / USB']
+	];
+	const KEY = 'prism.dashboard.modules.v1';
+	const defaults = () => MODULES.map(m => ({ key: m[0], on: true }));
+	const load = () => {
+		try {
+			const parsed = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+			if (!Array.isArray(parsed)) return defaults();
+			const known = {}, seen = {}, out = [];
+			MODULES.forEach(m => { known[m[0]] = true; });
+			parsed.forEach(m => {
+				if (m && known[m.key] && !seen[m.key]) {
+					seen[m.key] = true;
+					out.push({ key: m.key, on: m.on !== false });
+				}
+			});
+			MODULES.forEach(m => { if (!seen[m[0]]) out.push({ key: m[0], on: true }); });
+			return out.some(m => m.on) ? out : defaults();
+		}
+		catch (e) { return defaults(); }
+	};
+	let layout = load();
+	const state = note();
+	const list = E('div', { 'class': 'cb-dashmod-list' });
+	const save = () => {
+		try { window.localStorage.setItem(KEY, JSON.stringify(layout)); } catch (e) { /* private mode */ }
+		state.textContent = tr('Saved.');
+	};
+	const resetButton = E('button', {
+		'type': 'button', 'class': 'cbi-button cbi-button-reset',
+		'click': () => {
+			layout = defaults();
+			try { window.localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+			paint();
+			state.textContent = tr('Default dashboard layout restored.');
+		}
+	}, tr('Restore default'));
+	function paint() {
+		const labelOf = {};
+		MODULES.forEach(m => { labelOf[m[0]] = m[1]; });
+		const onCount = layout.filter(m => m.on).length;
+		const rows = layout.map((m, idx) => {
+			const input = E('input', {
+				'type': 'checkbox', 'aria-label': labelOf[m.key],
+				'change': () => {
+					if (!input.checked && onCount <= 1) {
+						input.checked = true;
+						state.textContent = tr('Keep at least one panel visible.');
+						return;
+					}
+					m.on = input.checked;
+					save();
+					paint();
+				}
+			});
+			input.checked = m.on;
+			input.disabled = !writable();
+			const move = (dir) => {
+				const j = idx + dir;
+				if (j < 0 || j >= layout.length) return;
+				[layout[idx], layout[j]] = [layout[j], layout[idx]];
+				save();
+				paint();
+			};
+			const up = E('button', {
+				'type': 'button', 'class': 'cbi-button cb-dashmod-move',
+				'aria-label': tr('Move up'), 'click': () => move(-1)
+			}, '↑');
+			const down = E('button', {
+				'type': 'button', 'class': 'cbi-button cb-dashmod-move',
+				'aria-label': tr('Move down'), 'click': () => move(1)
+			}, '↓');
+			up.disabled = idx === 0 || !writable();
+			down.disabled = idx === layout.length - 1 || !writable();
+			return E('div', { 'class': 'cb-dashmod-row' + (m.on ? '' : ' is-off') }, [
+				E('span', { 'class': 'cb-dashmod-name' }, labelOf[m.key]),
+				up, down,
+				E('span', { 'class': 'cbi-checkbox' }, [input])
+			]);
+		});
+		if (typeof list.replaceChildren === 'function') list.replaceChildren(...rows);
+		else list.children = rows;
+		resetButton.disabled = !writable();
+	}
+	paint();
+	return row({
+		title: tr('Prism dashboard modules'), status: state,
+		tip: tr('Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser.'),
+		control: actions([resetButton]),
+		extra: [list]
+	});
+}
+
 function simpleMenuSection(data) {
 	let custom = !!data.simple_menu_custom;
 	const canOpen = !!(window.Carbon && typeof window.Carbon.openSimpleMenuCustomizer === 'function');
@@ -773,7 +877,7 @@ return view.extend({
 		return E('div', { 'class': 'cbi-map cb-update' }, [
 			E('h2', {}, tr('Prism Theme Settings')),
 			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), loginPositionSection(data), loginOpacitySection(data), weatherSection(data), widthSection(data)]),
-			group(tr('Customize'), [dashboardSection(data), simpleMenuSection(data)]),
+			group(tr('Customize'), [dashboardSection(data), dashboardModulesSection(), simpleMenuSection(data)]),
 			group(tr('Updates'), [updates.main, updates.notes, mirrorSection(data), updates.log])
 		]);
 	},

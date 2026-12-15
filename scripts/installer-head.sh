@@ -21,7 +21,7 @@ set -e
 VERSION="@VERSION@"
 PKG=luci-theme-prism
 ROOT="${PRISM_ROOT:-}"                             # tests only: alternate root with stub tools on PATH
-DEPS="${PRISM_DEPS-luci-base curl ca-bundle flock}"   # tests only: override the dependency list
+DEPS="${PRISM_DEPS-luci-base curl ca-bundle flock jsonfilter ucode-mod-rtnl}"   # tests only: override the dependency list
 # Files written by the --files mode (and by installers before v1.1.3).
 FILE_PATHS="
 /www/luci-static/prism

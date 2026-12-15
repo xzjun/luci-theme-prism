@@ -104,6 +104,19 @@
 .cb-update .cb-set-fold > pre { font-size: 12px; }
 .cb-update .cb-set-link { font-size: 13px; }
 
+/* Prism dashboard module switches + order (Customize group) */
+.cb-update .cb-dashmod-list { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; }
+.cb-update .cb-dashmod-row {
+	display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+	border-radius: 14px; background: var(--cb-card-2); border: 1px solid var(--cb-border);
+	transition: opacity .25s cubic-bezier(0,0,.2,1);
+}
+.cb-update .cb-dashmod-row.is-off { opacity: .55; }
+.cb-update .cb-dashmod-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
+.cb-update .cb-dashmod-move { padding: 4px 10px; }
+.cb-update .cb-dashmod-move:disabled { opacity: .4; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .cb-update .cb-dashmod-row { transition: none; } }
+
 @media (max-width: 600px) {
 	.cb-update .cb-set-card { padding: 0 16px; }
 	.cb-update .cb-set-card > .cb-set-fold[open]:last-child { padding-bottom: 16px; }

@@ -6,8 +6,8 @@
 'require prism.traffic as traffic';
 
 /*
- * Prism → Prism Dashboard. A standalone page, separate from
- * Status → Overview (which keeps its own dashboard and widgets).
+ * Status → Prism Dashboard (admin/status/prism-dashboard), next to
+ * Status → Overview, which keeps its own dashboard and widgets.
  *
  * This view is only the data layer and the mount point. All rendering
  * lives in /luci-static/prism/dashboard.js, which must define
@@ -301,6 +301,66 @@ const provider = {
 				const ok = r.filter((x) => x && x.value > -40000 && x.value < 200000);
 				return ok.length ? ok : null;
 			})),
+	neighbors: cached(5000, () => readOrNull('/proc/net/arp')),
+	/* USB devices from sysfs; netDev resolves a USB NIC's interface
+	 * name via its interface directory (e.g. 1-2:1.0/net/eth4). */
+	usbDevices: cached(15000, () =>
+		listEntries('/sys/bus/usb/devices', /^\d+-\d+(\.\d+)*$/)
+			.then((devs) => Promise.all(devs.slice(0, 32).map((d) => {
+				const base = '/sys/bus/usb/devices/' + d.name;
+				return Promise.all([
+					readName(base + '/idVendor', ''), readName(base + '/idProduct', ''),
+					readName(base + '/product', ''), readName(base + '/manufacturer', ''),
+					readName(base + '/speed', ''),
+					listEntries('/sys/bus/usb/devices', new RegExp('^' +
+						d.name.replace(/\./g, '\\.') + ':\\d+\\.\\d+$'))
+						.then((ifaces) => Promise.all(ifaces.map((i) =>
+							listEntries('/sys/bus/usb/devices/' + i.name + '/net', /^.+$/)
+								.then((nets) => nets.length ? nets[0].name : null))))
+						.then((names) => names.filter(Boolean)[0] || null)
+						.catch(() => null)
+				]).then(([ vid, pid, product, manufacturer, speed, netDev ]) => ({
+					path: d.name,
+					idVendor: vid || null, idProduct: pid || null,
+					product: product || null, manufacturer: manufacturer || null,
+					speed: speed || null, netDev: netDev,
+					hub: /root hub/i.test(product || '')
+				}));
+			}))).then((list) => list).catch(() => null)),
+	/* Physical USB sockets: root-hub ports with removable /
+	 * connect_type flags and the USB2 companion of a USB3 socket.
+	 * The renderer labels them USB2.0-1 / USB3.0-1 and folds the
+	 * companion entry into its USB3 tile. */
+	usbPorts: cached(15000, () =>
+		listEntries('/sys/bus/usb/devices', /^usb\d+$/)
+			.then((hubs) => Promise.all(hubs.slice(0, 8).map((hub) => {
+				const bus = parseInt(hub.name.slice(3), 10);
+				const base = '/sys/bus/usb/devices/' + hub.name;
+				return Promise.all([
+					readName(base + '/speed', ''),
+					listEntries(base + ':1.0',
+						new RegExp('^usb' + bus + '-port\\d+$'))
+				]).then(([ speed, ports ]) => Promise.all(ports.map((p) => {
+					const port = parseInt(p.name.split('-port')[1], 10);
+					const pdir = base + ':1.0/' + p.name;
+					return Promise.all([
+						readName(pdir + '/removable', ''),
+						readName(pdir + '/connect_type', ''),
+						listEntries(pdir, /^companion$/)
+					]).then(([ removable, connectType, comp ]) => {
+						const m = comp.length && comp[0].target
+							? /usb(\d+)-port(\d+)/.exec(comp[0].target) : null;
+						return {
+							bus: bus, port: port, speed: speed || null,
+							removable: removable || null,
+							connectType: connectType || null,
+							companionBus: m ? parseInt(m[1], 10) : null,
+							companionPort: m ? parseInt(m[2], 10) : null
+						};
+					});
+				})));
+			}))).then((lists) => [].concat.apply([], lists))
+			.catch(() => null)),
 	clientBlocks: cached(10000, () => orNull(callBlockList())),
 	gatewayLatency: cached(10000, () => orNull(callGatewayLatency())),
 	remarks: cached(10000, () => orNull(callRemarkList())),
@@ -335,17 +395,18 @@ provider.refresh = () => {
 		provider.openclash(), provider.wireless(), provider.stations(),
 		provider.topologyWired(), provider.deviceTraffic(),
 		provider.temperatures(), provider.gatewayLatency(),
-		provider.clientBlocks(), provider.remarks()
+		provider.clientBlocks(), provider.remarks(),
+		provider.neighbors(), provider.usbDevices(), provider.usbPorts()
 	]).then(([ board, info, interfaces, devices, leases, hostHints,
 		cpuStat, meminfo, conntrack, openclash, wireless, stations,
 		topologyWired, deviceTraffic, temperatures, gatewayLatency,
-		clientBlocks, remarks ]) => {
+		clientBlocks, remarks, neighbors, usbDevices, usbPorts ]) => {
 		const snapshot = {
 			timestamp: Date.now(),
 			board, info, interfaces, devices, leases, hostHints,
 			cpuStat, meminfo, conntrack, openclash, wireless, stations,
 			topologyWired, deviceTraffic, temperatures, gatewayLatency,
-			clientBlocks, remarks
+			clientBlocks, remarks, neighbors, usbDevices, usbPorts
 		};
 		provider.data = snapshot;
 		subscribers.forEach((cb) => { try { cb(snapshot); } catch (e) { /* renderer error must not stop polling */ } });
@@ -392,8 +453,11 @@ return view.extend({
 
 		let handle = null;
 		try {
+			const app = document.querySelector('.cb-app');
 			handle = window.PrismDashboard.mount(host, provider, {
 				intervalMs: 0,
+				/* same label as the sidebar: real model, else CPU line */
+				deviceLabel: (app && app.dataset && app.dataset.deviceLabel) || '',
 				data: data.snapshot,
 				urls: {
 					overview: L.url('admin', 'status', 'overview'),

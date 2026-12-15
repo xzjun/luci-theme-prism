@@ -371,7 +371,7 @@
 		wireguard: 'lock', nlbw: 'chart', statistics: 'chart', netdata: 'chart', 'temperature': 'thermo',
 		/* system */
 		system: 'gear', admin: 'user', 'package-manager': 'box', opkg: 'box', startup: 'rocket',
-		'prism-update': 'prism',
+		'prism-update': 'prism', 'prism-dashboard': 'prism',
 		crontab: 'clock', mounts: 'disk', leds: 'bulb', flash: 'download', reboot: 'power', plugins: 'puzzle',
 		ttyd: 'terminal', commands: 'terminal', filetransfer: 'upload', fileassistant: 'folder',
 		autoreboot: 'clock', 'argon-config': 'palette', 'design-config': 'palette', 'kucat-config': 'palette',

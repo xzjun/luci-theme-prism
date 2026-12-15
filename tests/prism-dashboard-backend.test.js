@@ -342,13 +342,21 @@ function backend(opts = {}) {
 		prism: path.join(dir, 'prism.cfg'),
 		firewall: path.join(dir, 'firewall.cfg'),
 		openclash: path.join(dir, 'openclash.cfg'),
-		route: path.join(dir, 'route')
+		route: path.join(dir, 'route'),
+		conntrack: path.join(dir, 'nf_conntrack'),
+		arp: path.join(dir, 'arp'),
+		leases: path.join(dir, 'dhcp.leases'),
+		acct: path.join(dir, 'nf_conntrack_acct')
 	};
 	for (const key of ['prism', 'firewall', 'openclash']) {
 		if (!opts.absent || !opts.absent.includes(key))
 			fs.writeFileSync(files[key], '');
 	}
 	fs.writeFileSync(files.route, opts.route !== undefined ? opts.route : ROUTE);
+	fs.writeFileSync(files.conntrack, opts.conntrack !== undefined ? opts.conntrack : '');
+	fs.writeFileSync(files.arp, opts.arp !== undefined ? opts.arp : '');
+	fs.writeFileSync(files.leases, opts.leases !== undefined ? opts.leases : '');
+	fs.writeFileSync(files.acct, opts.acct !== undefined ? opts.acct : '1\n');
 	const pingFixture = path.join(dir, 'ping.txt');
 	fs.writeFileSync(pingFixture, opts.ping !== undefined ? opts.ping : PING_OK);
 
@@ -359,7 +367,11 @@ function backend(opts = {}) {
 		.replace(/^firewall_config=.*$/m, `firewall_config="${files.firewall}"`)
 		.replace(/^firewall_init=.*$/m, `firewall_init="${dir}/no-init"`)
 		.replace(/^openclash_config=.*$/m, `openclash_config="${files.openclash}"`)
-		.replace(/^route_file=.*$/m, `route_file="${files.route}"`);
+		.replace(/^route_file=.*$/m, `route_file="${files.route}"`)
+		.replace(/^conntrack_file=.*$/m, `conntrack_file="${files.conntrack}"`)
+		.replace(/^arp_file=.*$/m, `arp_file="${files.arp}"`)
+		.replace(/^leases_file=.*$/m, `leases_file="${files.leases}"`)
+		.replace(/^acct_file=.*$/m, `acct_file="${files.acct}"`);
 	assert.notEqual(body, SCRIPT, 'script paths rewritten');
 	const script = path.join(dir, 'luci.prism_dashboard');
 	fs.writeFileSync(script, body, { mode: 0o755 });
@@ -450,7 +462,7 @@ function backend(opts = {}) {
 		return entries;
 	};
 	return {
-		dir, stateDir, call, callRaw, list, seed, seedZones, setCurl,
+		dir, stateDir, files, call, callRaw, list, seed, seedZones, setCurl,
 		readState, pingFixture,
 		curlLog: () => argsLog(logs.curl),
 		pingLog: () => argsLog(logs.ping).map((e) => e.args),
@@ -460,22 +472,23 @@ function backend(opts = {}) {
 
 const MAC = 'aa:bb:cc:dd:ee:ff';
 
-test('list declares the six methods; ACL splits read/write; menu depends on it', () => {
+test('list declares the seven methods; ACL splits read/write; menu depends on it', () => {
 	const b = backend();
 	assert.deepEqual(Object.keys(b.list()).sort(), [
-		'block_list', 'block_set', 'gateway_latency',
+		'block_list', 'block_set', 'client_traffic', 'gateway_latency',
 		'openclash_status', 'remark_list', 'remark_set'
 	]);
 	const acl = JSON.parse(fs.readFileSync(path.join(ROOT,
 		'root/usr/share/rpcd/acl.d/luci-theme-prism-dashboard.json'),
 		'utf8'))['luci-theme-prism-dashboard'];
 	assert.deepEqual(acl.read.ubus['luci.prism_dashboard'].sort(), [
-		'block_list', 'gateway_latency', 'openclash_status', 'remark_list']);
+		'block_list', 'client_traffic', 'gateway_latency',
+		'openclash_status', 'remark_list']);
 	assert.deepEqual(acl.write.ubus['luci.prism_dashboard'].sort(), [
 		'block_set', 'remark_set']);
 	const menu = JSON.parse(fs.readFileSync(path.join(ROOT,
 		'root/usr/share/luci/menu.d/luci-theme-prism.json'), 'utf8'));
-	assert.ok(menu['admin/prism/dashboard'].depends.acl
+	assert.ok(menu['admin/status/prism-dashboard'].depends.acl
 		.includes('luci-theme-prism-dashboard'));
 	assert.deepEqual(b.call('nope'), { error: 'invalid' });
 });
@@ -667,13 +680,17 @@ const PROXIES = {
 const CONNECTIONS = {
 	downloadTotal: 123456789, uploadTotal: 987654,
 	connections: [
-		{ metadata: { host: 'www.youtube.com' }, rule: 'DomainSuffix',
+		{ metadata: { host: 'www.youtube.com', sourceIP: '192.168.100.23' },
+			download: 5000000, upload: 200000, rule: 'DomainSuffix',
 			rulePayload: 'youtube.com', chains: ['🇭🇰 香港 01', '🚀 节点选择'] },
-		{ metadata: { host: 'www.youtube.com' }, rule: 'DomainSuffix',
+		{ metadata: { host: 'www.youtube.com', sourceIP: '192.168.100.31' },
+			download: 3000000, upload: 100000, rule: 'DomainSuffix',
 			rulePayload: 'youtube.com', chains: ['🇭🇰 香港 01', '🚀 节点选择'] },
-		{ metadata: { host: 'api.github.com' }, rule: 'GeoSite',
+		{ metadata: { host: 'api.github.com', sourceIP: '192.168.100.23' },
+			download: 400000, upload: 900000, rule: 'GeoSite',
 			rulePayload: 'github', chains: ['🇯🇵 日本 01', '♻️ 自动选择'] },
-		{ metadata: { host: '' }, rule: 'Match', rulePayload: '',
+		{ metadata: { host: '', sourceIP: '192.168.100.20' },
+			download: 1000, upload: 1000, rule: 'Match', rulePayload: '',
 			chains: ['DIRECT'] }
 	]
 };
@@ -718,6 +735,14 @@ test('openclash_status resolves node/delay and distributions; secret never leave
 		{ name: 'DIRECT', count: 1 },
 		{ name: '🇯🇵 日本 01', count: 1 }
 	]);
+	assert.deepEqual(r.apps, [
+		{ host: 'www.youtube.com', down: 8000000, up: 300000,
+			connections: 2, clients: 2, rule: 'DomainSuffix',
+			outbound: '🇭🇰 香港 01' },
+		{ host: 'api.github.com', down: 400000, up: 900000,
+			connections: 1, clients: 1, rule: 'GeoSite',
+			outbound: '🇯🇵 日本 01' }
+	], 'per-host DPI aggregates, empty host excluded');
 	const calls = b.curlLog();
 	assert.deepEqual(calls.map((c) => c.args[c.args.length - 1]),
 		['http://127.0.0.1:9090/proxies', 'http://127.0.0.1:9090/connections'],
@@ -814,4 +839,39 @@ test('oversized RPC input is rejected before parsing', () => {
 	assert.deepEqual(
 		b.call('remark_set', { mac: MAC, note: 'x'.repeat(9000) }),
 		{ error: 'invalid' });
+});
+
+
+test('client_traffic aggregates conntrack accounting per MAC and enables acct', () => {
+	const b = backend({
+		acct: '0\n',
+		arp: 'IP address       HW type     Flags       HW address            Mask     Device\n' +
+			'192.168.100.23   0x1         0x2         A6:83:E7:2C:91:0F     *        br-lan\n',
+		leases: '1893456000 e4:c7:67:12:7d:c4 192.168.100.20 DESKTOP *\n',
+		conntrack:
+			'ipv4     2 tcp      6 431999 ESTABLISHED src=192.168.100.23 dst=1.2.3.4 sport=51000 dport=443 packets=100 bytes=10000 src=1.2.3.4 dst=192.168.100.23 sport=443 dport=51000 packets=200 bytes=90000 [ASSURED] mark=0 use=2\n' +
+			'ipv4     2 udp      17 29 src=8.8.8.8 dst=192.168.100.20 sport=53 dport=53000 packets=1 bytes=100 src=192.168.100.20 dst=8.8.8.8 sport=53000 dport=53 packets=1 bytes=60 [ASSURED] mark=0 use=2\n' +
+			'ipv4     2 tcp      6 100 TIME_WAIT src=172.17.0.2 dst=5.6.7.8 sport=40000 dport=80 packets=1 bytes=500 src=5.6.7.8 dst=172.17.0.2 sport=80 dport=40000 packets=1 bytes=700 mark=0 use=2\n'
+	});
+	const r = b.call('client_traffic');
+	assert.equal(r.available, true);
+	assert.equal(r.source, 'conntrack');
+	assert.deepEqual(r.columns, ['mac', 'rx_bytes', 'tx_bytes']);
+	assert.deepEqual(r.data, [
+		['a6:83:e7:2c:91:0f', 90000, 10000],
+		['e4:c7:67:12:7d:c4', 100, 60]
+	], 'rx=download tx=upload; unmapped docker IP excluded');
+	assert.equal(fs.readFileSync(b.files.acct, 'utf8'), '1\n',
+		'accounting switch turned on');
+	const again = b.call('client_traffic');
+	assert.deepEqual(again.data, r.data, 'short cache serves the same sample');
+});
+
+test('client_traffic reports unavailable when accounting bytes are absent', () => {
+	const b = backend({
+		conntrack: 'ipv4     2 tcp      6 100 ESTABLISHED src=192.168.100.23 dst=1.2.3.4 sport=1 dport=443 [ASSURED] mark=0 use=2\n'
+	});
+	const r = b.call('client_traffic');
+	assert.equal(r.available, false);
+	assert.deepEqual(r.data, []);
 });

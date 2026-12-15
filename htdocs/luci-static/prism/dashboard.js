@@ -128,7 +128,15 @@
 		sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
 		phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/>',
 		monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
-		gauge: '<path d="M4.5 16a7.5 7.5 0 1 1 15 0"/><path d="M12 16l3.5-4.5"/><circle cx="12" cy="16" r="1.3" fill="currentColor" stroke="none"/>'
+		gauge: '<path d="M4.5 16a7.5 7.5 0 1 1 15 0"/><path d="M12 16l3.5-4.5"/><circle cx="12" cy="16" r="1.3" fill="currentColor" stroke="none"/>',
+		play: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',
+		game: '<path d="M7 8h10a5 5 0 0 1 5 5v1a3.5 3.5 0 0 1-6.2 2.2L14.5 15h-5l-1.3 1.2A3.5 3.5 0 0 1 2 14v-1a5 5 0 0 1 5-5z"/><path d="M8 11v4M6 13h4M16.5 11.5h.01M18.5 14h.01"/>',
+		chat: '<path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/>',
+		/* standard USB trident: circle / arrow / square terminals */
+		usb: '<path d="M12 22V6.5M12 17H7.5V9.5M12 13.5h4.7V9"/>' +
+			'<path d="M12 2l2.8 4.5H9.2z" fill="currentColor" stroke="none"/>' +
+			'<circle cx="7.5" cy="6.8" r="2.3" fill="currentColor" stroke="none"/>' +
+			'<rect x="14.6" y="4.8" width="4.2" height="4.2" fill="currentColor" stroke="none"/>'
 	};
 
 	function icon(name, cls) {
@@ -360,7 +368,11 @@
 	var VIRTUAL_DEV = /^(lo|br-|bridge|tun|tap|wg|wireguard|ppp|pppoe|sit|ip6|gre|gretap|vti|vxlan|ifb|docker|veth|bond|dummy|nlmon|erspan|geneve|ipip|6in4|phy\d|wlan|ath|wl\d|ra\d|rai\d|rax\d|mld)/i;
 	var PHYSICAL_NAME = /^(eth|lan|wan|pon|sfp|dsl|usb|enp|eno|ens|em)\d/i;
 
-	function normalizePorts(devices, picks) {
+	function normalizePorts(devices, picks, usbDevices) {
+		var usbDevs = Object.create(null);
+		arr(usbDevices).forEach(function (d) {
+			if (d && d.netDev) usbDevs[d.netDev] = true;
+		});
 		if (!devices) return null;
 		var wanDevs = Object.create(null), lanMembers = Object.create(null);
 		(picks.wans || []).forEach(function (i) {
@@ -388,6 +400,7 @@
 				carrier: carrier,
 				speed: fmtSpeed(d.speed != null ? d.speed : (obj(d.link) && d.link.speed)),
 				counters: devCounters(d),
+				usb: !!usbDevs[name] || /^usb\d/i.test(name),
 				mac: normMac(d.macaddr || d.mac)
 			});
 		});
@@ -595,6 +608,7 @@
 		var rx = num(section.rx_bytes != null ? section.rx_bytes : root.rx_bytes != null ? root.rx_bytes : root.download_total);
 		var tx = num(section.tx_bytes != null ? section.tx_bytes : root.tx_bytes != null ? root.tx_bytes : root.upload_total);
 		if (rx != null && tx != null && rx >= 0 && tx >= 0) out.counters = { rx: rx, tx: tx };
+		out.apps = normalizeApps(root.apps);
 		out.connections = normalizeClashConnections(
 			section.connections != null && typeof section.connections === 'object'
 				? section.connections : root);
@@ -610,15 +624,52 @@
 	 * half, so every surface that shows a group also says "Inferred". */
 	var APPLE_HOST = /iphone|ipad|macbook|imac|mac-?mini|mac-?pro|mac-?studio|apple|airpods|homepod/i;
 	var XIAOMI_HOST = /xiaomi|redmi|zhimi|mijia|chuangmi|yeelink|roborock|dreame|viomi|mibox|mitv|poco|^mi[-_ ]|^mi\d/i;
-	var GROUP_KEYS = ['apple', 'xiaomi', 'pc'];
 
 	function groupLabel(key) {
 		if (key === 'apple') return t('Apple ecosystem');
 		if (key === 'xiaomi') return t('Xiaomi smart home');
 		if (key === 'pc') return t('PC / other');
-		return t('All clients');
+		return t('Online clients');
 	}
 
+	/* Topology leaves are generated from the brands actually present
+	 * among active clients (Apple / Xiaomi / Samsung / OPPO / Huawei /
+	 * …), so the leaf key is the client's real brand, not one of three
+	 * fixed groups. Apple/Xiaomi keep their ecosystem labels; every
+	 * other identified brand shows its own name; clients with no brand
+	 * inference fall into the single "Other devices" leaf. */
+	function clientBrandKey(c) {
+		if (!c) return 'other';
+		if (c.group === 'apple' || c.group === 'xiaomi') return c.group;
+		if (c.brandKey && c.brand) return c.brandKey;
+		if (c.brand) return 'brand:' + c.brand.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+		return 'other';
+	}
+	function brandLeafLabel(key, brand) {
+		if (key === 'apple' || key === 'xiaomi') return groupLabel(key);
+		if (key === 'other') return t('Other devices');
+		return brand || key;
+	}
+
+	/* Mainstream phone brands by hostname, used until brands.js loads
+	 * (its OUI/host rules then take over with real glyphs). Monogram +
+	 * brand colour only; unknown devices keep the generic icon. */
+	var BRAND_HOST = [
+		['samsung', 'Samsung', 'S', '#1428A0', /samsung|galaxy|sm-[a-z0-9]/i],
+		['oppo', 'OPPO', 'O', '#2D683D', /oppo|find x|reno|a\d{2,3}.*oppo/i],
+		['vivo', 'vivo', 'v', '#415FFF', /vivo|iqoo/i],
+		['huawei', 'Huawei', 'H', '#FF0000', /huawei|mate\s?\d|p\d{2}\s?pro/i],
+		['honor', 'Honor', 'H', '#000000', /honor|magic\d/i],
+		['oneplus', 'OnePlus', '1+', '#F5010C', /oneplus|一加/i],
+		['realme', 'realme', 'r', '#FFC915', /realme/i],
+		['google', 'Google', 'G', '#4285F4', /pixel|google/i],
+		['sony', 'Sony', 'S', '#000000', /sony|xperia/i],
+		['motorola', 'Motorola', 'M', '#5C92FA', /motorola|moto\s?[gx e]/i],
+		['nokia', 'Nokia', 'N', '#124191', /nokia/i],
+		['meizu', 'Meizu', 'M', '#FF4132', /meizu|魅族/i],
+		['nothing', 'Nothing', 'N', '#000000', /nothing\s?phone/i]
+	];
 	function classifyClient(c) {
 		var id = null, C = window.Carbon;
 		if (C && typeof C.identify === 'function') {
@@ -626,6 +677,20 @@
 		}
 		var key = id && str(id.key);
 		var brand = id && obj(id.brand) && str(id.brand.n);
+		var glyph = id && obj(id.brand) && (str(id.brand.p) || str(id.brand.m))
+			? { p: str(id.brand.p), m: str(id.brand.m),
+				bg: str(id.brand.bg), fg: str(id.brand.fg), inv: !!id.brand.inv }
+			: null;
+		if (!brand) {
+			for (var bi = 0; bi < BRAND_HOST.length; bi++) {
+				if (BRAND_HOST[bi][4].test(c.name || '')) {
+					key = key || BRAND_HOST[bi][0];
+					brand = BRAND_HOST[bi][1];
+					glyph = { m: BRAND_HOST[bi][2], bg: BRAND_HOST[bi][3] };
+					break;
+				}
+			}
+		}
 		var host = c.name || '';
 		var group = null, basis = null;
 		if (key === 'apple' || key === 'xiaomi') {
@@ -635,7 +700,7 @@
 		else if (XIAOMI_HOST.test(host)) { group = 'xiaomi'; basis = 'hostname'; }
 		else group = 'pc';
 		return {
-			group: group, brand: brand, brandKey: key,
+			group: group, brand: brand, brandKey: key, glyph: glyph,
 			type: id && str(id.type), priv: !!(id && id.priv), basis: basis
 		};
 	}
@@ -706,7 +771,7 @@
 
 	var WIRELESS_DEV = /^(phy\d|wlan|ath\d|wl\d|ra\d|rai\d|rax\d|mld)/i;
 
-	/* luci.prism_topology wired → mac → bridge/FDB port */
+	/* luci.prism_topology wired → mac → { port, seen } (FDB) */
 	function normalizeWired(raw) {
 		var list = Array.isArray(raw) ? raw
 			: obj(raw) && Array.isArray(raw.hosts) ? raw.hosts : null;
@@ -717,9 +782,46 @@
 			var mac = normMac(host.mac || host.macaddr);
 			var port = str(host.port);
 			if (!mac || !port || WIRELESS_DEV.test(port)) return;
-			if (!map[mac]) map[mac] = port;
+			if (!map[mac]) map[mac] = { port: port, seen: num(host.seen) };
 		});
 		return map;
+	}
+
+	/* /proc/net/arp text (or [{ip,mac,dev,complete}]) → mac → neighbour.
+	 * A complete ARP entry proves the device answered recently; on a
+	 * router with no enabled AP of its own it also proves wired-side
+	 * access (downstream APs arrive over the LAN ports, exactly like
+	 * FDB entries). Docker bridges are recognised by device name. */
+	var DOCKER_DEV = /^(docker\d*|veth[0-9a-f]+|br-[0-9a-f]{12})$/i;
+	function normalizeNeighbors(raw) {
+		var map = Object.create(null), any = false;
+		if (typeof raw === 'string') {
+			raw.split('\n').slice(1).forEach(function (line) {
+				var f = line.trim().split(/\s+/);
+				if (f.length < 6) return;
+				var mac = normMac(f[3]);
+				if (!mac || mac === '00:00:00:00:00:00') return;
+				map[mac] = { ip: f[0], dev: f[5], complete: f[2] === '0x2' };
+				any = true;
+			});
+		} else if (Array.isArray(raw)) {
+			raw.forEach(function (n) {
+				if (!obj(n)) return;
+				var mac = normMac(n.mac || n.macaddr);
+				if (!mac) return;
+				map[mac] = { ip: str(n.ip), dev: str(n.dev || n.device),
+					complete: n.complete !== false };
+				any = true;
+			});
+		} else return null;
+		return any ? map : {};
+	}
+
+	function hasEnabledAp(model) {
+		if (!model.wireless) return false;
+		return Object.keys(model.wireless).some(function (k) {
+			return model.wireless[k] && model.wireless[k].on;
+		});
 	}
 
 	function accessFor(c, model) {
@@ -728,14 +830,63 @@
 			var ap = st.ifname && model.wireless ? model.wireless[st.ifname] : null;
 			return {
 				kind: 'wifi',
-				label: t('Wi-Fi') + (ap && ap.band ? ' · ' + ap.band : ''),
+				label: t('Wi-Fi') + (ap && ap.band ? ' \u00b7 ' + ap.band : ''),
 				sub: [ap && ap.ssid, st.signal != null && st.signal < 0 ? st.signal + ' dBm' : null]
-					.filter(Boolean).join(' · ')
+					.filter(Boolean).join(' \u00b7 ')
 			};
 		}
-		var port = c.mac && model.wired ? model.wired[c.mac] : null;
-		if (port) return { kind: 'wired', label: t('Wired'), sub: port, port: port };
+		var wired = c.mac && model.wired ? model.wired[c.mac] : null;
+		if (wired) return { kind: 'wired', label: t('Wired'), sub: wired.port, port: wired.port };
+		var nb = c.mac && model.neighbors ? model.neighbors[c.mac] : null;
+		if (nb && nb.complete && !hasEnabledAp(model))
+			return { kind: 'wired', label: t('Wired'), sub: nb.dev || '', port: nb.dev || null };
 		return { kind: 'unknown', label: t('Unknown'), sub: '' };
+	}
+
+	/* Active = seen on the wire recently: associated station, FDB entry,
+	 * complete ARP neighbour, or (added by the caller) live conntrack
+	 * counters / a non-zero sampled rate. A bare DHCP lease or host hint
+	 * is not activity. */
+	function clientActive(c, model) {
+		if (!c.mac) return false;
+		if (model.stations && model.stations[c.mac]) return true;
+		var wired = model.wired && model.wired[c.mac];
+		if (wired && (wired.seen == null || wired.seen <= 900)) return true;
+		var nb = model.neighbors && model.neighbors[c.mac];
+		return !!(nb && nb.complete);
+	}
+
+	/* Only LAN clients belong in the list: Docker bridges/containers and
+	 * other non-LAN subnets (172.17-172.20 & friends, seen via host
+	 * hints) are filtered out. A client with confirmed Wi-Fi/FDB access
+	 * stays even with a static address outside the LAN subnet. */
+	function ipv4Int(ip) {
+		var o = parseIPv4(ip);
+		return o ? ((o[0] << 24) | (o[1] << 16) | (o[2] << 8) | o[3]) >>> 0 : null;
+	}
+	function lanSubnets(lan) {
+		return lan ? ifaceAddrs(lan, 'ipv4-address').map(function (a) {
+			var ip = ipv4Int(a.address), mask = num(a.mask);
+			return ip != null && mask != null && mask >= 0 && mask <= 32
+				? { base: ip, mask: mask } : null;
+		}).filter(Boolean) : [];
+	}
+	function inSubnets(ip, subnets) {
+		var v = ipv4Int(ip);
+		if (v == null) return false;
+		return subnets.some(function (sn) {
+			var shift = 32 - sn.mask;
+			return shift >= 32 || (v >>> shift) === (sn.base >>> shift);
+		});
+	}
+	function isLanClient(c, model, subnets) {
+		if (c.mac && /^02:42:/.test(c.mac)) return false; /* Docker container MAC */
+		var nb = c.mac && model.neighbors ? model.neighbors[c.mac] : null;
+		if (nb && nb.dev && DOCKER_DEV.test(nb.dev)) return false;
+		if (c.access && c.access.kind !== 'unknown') return true;
+		if (!subnets.length) return true;
+		if (c.ip) return inSubnets(c.ip, subnets);
+		return true; /* IPv6-only / addressless: cannot judge, keep */
 	}
 
 	/* prism.traffic sample { source, interval, columns, data, sampledAt }.
@@ -928,6 +1079,265 @@
 	}
 
 	/* remark_list: { remarks: { mac: note }, count } */
+	/* Application traffic (DPI substitute): per-host aggregates from the
+	 * OpenClash controller's connection list, aggregated on the router.
+	 * Without OpenClash (or a real DPI engine such as ndpi/netifyd, which
+	 * this theme does not bundle) there is no honest source and the card
+	 * says so instead of inventing applications. Category is a keyword
+	 * heuristic over the host name and is labelled as inferred. */
+	var APP_CATEGORY = [
+		['media', /youtube|googlevideo|netflix|bilibili|iqiyi|youku|tencentvideo|v\.qq|douyin|tiktok|twitch|spotify|music|video|cdn\S*(mp4|m3u8)|hls|live/i],
+		['game', /steam|epicgames|battle\.net|blizzard|riot|leagueoflegends|roblox|minecraft|playstation|xbox|nintendo|game|download|torrent|aria2|115\.com|aliyundrive|baidupcs/i],
+		['social', /weixin|wechat|qq\.com|telegram|whatsapp|facebook|instagram|twitter|discord|slack|zoom|teams|feishu|dingtalk|icloud|drive\.google|dropbox|onedrive/i]
+	];
+	function classifyApp(host) {
+		for (var i = 0; i < APP_CATEGORY.length; i++)
+			if (APP_CATEGORY[i][1].test(host || '')) return APP_CATEGORY[i][0];
+		return 'other';
+	}
+	function appCategoryLabel(key) {
+		if (key === 'media') return t('Streaming media');
+		if (key === 'game') return t('Games / downloads');
+		if (key === 'social') return t('Social / cloud');
+		return t('Other');
+	}
+
+	/* Known applications: hosts are aggregated into the app they belong
+	 * to (YouTube + googlevideo + ytimg, WeChat's weixin/wx hosts, …)
+	 * and shown with the app name and a brand-coloured monogram icon,
+	 * never as a bare domain. Order matters: specific rules first
+	 * (Tencent Video / WeChat before generic QQ, YouTube before
+	 * Google). Unknown hosts group by registrable domain and show its
+	 * capitalised name. [key, name, category, colour, monogram, host] */
+	var APP_RULES = [
+		['youtube', 'YouTube', 'media', '#ff0033', '\u25b6', /(^|\.)(youtube\.com|youtube-nocookie\.com|googlevideo\.com|ytimg\.com|youtu\.be)$/],
+		['netflix', 'Netflix', 'media', '#e50914', 'N', /(^|\.)(netflix\.com|nflxvideo\.net|nflximg\.net|nflxext\.com)$/],
+		['bilibili', '\u54d4\u54e9\u54d4\u54e9', 'media', '#00a1d6', '\u54d4', /(^|\.)(bilibili\.com|bilivideo\.com|hdslb\.com|biliapi\.net)$/],
+		['douyin', '\u6296\u97f3', 'media', '#161823', '\u6296', /(^|\.)(douyin\.com|douyinvod\.com|douyinpic\.com|snssdk\.com)$/],
+		['tiktok', 'TikTok', 'media', '#161823', 'T', /(^|\.)(tiktok\.com|tiktokcdn\.com|tiktokv\.com|musical\.ly)$/],
+		['iqiyi', '\u7231\u5947\u827a', 'media', '#00be06', '\u7231', /(^|\.)(iqiyi\.com|qiyi\.com|qiyipic\.com)$/],
+		['youku', '\u4f18\u9177', 'media', '#00a0e9', '\u4f18', /(^|\.)(youku\.com|ykimg\.com)$/],
+		['tencentvideo', '\u817e\u8baf\u89c6\u9891', 'media', '#ff7a00', '\u817e', /(^|\.)(v\.qq\.com|tencentvideo\.com|video\.qq\.com)$/],
+		['spotify', 'Spotify', 'media', '#1db954', 'S', /(^|\.)(spotify\.com|scdn\.co|spotifycdn\.com)$/],
+		['neteasemusic', '\u7f51\u6613\u4e91\u97f3\u4e50', 'media', '#d33a31', '\u4e91', /(^|\.)(music\.163\.com|music\.126\.net|netease\.com)$/],
+		['twitch', 'Twitch', 'media', '#9146ff', 'T', /(^|\.)(twitch\.tv|ttvnw\.net|jtvnw\.net)$/],
+		['steam', 'Steam', 'game', '#1b2838', 'S', /(^|\.)(steampowered\.com|steamcontent\.com|steamstatic\.com|steamcommunity\.com|steamcdn-a\.akamaihd\.net)$/],
+		['epic', 'Epic Games', 'game', '#2f2f2f', 'E', /(^|\.)(epicgames\.com|unrealengine\.com)$/],
+		['blizzard', 'Battle.net', 'game', '#00aeff', 'B', /(^|\.)(battle\.net|blizzard\.com|blzstatic\.com)$/],
+		['riot', 'Riot Games', 'game', '#d32936', 'R', /(^|\.)(riotgames\.com|leagueoflegends\.com|valorant\.com)$/],
+		['playstation', 'PlayStation', 'game', '#0070d1', 'PS', /(^|\.)(playstation\.com|playstation\.net|sonyentertainmentnetwork\.com)$/],
+		['xbox', 'Xbox', 'game', '#107c10', 'X', /(^|\.)(xbox\.com|xboxlive\.com)$/],
+		['nintendo', 'Nintendo', 'game', '#e60012', 'N', /(^|\.)(nintendo\.com|nintendo\.net)$/],
+		['wechat', '\u5fae\u4fe1', 'social', '#07c160', '\u5fae', /(^|\.)(weixin\.qq\.com|wechat\.com|servicewechat\.com|wx\.qq\.com|weixin\.com)$/],
+		['qq', 'QQ', 'social', '#12b7f5', 'Q', /(^|\.)(qq\.com|qpic\.cn|gtimg\.cn|tencent\.com|myqcloud\.com)$/],
+		['telegram', 'Telegram', 'social', '#229ed9', '\u2708', /(^|\.)(telegram\.org|telegram\.me|t\.me|cdn-telegram\.org|telesco\.pe)$/],
+		['whatsapp', 'WhatsApp', 'social', '#25d366', 'W', /(^|\.)(whatsapp\.com|whatsapp\.net)$/],
+		['facebook', 'Facebook', 'social', '#1877f2', 'f', /(^|\.)(facebook\.com|fbcdn\.net|meta\.com)$/],
+		['instagram', 'Instagram', 'social', '#e1306c', 'IG', /(^|\.)(instagram\.com|cdninstagram\.com)$/],
+		['twitter', 'X / Twitter', 'social', '#000000', 'X', /(^|\.)(twitter\.com|x\.com|twimg\.com)$/],
+		['discord', 'Discord', 'social', '#5865f2', 'D', /(^|\.)(discord\.com|discordapp\.com|discord\.gg|discordcdn\.com)$/],
+		['feishu', '\u98de\u4e66', 'social', '#3370ff', '\u98de', /(^|\.)(feishu\.cn|larksuite\.com|larkoffice\.com)$/],
+		['dingtalk', '\u9489\u9489', 'social', '#0089ff', '\u9489', /(^|\.)(dingtalk\.com|dingtalkapps\.com)$/],
+		['zoom', 'Zoom', 'social', '#2d8cff', 'Z', /(^|\.)(zoom\.us|zoom\.com)$/],
+		['slack', 'Slack', 'social', '#611f69', 'S', /(^|\.)(slack\.com|slack-edge\.com)$/],
+		['github', 'GitHub', 'other', '#24292f', 'GH', /(^|\.)(github\.com|githubusercontent\.com|githubassets\.com|github\.io)$/],
+		['openai', 'ChatGPT / OpenAI', 'other', '#10a37f', 'AI', /(^|\.)(openai\.com|chatgpt\.com|oaistatic\.com|oaiusercontent\.com)$/],
+		['claude', 'Claude', 'other', '#d97757', 'C', /(^|\.)(anthropic\.com|claude\.ai|claude\.com)$/],
+		['apple', 'Apple / iCloud', 'social', '#555555', '', /(^|\.)(apple\.com|icloud\.com|mzstatic\.com|apple-dns\.net)$/],
+		['google', 'Google', 'other', '#4285f4', 'G', /(^|\.)(google\.com|googleapis\.com|gstatic\.com|googleusercontent\.com|gmail\.com|googlemail\.com)$/],
+		['microsoft', 'Microsoft', 'other', '#00a4ef', 'M', /(^|\.)(microsoft\.com|windowsupdate\.com|office\.com|office365\.com|live\.com|outlook\.com|bing\.com|msn\.com|onedrive\.com|sharepoint\.com)$/],
+		['amazon', 'Amazon / AWS', 'other', '#ff9900', 'a', /(^|\.)(amazon\.com|amazonaws\.com|cloudfront\.net)$/],
+		['cloudflare', 'Cloudflare', 'other', '#f38020', 'CF', /(^|\.)(cloudflare\.com|cloudflare-dns\.com)$/],
+		['baidu', '\u767e\u5ea6', 'other', '#2932e1', '\u767e', /(^|\.)(baidu\.com|bdstatic\.com|baidupcs\.com)$/],
+		['alibaba', '\u963f\u91cc\u5df4\u5df4', 'other', '#ff6a00', '\u963f', /(^|\.)(taobao\.com|tmall\.com|alicdn\.com|aliyun\.com|aliyuncs\.com|alipay\.com|1688\.com)$/],
+		['jd', '\u4eac\u4e1c', 'other', '#e1251b', '\u4eac', /(^|\.)(jd\.com|jdcdn\.com|360buyimg\.com)$/],
+		['xiaomi', '\u5c0f\u7c73', 'other', '#ff6900', '\u5c0f', /(^|\.)(xiaomi\.com|mi\.com|mijia\.com|miwifi\.com)$/],
+		['huawei', '\u534e\u4e3a', 'other', '#cf0a2c', '\u534e', /(^|\.)(huawei\.com|dbankcloud\.com|hicloud\.com)$/],
+		['docker', 'Docker Hub', 'other', '#2496ed', 'D', /(^|\.)(docker\.com|docker\.io)$/],
+		['dropbox', 'Dropbox', 'social', '#0061ff', 'D', /(^|\.)(dropbox\.com|dropboxusercontent\.com)$/]
+	];
+	function identifyApp(host) {
+		var h = String(host || '').toLowerCase().replace(/:\d+$/, '')
+			.replace(/\.$/, '');
+		for (var i = 0; i < APP_RULES.length; i++) {
+			var r = APP_RULES[i];
+			if (r[5].test(h))
+				return { key: r[0], name: r[1], category: r[2],
+					bg: r[3], mono: r[4] || r[1].charAt(0) };
+		}
+		/* unknown: group by registrable domain, display its name */
+		var parts = h.split('.').filter(Boolean);
+		if (!parts.length || /^\d+$/.test(parts[0]))
+			return { key: 'host:' + h, name: t('Other'), category: 'other',
+				bg: '#64748b', mono: 'IP' };
+		var sld = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
+		if (parts.length >= 3 && parts[parts.length - 1].length === 2 &&
+			/^(com|net|org|co|ac|gov|edu)$/.test(sld))
+			sld = parts[parts.length - 3];
+		return { key: 'host:' + sld,
+			name: sld.charAt(0).toUpperCase() + sld.slice(1),
+			category: classifyApp(h), bg: '#64748b',
+			mono: sld.charAt(0).toUpperCase() };
+	}
+	function normalizeApps(raw) {
+		if (!Array.isArray(raw)) return null;
+		var byKey = Object.create(null), out = [];
+		raw.forEach(function (a) {
+			if (!obj(a) || !str(a.host)) return;
+			var host = str(a.host);
+			var id = identifyApp(host);
+			var down = num(a.down != null ? a.down : a.download);
+			var up = num(a.up != null ? a.up : a.upload);
+			down = down >= 0 ? down : 0;
+			up = up >= 0 ? up : 0;
+			var app = byKey[id.key];
+			if (!app) {
+				app = byKey[id.key] = {
+					key: id.key, name: id.name, category: id.category,
+					bg: id.bg, mono: id.mono, host: host,
+					down: 0, up: 0, connections: 0, clients: 0,
+					rule: '', outbound: '', hosts: []
+				};
+				out.push(app);
+			}
+			app.down += down;
+			app.up += up;
+			app.connections += num(a.connections) >= 0
+				? Math.round(num(a.connections)) : 0;
+			/* per-host client counts may overlap; the max is the
+			 * honest lower bound for the aggregated app */
+			app.clients = Math.max(app.clients,
+				num(a.clients) >= 0 ? Math.round(num(a.clients)) : 0);
+			app.hosts.push({ host: host, down: down, up: up,
+				connections: num(a.connections) >= 0
+					? Math.round(num(a.connections)) : 0 });
+			if (down + up >= (app._top || 0)) {
+				app._top = down + up;
+				app.host = host;
+				app.rule = str(a.rule);
+				app.outbound = str(a.outbound);
+			}
+		});
+		out.forEach(function (app) {
+			delete app._top;
+			app.hosts.sort(function (a, b) {
+				return (b.down + b.up) - (a.down + a.up);
+			});
+		});
+		out.sort(function (a, b) { return (b.down + b.up) - (a.down + a.up); });
+		return out.slice(0, 24);
+	}
+
+	/* USB devices from /sys/bus/usb/devices (view provider). Root hubs
+	 * are included but flagged; netDev names the network interface a USB
+	 * NIC registered, when the provider could resolve it. */
+	function normalizeUsb(raw) {
+		if (!Array.isArray(raw)) return null;
+		return raw.map(function (d) {
+			if (!obj(d)) return null;
+			var name = str(d.product) || str(d.manufacturer) || str(d.name);
+			if (!name && !str(d.idVendor)) return null;
+			return {
+				name: name || t('USB device'),
+				manufacturer: str(d.manufacturer),
+				vid: str(d.idVendor), pid: str(d.idProduct),
+				speed: str(d.speed), netDev: str(d.netDev),
+				path: str(d.path),
+				hub: !!d.hub || /root hub/i.test(name || '')
+			};
+		}).filter(Boolean);
+	}
+
+	function usbVersionLabel(speed) {
+		var s = num(speed) || 0;
+		if (s >= 20000) return 'USB3.2';
+		if (s >= 10000) return 'USB3.1';
+		if (s >= 5000) return 'USB3.0';
+		return 'USB2.0';
+	}
+
+	/* Physical USB ports, one tile each, labelled USB2.0-1 / USB3.0-1
+	 * by the root hub's speed and numbered within each version. The
+	 * view provider enumerates root-hub ports from sysfs with their
+	 * removable / connect_type flags; only removable (hotplug) ports
+	 * are physical sockets. A USB3 socket also appears as a USB2
+	 * companion port — the companion entry is folded into the USB3
+	 * tile, and a USB2 device plugged into it still lands there.
+	 * Devices on fixed/internal ports (or with no port data) are
+	 * returned as unassigned rows. Without port data at all, tiles
+	 * are derived from the connected devices alone. */
+	function normalizeUsbPorts(rawPorts, devices) {
+		var devs = (devices || []).filter(function (d) { return !d.hub; });
+		var tiles = [], unassigned = [];
+		var finish = function () {
+			tiles.sort(function (a, b) {
+				return (b.speed - a.speed) || (a.bus - b.bus) ||
+					(a.port - b.port);
+			});
+			var counters = Object.create(null);
+			tiles.forEach(function (tile) {
+				tile.version = usbVersionLabel(tile.speed);
+				counters[tile.version] = (counters[tile.version] || 0) + 1;
+				tile.label = tile.version + '-' + counters[tile.version];
+				tile.connected = tile.devices.length > 0;
+			});
+			return { tiles: tiles, unassigned: unassigned };
+		};
+		if (!Array.isArray(rawPorts) || !rawPorts.length) {
+			if (!devices) return { tiles: null, unassigned: [] };
+			devs.forEach(function (d, i) {
+				tiles.push({ bus: 0, port: i + 1,
+					speed: num(d.speed) || 0, devices: [d] });
+			});
+			return finish();
+		}
+		var ports = rawPorts.map(function (p) {
+			if (!obj(p)) return null;
+			var bus = num(p.bus), port = num(p.port);
+			if (!(bus > 0) || !(port > 0)) return null;
+			return {
+				bus: bus, port: port, speed: num(p.speed) || 0,
+				physical: str(p.removable) === 'removable' ||
+					str(p.connectType) === 'hotplug',
+				companionBus: num(p.companionBus) || 0,
+				companionPort: num(p.companionPort) || 0,
+				devices: []
+			};
+		}).filter(Boolean);
+		var physical = ports.filter(function (p) { return p.physical; });
+		/* no removable flags (older kernel): only ports with a device
+		 * can be shown honestly, empty sockets stay unknown */
+		if (!physical.length)
+			physical = ports.filter(function (p) {
+				return devs.some(function (d) {
+					return d.path === p.bus + '-' + p.port ||
+						(d.path || '').indexOf(p.bus + '-' + p.port + '.') === 0;
+				});
+			});
+		var byPath = Object.create(null);
+		physical.forEach(function (p) {
+			byPath[p.bus + '-' + p.port] = p;
+		});
+		/* fold USB2 companion entries into their USB3 socket */
+		physical = physical.filter(function (p) {
+			if (p.speed < 5000 && p.companionBus &&
+				byPath[p.companionBus + '-' + p.companionPort]) {
+				byPath[p.bus + '-' + p.port] =
+					byPath[p.companionBus + '-' + p.companionPort];
+				return false;
+			}
+			return true;
+		});
+		devs.forEach(function (d) {
+			var m = /^(\d+)-(\d+)(?:\.|$)/.exec(d.path || '');
+			var tile = m && byPath[m[1] + '-' + m[2]];
+			if (tile) tile.devices.push(d);
+			else unassigned.push(d);
+		});
+		tiles = physical;
+		return finish();
+	}
+
 	function normalizeRemarks(raw) {
 		var root = obj(raw) && (obj(raw.remarks) || raw);
 		if (!root) return null;
@@ -954,7 +1364,24 @@
 
 	/* ---------- model ---------- */
 
-	function buildModel(data) {
+	/* Device label, same rule as the sidebar (prism.js C.deviceLabel):
+	 * real model wins; DMI placeholders ("Default string Default
+	 * string", "To be filled by O.E.M.", …) count as no model and fall
+	 * back to the template-resolved label (CPU line, e.g.
+	 * "Intel(R) N150 x 4C 4T"), then architecture. */
+	var MODEL_PLACEHOLDER = /^(default string|unknown|not specified|not available|to be filled by o\.e\.m\.|system product name|none|n\/a)(\s+(default string|unknown|not specified|not available|to be filled by o\.e\.m\.|system product name|none|n\/a))*$/i;
+	function deviceLabel(board, fallback) {
+		board = obj(board) || {};
+		var model = str(board.model);
+		if (model && !MODEL_PLACEHOLDER.test(model.trim())) return model.trim();
+		var fb = str(fallback);
+		if (fb && !MODEL_PLACEHOLDER.test(fb.trim())) return fb.trim();
+		var release = obj(board.release);
+		var arch = str(release && release.target) || str(board.system) || str(board.board_name);
+		return arch && !MODEL_PLACEHOLDER.test(arch.trim()) ? arch.trim() : null;
+	}
+
+	function buildModel(data, opts) {
 		data = obj(data) || {};
 		var board = obj(data.board);
 		var info = obj(data.info);
@@ -994,18 +1421,32 @@
 		var model0 = {
 			wireless: normalizeWireless(data.wireless),
 			stations: normalizeStations(data.stations),
-			wired: normalizeWired(data.topologyWired != null ? data.topologyWired : data.wired)
+			wired: normalizeWired(data.topologyWired != null ? data.topologyWired : data.wired),
+			neighbors: normalizeNeighbors(data.neighbors)
 		};
+		var deviceTraffic = normalizeDeviceTraffic(data.deviceTraffic);
 		if (clients) clients.forEach(function (c) {
 			var cls = classifyClient(c);
 			c.group = cls.group;
 			c.brand = cls.brand;
 			c.brandKey = cls.brandKey;
+			c.brandGlyph = cls.glyph;
 			c.deviceType = cls.type;
 			c.privateMac = cls.priv;
 			c.groupBasis = cls.basis;
 			c.access = accessFor(c, model0);
+			c.active = clientActive(c, model0) ||
+				!!(deviceTraffic && deviceTraffic.source === 'conntrack' &&
+					c.mac && deviceTraffic.counters[c.mac]);
 		});
+		if (clients) {
+			var subnets = lanSubnets(lan);
+			clients = clients.filter(function (c) {
+				return isLanClient(c, model0, subnets);
+			});
+		}
+		var usbPortInfo = normalizeUsbPorts(data.usbPorts,
+			normalizeUsb(data.usbDevices));
 		var release = board && obj(board.release);
 		var root = info && obj(info.root);
 		return {
@@ -1016,7 +1457,7 @@
 			nat: wanV4.length ? classifyNat(wanV4[0].address) : null,
 			online: !!(wan && wan.up && (route4 || wanV4.length)),
 			hostname: board && str(board.hostname),
-			model: board && str(board.model),
+			model: deviceLabel(board, (opts && opts.deviceLabel) || data.deviceLabel),
 			kernel: board && str(board.kernel),
 			distribution: release && str(release.distribution),
 			version: release && (str(release.description) ||
@@ -1034,12 +1475,15 @@
 			cpu: parseCpuStat(data.cpuStat),
 			conntrack: parseConntrack(data.conntrack),
 			clients: clients,
-			ports: normalizePorts(devices, picks),
+			ports: normalizePorts(devices, picks, normalizeUsb(data.usbDevices)),
 			openclash: normalizeOpenClash(data.openclash),
 			wireless: model0.wireless,
 			stations: model0.stations,
 			wired: model0.wired,
-			deviceTraffic: normalizeDeviceTraffic(data.deviceTraffic),
+			deviceTraffic: deviceTraffic,
+			neighbors: model0.neighbors,
+			usbDevices: usbPortInfo.unassigned,
+			usbPorts: usbPortInfo.tiles,
 			temperatures: normalizeTemperatures(data.temperatures),
 			gatewayLatency: normalizeGatewayLatency(data.gatewayLatency),
 			clientBlocks: normalizeClientBlocks(data.clientBlocks),
@@ -1049,10 +1493,6 @@
 
 	function trafficSource(model, channel) {
 		var devName = null, swap = false;
-		if (channel === 'clash') {
-			var c = model.openclash && model.openclash.counters;
-			return c ? { dev: 'OpenClash', rx: c.rx, tx: c.tx, swap: false } : null;
-		}
 		var iface = channel === 'lan' ? model.lan : model.wan;
 		if (!iface || !model.devices) return null;
 		var names = [iface.l3_device, iface.device].filter(function (n) { return str(n); });
@@ -1065,6 +1505,109 @@
 		swap = channel === 'lan';
 		var found = devCounters(obj(model.devices[devName]));
 		return { dev: devName, rx: found.rx, tx: found.tx, swap: swap };
+	}
+
+	/* Topology branches: LAN and Wi-Fi only, shown as just the name
+	 * plus a device-count badge — no detail lines (bridge members,
+	 * wired/unknown split, SSIDs/bands). Clients are split by their
+	 * real access kind for the badge counts: assoclist-confirmed
+	 * Wi-Fi clients count under Wi-Fi, confirmed wired under LAN.
+	 * The brand leaves to the right are a single merged group
+	 * (topologyLeaves); both branches link into that same group. */
+	function topologyBranches(model, isActive) {
+		var clients = model.clients
+			? model.clients.filter(isActive ||
+				function (c) { return c.active; }) : null;
+		var wifi = clients ? clients.filter(function (c) {
+			return c.access && c.access.kind === 'wifi';
+		}) : null;
+		var wiredClients = clients ? clients.filter(function (c) {
+			return c.access && c.access.kind === 'wired';
+		}) : null;
+		var wired = wiredClients ? wiredClients.length : 0;
+
+		var aps = [];
+		if (model.wireless) Object.keys(model.wireless).forEach(function (ifname) {
+			var ap = model.wireless[ifname];
+			if (ap && ap.ssid) aps.push(ap);
+		});
+		var wifiBadge, wifiBadgeKind = 'info';
+		if (!model.wireless && !(wifi && wifi.length)) {
+			wifiBadge = t('No wireless'); wifiBadgeKind = 'muted';
+		} else if (aps.length && !aps.some(function (ap) { return ap.on; }) &&
+			!(wifi && wifi.length)) {
+			wifiBadge = t('Disabled'); wifiBadgeKind = 'muted';
+		} else if (clients) wifiBadge = t('%d devices', wifi.length);
+		else { wifiBadge = t('No data'); wifiBadgeKind = 'muted'; }
+		return [
+			{
+				key: 'lan', kind: 'lan', icon: 'lan', title: 'LAN',
+				badge: clients ? t('%d devices', wired) : null,
+				badgeKind: 'info', lines: []
+			},
+			{
+				key: 'wifi', kind: 'wifi', icon: 'wifi', title: t('Wi-Fi'),
+				badge: wifiBadge, badgeKind: wifiBadgeKind,
+				lines: []
+			}
+		];
+	}
+
+	/* One merged brand-leaf group to the right of the LAN + Wi-Fi
+	 * branches, generated from the brands actually present among the
+	 * active clients: one leaf per identified brand (with its brand
+	 * glyph), unknown/unbranded clients aggregated into a single
+	 * "Other devices" leaf, always last. Counts are totals over the
+	 * same active clients as the online list, regardless of access
+	 * kind, so a leaf's count matches the rows its click filter shows.
+	 * Both branches draw crossing flow links into this same group. */
+	function topologyLeaves(model, isActive) {
+		var clients = model.clients
+			? model.clients.filter(isActive ||
+				function (c) { return c.active; }) : null;
+		if (!clients) return [{ title: t('No data'), sub: '' }];
+		var byKey = Object.create(null), leaves = [];
+		clients.forEach(function (c) {
+			var key = clientBrandKey(c);
+			var leaf = byKey[key];
+			if (!leaf) {
+				leaf = byKey[key] = { key: key, brand: c.brand || null,
+					glyph: c.brandGlyph || null, group: c.group || 'pc', n: 0 };
+				leaves.push(leaf);
+			}
+			leaf.n++;
+			if (!leaf.brand && c.brand) leaf.brand = c.brand;
+			if (!leaf.glyph && c.brandGlyph) leaf.glyph = c.brandGlyph;
+		});
+		if (!leaves.length)
+			leaves.push({ key: 'other', brand: null, glyph: null, group: 'pc', n: 0 });
+		leaves.sort(function (a, b) {
+			if ((a.key === 'other') !== (b.key === 'other'))
+				return a.key === 'other' ? 1 : -1;
+			if (b.n !== a.n) return b.n - a.n;
+			return brandLeafLabel(a.key, a.brand)
+				.localeCompare(brandLeafLabel(b.key, b.brand));
+		});
+		return leaves.map(function (leaf) {
+			return { title: brandLeafLabel(leaf.key, leaf.brand),
+				sub: t('%d devices', leaf.n) + ' \u2192',
+				group: leaf.key, access: 'online',
+				brand: leaf.brand, glyph: leaf.glyph, iconGroup: leaf.group };
+		});
+	}
+
+	/* Brand leaves are folded by default: with many brands present
+	 * the leaf column would dwarf the rest of the topology, so only
+	 * the first few show; the expand/collapse control lives in the
+	 * card header. A list that barely exceeds the limit is shown
+	 * whole instead of hiding a single leaf behind the toggle. */
+	var TOPO_LEAF_LIMIT = 4;
+	function visibleTopologyLeaves(leaves, expanded) {
+		var collapsible = leaves.length > TOPO_LEAF_LIMIT + 1;
+		if (!collapsible || expanded)
+			return { leaves: leaves, hidden: 0, collapsible: collapsible };
+		return { leaves: leaves.slice(0, TOPO_LEAF_LIMIT),
+			hidden: leaves.length - TOPO_LEAF_LIMIT, collapsible: true };
 	}
 
 	/* ---------- skeleton ---------- */
@@ -1183,17 +1726,19 @@
 			channel: 'wan',
 			channels: {
 				wan: { prev: null, history: [], down: null, up: null, totalDown: null, totalUp: null, dev: null },
-				lan: { prev: null, history: [], down: null, up: null, totalDown: null, totalUp: null, dev: null },
-				clash: { prev: null, history: [], down: null, up: null, totalDown: null, totalUp: null, dev: null }
+				lan: { prev: null, history: [], down: null, up: null, totalDown: null, totalUp: null, dev: null }
 			},
-			topoCollapsed: false, clientQuery: '', clientGroup: 'all', chartPoints: [],
+			topoLeavesExpanded: false, clientQuery: '', clientTab: 'online', clientAccess: 'all',
+			clientBrand: null, chartPoints: [],
 			lastData: null,
 			/* per-client traffic: slow-sampled counter differences */
 			ratePrev: null, clientRates: Object.create(null),
 			clientHistory: Object.create(null), trafficMeta: null,
 			/* internet-block state: null = backend has not told us yet */
 			blocks: null, blockPending: Object.create(null),
-			remarks: loadRemarks(), routerRemarks: null, drawer: null, toastTimer: null
+			remarks: loadRemarks(), routerRemarks: null, drawer: null, toastTimer: null,
+			appFilter: 'all', appTab: 'detail',
+			appPrev: null, appRates: Object.create(null)
 		};
 
 		function loadRemarks() {
@@ -1377,9 +1922,12 @@
 				title: t('Open the external NAT test in a new window')
 			}, [t('Test NAT'), h('span', { 'aria-hidden': 'true', text: ' ↗' })])
 		]);
-		var collapseBtn = h('button', { class: 'pd-pill-btn', type: 'button' });
+		var leavesToggleBtn = h('button', {
+			class: 'pd-pill-btn pd-leaves-toggle', type: 'button',
+			hidden: true, 'aria-expanded': 'false'
+		});
 		var topoHeadExtra = h('div', { class: 'pd-topo-capsules' }, [
-			connCapsule, natCapsule, collapseBtn
+			connCapsule, natCapsule, leavesToggleBtn
 		]);
 		var topo = card('pd-span-12', t('Network topology'), topoHeadExtra);
 		topo.head.querySelector('.pd-card-title').appendChild(
@@ -1397,18 +1945,22 @@
 		topoEmpty.hidden = true;
 		topo.body.append(topoScroll, topoEmpty);
 		root.appendChild(topo.el);
-		var topoNodes = { wan: [], core: null, branches: [] }; /* {el, kind, leaves:[el]} */
+		var topoNodes = { wan: [], core: null, branches: [], leaves: [] };
 
-		collapseBtn.addEventListener('click', function () {
-			state.topoCollapsed = !state.topoCollapsed;
-			paintCollapse();
-			drawTopology();
+		leavesToggleBtn.addEventListener('click', function () {
+			state.topoLeavesExpanded = !state.topoLeavesExpanded;
+			if (state.model) paintTopology(state.model);
 		});
-		function paintCollapse() {
-			collapseBtn.textContent = state.topoCollapsed ? t('Expand branches') : t('Collapse branches');
-			topoCanvas.classList.toggle('pd-topo-collapsed', state.topoCollapsed);
+		function paintLeavesToggle(leafView) {
+			var collapsible = !!(leafView && leafView.collapsible);
+			leavesToggleBtn.hidden = !collapsible;
+			leavesToggleBtn.setAttribute('aria-expanded',
+				state.topoLeavesExpanded ? 'true' : 'false');
+			if (!collapsible) return;
+			leavesToggleBtn.textContent = state.topoLeavesExpanded
+				? '\u25b4 ' + t('Show less')
+				: '\u25be ' + t('Expand') + ' \u00b7 ' + t('+%d more', leafView.hidden);
 		}
-		paintCollapse();
 
 		/* ----- traffic + resources row ----- */
 		var row = h('div', { class: 'pd-row' });
@@ -1416,7 +1968,7 @@
 
 		var trafficTabs = {};
 		var tabBar = h('div', { class: 'pd-tabs', role: 'tablist' });
-		[['wan', 'WAN'], ['lan', 'LAN'], ['clash', 'OpenClash']].forEach(function (pair) {
+		[['wan', 'WAN'], ['lan', 'LAN']].forEach(function (pair) {
 			var btn = h('button', {
 				class: 'pd-tab', type: 'button', role: 'tab',
 				'aria-selected': pair[0] === state.channel ? 'true' : 'false', text: pair[1]
@@ -1432,6 +1984,7 @@
 		var traffic = card('pd-traffic', t('Live Traffic'), tabBar);
 		var legendDown = h('span', { class: 'pd-legend-value pd-down', text: '—' });
 		var legendUp = h('span', { class: 'pd-legend-value pd-up', text: '—' });
+		var legendPeak = h('span', { class: 'pd-legend-value pd-peak-value', text: '—' });
 		var trafficTotals = h('span', { class: 'pd-traffic-totals' });
 		var trafficMeta = h('div', { class: 'pd-traffic-meta' }, [
 			h('span', { class: 'pd-legend' }, [
@@ -1440,6 +1993,9 @@
 			h('span', { class: 'pd-legend' }, [
 				h('i', { class: 'pd-legend-dot pd-up' }), t('Upload'), legendUp
 			]),
+			h('span', { class: 'pd-legend pd-legend-peak' }, [
+				h('i', { class: 'pd-legend-dot pd-peak-dot' }), t('Peak'), legendPeak
+			]),
 			trafficTotals
 		]);
 		var chartWrap = h('div', { class: 'pd-chart-wrap' });
@@ -1447,10 +2003,9 @@
 			class: 'pd-chart', viewBox: '0 0 720 200', preserveAspectRatio: 'none',
 			role: 'img', 'aria-label': t('Live Traffic')
 		});
-		var chartMax = h('span', { class: 'pd-chart-max' });
 		var chartTip = h('div', { class: 'pd-chart-tip', hidden: true });
 		var chartEmpty = emptyState(t('Waiting for next sample'));
-		chartWrap.append(chartSvg, chartMax, chartTip, chartEmpty);
+		chartWrap.append(chartSvg, chartTip, chartEmpty);
 		traffic.body.append(trafficMeta, chartWrap);
 		row.appendChild(traffic.el);
 
@@ -1522,33 +2077,77 @@
 		}
 
 
+		/* ----- application traffic (DPI) ----- */
+		var appCount = h('span', { class: 'pd-badge pd-badge-info pd-app-count' });
+		var appTabs = {};
+		var appBar = h('div', { class: 'pd-group-bar', role: 'tablist',
+			'aria-label': t('Application categories (inferred)') });
+		['all', 'media', 'game', 'social', 'other'].forEach(function (key) {
+			var btn = h('button', {
+				class: 'pd-group-tab', type: 'button', role: 'tab',
+				'aria-selected': key === state.appFilter ? 'true' : 'false',
+				text: key === 'all' ? t('All') : appCategoryLabel(key)
+			});
+			btn.addEventListener('click', function () {
+				state.appFilter = key;
+				if (state.model) paintApps(state.model);
+			});
+			appTabs[key] = btn;
+			appBar.appendChild(btn);
+		});
+		var appsCard = card('pd-span-12 pd-apps-card', t('Application traffic (DPI)'), appBar);
+		appsCard.head.querySelector('.pd-card-title').appendChild(appCount);
+		var appGrid = h('div', { class: 'pd-app-grid' });
+		var appEmpty = emptyState(t('No data'), ' ');
+		var appNote = h('p', { class: 'pd-note' });
+		appsCard.body.append(appGrid, appEmpty, appNote);
+		root.appendChild(appsCard.el);
+
 		/* ----- clients ----- */
-		var clientCount = h('span', { class: 'pd-badge pd-badge-info pd-client-count' });
 		var searchInput = h('input', {
 			class: 'pd-search-input', type: 'search',
 			placeholder: t('Search clients'), 'aria-label': t('Search clients')
 		});
-		var groupTabs = {};
-		var groupBar = h('div', { class: 'pd-group-bar', role: 'tablist',
-			'aria-label': t('Client groups (inferred)') });
-		['all'].concat(GROUP_KEYS).forEach(function (key) {
+		/* status capsule sits right after the title, same segmented
+		 * pill style as the access tabs on the right */
+		var statusTabs = {};
+		var statusBar = h('div', { class: 'pd-group-bar pd-client-status-bar', role: 'tablist',
+			'aria-label': t('Clients') });
+		['online', 'offline'].forEach(function (key) {
 			var btn = h('button', {
 				class: 'pd-group-tab', type: 'button', role: 'tab',
-				'aria-selected': key === state.clientGroup ? 'true' : 'false'
+				'aria-selected': key === state.clientTab ? 'true' : 'false'
 			});
 			btn.addEventListener('click', function () {
-				state.clientGroup = key;
+				state.clientTab = key;
+				state.clientBrand = null;
 				if (state.model) paintClients(state.model);
 			});
-			groupTabs[key] = btn;
-			groupBar.appendChild(btn);
+			statusTabs[key] = btn;
+			statusBar.appendChild(btn);
 		});
-		var clientsCard = card('pd-span-12 pd-clients-card', t('Online clients'),
+		var accessTabs = {};
+		var accessBar = h('div', { class: 'pd-group-bar', role: 'tablist',
+			'aria-label': t('Access') });
+		['all', 'wired', 'wifi'].forEach(function (key) {
+			var btn = h('button', {
+				class: 'pd-group-tab', type: 'button', role: 'tab',
+				'aria-selected': key === state.clientAccess ? 'true' : 'false'
+			});
+			btn.addEventListener('click', function () {
+				state.clientAccess = key;
+				state.clientBrand = null;
+				if (state.model) paintClients(state.model);
+			});
+			accessTabs[key] = btn;
+			accessBar.appendChild(btn);
+		});
+		var clientsCard = card('pd-span-12 pd-clients-card', t('Clients'),
 			h('div', { class: 'pd-clients-tools' }, [
-				groupBar,
+				accessBar,
 				h('label', { class: 'pd-search' }, [icon('search'), searchInput])
 			]));
-		clientsCard.head.querySelector('.pd-card-title').appendChild(clientCount);
+		clientsCard.head.insertBefore(statusBar, clientsCard.head.children[1]);
 		var clientHead = h('div', { class: 'pd-client-row pd-client-head', 'aria-hidden': 'true' }, [
 			h('span', { text: t('Device') + ' / IPv4' }),
 			h('span', { text: t('Access') + ' (AP)' }),
@@ -1569,12 +2168,18 @@
 			state.clientQuery = searchInput.value.trim().toLowerCase();
 			if (state.model) paintClients(state.model);
 		});
-		function setClientGroup(key, announce) {
-			state.clientGroup = key;
+		function setClientGroup(key, access, announce, label) {
+			/* topology brand leaves are generated from the brands of
+			 * the active clients, so a leaf click filters by that brand
+			 * on the online tab with the access filter reset to all;
+			 * clicking a status or access tab clears the brand filter */
+			state.clientBrand = key;
+			state.clientAccess = 'all';
+			state.clientTab = access || 'online';
 			if (state.model) paintClients(state.model);
 			if (clientsCard.el.scrollIntoView)
 				clientsCard.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-			if (announce) toast(t('Filtered: %s', groupLabel(key)), 'ok');
+			if (announce) toast(t('Filtered: %s', label || brandLeafLabel(key)), 'ok');
 		}
 
 		/* ----- physical interfaces ----- */
@@ -1582,8 +2187,78 @@
 		var portsCard = card('pd-span-12', t('Physical interfaces'), portNote);
 		var portGrid = h('div', { class: 'pd-port-grid' });
 		var portEmpty = emptyState(t('No data'));
-		portsCard.body.append(portGrid, portEmpty);
+		var usbTitle = h('div', { class: 'pd-usb-title', text: t('USB devices') });
+		var usbList = h('div', { class: 'pd-usb-list pd-usb-grid' });
+		portsCard.body.append(portGrid, portEmpty, usbTitle, usbList);
 		root.appendChild(portsCard.el);
+
+		/* ----- module layout (switches/order live in System → Prism
+		 * Theme Settings; this page only applies the saved layout) ----- */
+		var MODULES = [
+			['hero', t('Router overview')],
+			['internet', t('Internet information')],
+			['topology', t('Network topology') + ' (LAN / Wi-Fi)'],
+			['traffic', t('Live Traffic') + ' (WAN / LAN)'],
+			['resources', t('System resources')],
+			['apps', t('Application traffic (DPI)')],
+			['clients', t('Clients')],
+			['ports', t('Physical interfaces') + ' / USB']
+		];
+		var moduleEls = {
+			hero: hero, internet: net.el, topology: topo.el,
+			traffic: traffic.el, resources: resources.el,
+			apps: appsCard.el, clients: clientsCard.el, ports: portsCard.el
+		};
+		var defaultModuleLayout = function () {
+			return MODULES.map(function (m) { return { key: m[0], on: true }; });
+		};
+		var loadModuleLayout = function () {
+			try {
+				var raw = window.localStorage &&
+					window.localStorage.getItem('prism.dashboard.modules.v1');
+				var parsed = raw ? JSON.parse(raw) : null;
+				if (!Array.isArray(parsed)) return defaultModuleLayout();
+				var seen = {}, out = [];
+				parsed.forEach(function (m) {
+					if (m && moduleEls[m.key] && !seen[m.key]) {
+						seen[m.key] = true;
+						out.push({ key: m.key, on: m.on !== false });
+					}
+				});
+				MODULES.forEach(function (m) {
+					if (!seen[m[0]]) out.push({ key: m[0], on: true });
+				});
+				if (!out.some(function (m) { return m.on; })) return defaultModuleLayout();
+				return out;
+			} catch (e) { return defaultModuleLayout(); }
+		};
+		state.moduleLayout = loadModuleLayout();
+		function applyModuleLayout() {
+			var layout = state.moduleLayout;
+			var byKey = {};
+			layout.forEach(function (m) { byKey[m.key] = m; });
+			MODULES.forEach(function (m) {
+				moduleEls[m[0]].hidden = !byKey[m[0]].on;
+			});
+			row.hidden = !byKey.traffic.on && !byKey.resources.on;
+			/* traffic/resources share one row: row sits at whichever of
+			 * the two comes first; inside the row they follow the list */
+			var order = layout.map(function (m) { return m.key; });
+			if (order.indexOf('resources') < order.indexOf('traffic'))
+				row.append(resources.el, traffic.el);
+			else row.append(traffic.el, resources.el);
+			var units = [], rowPlaced = false;
+			layout.forEach(function (m) {
+				if (m.key === 'traffic' || m.key === 'resources') {
+					if (!rowPlaced) { units.push(row); rowPlaced = true; }
+				} else units.push(moduleEls[m.key]);
+			});
+			units.forEach(function (el) { root.appendChild(el); });
+			/* keep toast/drawer above the modules */
+			root.append(toastEl, drawerBackdrop, drawerEl);
+			drawTopology();
+		}
+		applyModuleLayout();
 
 		/* ---------- painters ---------- */
 
@@ -1639,10 +2314,7 @@
 			setChildren(netTiles.proto.value,
 				h('span', { class: 'pd-dot ' + (wan.up ? 'pd-dot-ok' : 'pd-dot-off') }),
 				document.createTextNode(proto || wan.interface));
-			netTiles.proto.sub.textContent = wan.up
-				? (wan.uptime != null && num(wan.uptime) != null
-					? t('Connected') + ' · ' + fmtDuration(num(wan.uptime)) : t('Connected'))
-				: t('Not connected');
+			netTiles.proto.sub.textContent = wan.up ? t('Connected') : t('Not connected');
 
 			var v4 = model.wanV4[0];
 			copyValues.wan4 = v4 ? v4.address : null;
@@ -1726,7 +2398,11 @@
 			var has = !!model.interfaces;
 			topoScroll.hidden = !has;
 			topoEmpty.hidden = has;
-			if (!has) { topoNodes = { wan: [], core: null, branches: [] }; return; }
+			if (!has) {
+				paintLeavesToggle(null);
+				topoNodes = { wan: [], core: null, branches: [], leaves: [] };
+				return;
+			}
 
 			/* column 1: WAN line(s) */
 			var wanItems = model.wanLines.length ? model.wanLines.slice(0, 3) : [null];
@@ -1764,71 +2440,16 @@
 					])
 				]),
 				h('div', { class: 'pd-node-line', text:
-					[model.model, model.target].filter(Boolean).join(' · ') || t('No data') })
+					[model.model, model.target !== model.model ? model.target : null]
+						.filter(Boolean).join(' · ') || t('No data') })
 			]);
 			if (sigChanged(topoCols[1], core.textContent)) topoCols[1].replaceChildren(core);
 			core = topoCols[1].firstChild;
 			topoNodes.core = core;
 
-			/* columns 3-4: branches and their leaves */
-			var branches = [];
-			if (model.lan) {
-				var members = [];
-				var bridge = model.devices && obj(model.devices[model.lan.l3_device || model.lan.device]);
-				arr(bridge && bridge['bridge-members']).forEach(function (m) {
-					if (typeof m === 'string' && !/^(phy|wlan|ath|wl\d|ra)/i.test(m)) members.push(m);
-				});
-				branches.push({
-					key: 'lan', kind: 'lan', icon: 'lan',
-					title: 'LAN',
-					badge: model.clients ? t('%d devices', model.clients.length) : null,
-					badgeKind: 'info',
-					lines: [[model.lan.l3_device || model.lan.device, members.join(' ') || null]
-						.filter(Boolean).join(' · ')],
-					/* terminal-group leaves; counts are inferred grouping */
-					leaves: model.clients
-						? GROUP_KEYS.map(function (key) {
-							var n = model.clients.filter(function (c) {
-								return c.group === key;
-							}).length;
-							return {
-								title: groupLabel(key),
-								sub: t('%d devices', n) + ' →',
-								group: key
-							};
-						})
-						: [{ title: t('No data'), sub: '' }]
-				});
-			}
-			var clash = model.openclash;
-			branches.push({
-				key: 'clash', kind: 'clash', icon: 'shield', title: 'OpenClash',
-				badge: !clash ? t('No data source')
-					: clash.installed === false ? t('Not installed')
-					: clash.running != null ? (clash.running ? t('Running') : t('Stopped'))
-					: clash.enabled != null ? (clash.enabled ? t('Enabled') : t('Disabled'))
-					: t('No data'),
-				badgeKind: clash && (clash.running || clash.enabled) ? 'ok' : 'muted',
-				lines: clash ? [[clash.mode, clash.enMode].filter(Boolean).join(' · ') || null,
-					clash.node ? t('Current node') + ' · ' + clash.node : clash.version || null,
-					clash.delay != null ? t('Node delay') + ' · ' + clash.delay + ' ms'
-						: clash.node ? t('Node delay') + ' · ' + t('No data') : null]
-					: [t('No data source')],
-				leaves: clash && (clash.node || clash.delay != null || clash.mode)
-					? [{ title: clash.node || clash.mode || 'OpenClash',
-						sub: clash.delay != null ? clash.delay + ' ms' : t('No delay data') }]
-					: [{ title: clash ? t('No data') : t('No data source'), sub: '' }]
-			});
-			model.others.slice(0, 2).forEach(function (i) {
-				var addr = ifaceAddrs(i, 'ipv4-address')[0] || ifaceAddrs(i, 'ipv6-address')[0];
-				branches.push({
-					key: 'if:' + i.interface, kind: 'other', icon: 'globe',
-					title: i.interface,
-					badge: protoLabel(i.proto), badgeKind: 'muted',
-					lines: [addr ? addr.address + (addr.mask != null ? '/' + addr.mask : '') : '—'],
-					leaves: [{ title: i.l3_device || i.device || i.interface, sub: '' }]
-				});
-			});
+			/* columns 3-4: LAN / Wi-Fi branches and the one merged
+			 * brand-leaf group both branches link into */
+			var branches = topologyBranches(model, isActiveClient);
 
 			keyed(topoCols[2], branches,
 				function (b) { return b.key; },
@@ -1839,21 +2460,28 @@
 					slot._pdNode = slot.firstChild;
 					slot._pdKind = b.kind;
 				});
-			keyed(topoCols[3], branches,
-				function (b) { return b.key; },
+			var leafView = visibleTopologyLeaves(
+				topologyLeaves(model, isActiveClient), state.topoLeavesExpanded);
+			paintLeavesToggle(leafView);
+			var leafItems = leafView.leaves;
+			keyed(topoCols[3], [leafItems],
+				function () { return 'leaves'; },
 				function () { return h('div', { class: 'pd-leaf-group' }); },
-				function (group, b) {
-					keyed(group, b.leaves,
-						function (leaf, idx) { return idx + ':' + leaf.title; },
+				function (group, leaves) {
+					keyed(group, leaves,
+						function (leaf) { return leaf.group || leaf.title; },
 						function () {
 							var leafEl = h('div', { class: 'pd-leaf pd-hover' });
-							leafEl.addEventListener('click', function () {
-								if (leafEl.dataset.group) setClientGroup(leafEl.dataset.group, true);
-							});
+							var activate = function () {
+								if (leafEl.dataset.group)
+									setClientGroup(leafEl.dataset.group, leafEl.dataset.access, true, leafEl.dataset.label);
+							};
+							leafEl.addEventListener('click', activate);
 							leafEl.addEventListener('keydown', function (ev) {
-								if ((ev.key === 'Enter' || ev.key === ' ') && leafEl.dataset.group) {
+								if ((ev.key === 'Enter' || ev.key === ' ') &&
+									leafEl.dataset.group) {
 									ev.preventDefault();
-									setClientGroup(leafEl.dataset.group, true);
+									activate();
 								}
 							});
 							return leafEl;
@@ -1861,31 +2489,38 @@
 						function (leafEl, leaf) {
 							if (leaf.group) {
 								leafEl.dataset.group = leaf.group;
+								leafEl.dataset.label = leaf.title;
+								leafEl.dataset.access = leaf.access || 'all';
 								leafEl.classList.add('pd-leaf-link');
 								leafEl.setAttribute('role', 'button');
 								leafEl.setAttribute('tabindex', '0');
-								leafEl.title = t('Filter clients by this group (inferred)');
+								leafEl.title = t('Filtered: %s', leaf.title);
 							} else {
 								delete leafEl.dataset.group;
+								delete leafEl.dataset.label;
+								delete leafEl.dataset.access;
 								leafEl.classList.remove('pd-leaf-link');
 								leafEl.removeAttribute('role');
 								leafEl.removeAttribute('tabindex');
 								leafEl.title = '';
 							}
-							if (!sigChanged(leafEl, leaf.title + '|' + leaf.sub)) return;
+							var glyph = leaf.glyph || {};
+							if (!sigChanged(leafEl, [leaf.title, leaf.sub, leaf.group,
+								glyph.p, glyph.m, glyph.bg].join('|'))) return;
 							setChildren(leafEl,
-								h('span', { class: 'pd-leaf-title', text: leaf.title }),
+								h('span', { class: 'pd-leaf-main' }, [
+									glyphAvatar(leaf.glyph, leaf.brand || leaf.title, leaf.iconGroup),
+									h('span', { class: 'pd-leaf-title', text: leaf.title })
+								]),
 								leaf.sub ? h('span', { class: 'pd-leaf-sub', text: leaf.sub }) : null);
 						});
-					group._pdKind = b.kind;
 				});
-			topoNodes.branches = Array.prototype.map.call(topoCols[2].children, function (slot, i) {
-				var group = topoCols[3].children[i];
-				return {
-					el: slot._pdNode, kind: slot._pdKind,
-					leaves: group ? Array.prototype.slice.call(group.children) : []
-				};
+			topoNodes.branches = Array.prototype.map.call(topoCols[2].children, function (slot) {
+				return { el: slot._pdNode, kind: slot._pdKind };
 			});
+			var leafGroup = topoCols[3].children[0];
+			topoNodes.leaves = leafGroup
+				? Array.prototype.slice.call(leafGroup.children) : [];
 			drawTopology();
 		}
 
@@ -1913,7 +2548,10 @@
 					});
 					topoNodes.branches.forEach(function (b) {
 						links.push({ from: center(topoNodes.core, 'right'), to: center(b.el, 'left'), kind: b.kind });
-						if (!state.topoCollapsed) b.leaves.forEach(function (leaf) {
+						/* both branches flow into the same merged
+						 * brand leaves, so the LAN and Wi-Fi streams
+						 * cross on their way to each leaf */
+						topoNodes.leaves.forEach(function (leaf) {
 							links.push({ from: center(b.el, 'right'), to: center(leaf, 'left'), kind: b.kind, leaf: true });
 						});
 					});
@@ -1930,12 +2568,22 @@
 					var g = svgEl('g', { class: 'pd-link pd-link-' + link.kind + (link.leaf ? ' pd-link-leaf' : '') });
 					g.appendChild(svgEl('path', { class: 'pd-link-base', d: d }));
 					g.appendChild(svgEl('path', { class: 'pd-link-stream', d: d }));
-					var dot = svgEl('circle', { class: 'pd-link-dot', r: link.leaf ? 2.4 : 3 });
+					/* opacity starts at 0 and is animated in by SMIL in
+					 * lockstep with the motion: where animateMotion has
+					 * not started (or is unsupported) the dot would
+					 * otherwise sit glowing at the canvas origin (0,0),
+					 * the stray blob at the card's top-left corner. */
+					var dotDur = (2.6 + (idx % 4) * 0.45) + 's';
+					var dot = svgEl('circle', { class: 'pd-link-dot', r: link.leaf ? 2.4 : 3, opacity: 0 });
 					var motion = svgEl('animateMotion', {
-						dur: (2.6 + (idx % 4) * 0.45) + 's', repeatCount: 'indefinite',
+						dur: dotDur, repeatCount: 'indefinite',
 						path: d, keyPoints: '0;1;0', keyTimes: '0;0.5;1', calcMode: 'linear'
 					});
 					dot.appendChild(motion);
+					dot.appendChild(svgEl('animate', {
+						attributeName: 'opacity', values: '0;1;1',
+						keyTimes: '0;0.03;1', dur: dotDur, repeatCount: 'indefinite'
+					}));
 					g.appendChild(dot);
 					return g;
 				}));
@@ -1954,7 +2602,7 @@
 				trafficTabs[key].setAttribute('aria-selected', key === state.channel ? 'true' : 'false');
 			});
 			if (model && !trafficSource(model, state.channel)) {
-				var fallback = ['wan', 'lan', 'clash'].filter(function (key) {
+				var fallback = ['wan', 'lan'].filter(function (key) {
 					return trafficSource(model, key);
 				})[0];
 				if (fallback && fallback !== state.channel) {
@@ -1966,6 +2614,17 @@
 			var ch = state.channels[state.channel];
 			legendDown.textContent = ch.down != null ? fmtBytes(ch.down, true) : '—';
 			legendUp.textContent = ch.up != null ? fmtBytes(ch.up, true) : '—';
+			/* peak of the plotted history — the same value the chart's
+			 * y-axis label shows (drawChart's max before headroom) */
+			var peakPoints = ch.history.filter(function (p) {
+				return p.down != null || p.up != null;
+			});
+			var peak = 0;
+			peakPoints.forEach(function (p) {
+				peak = Math.max(peak, p.down || 0, p.up || 0);
+			});
+			legendPeak.textContent = peakPoints.length >= 2
+				? fmtBytes(peak, true) : '—';
 			trafficTotals.textContent = ch.totalDown != null
 				? t('Since boot') + ' ↓ ' + fmtBytes(ch.totalDown) + ' / ↑ ' + fmtBytes(ch.totalUp) +
 					(ch.dev ? ' · ' + ch.dev : '')
@@ -1981,13 +2640,11 @@
 			chartEmpty.querySelector('.pd-empty-title').textContent = !hasSource
 				? t('No data source') : t('Waiting for next sample');
 			chartSvg.replaceChildren();
-			chartMax.textContent = '';
 			if (points.length < 2) return;
 			var W = 720, H = 200, PAD = 8;
 			var max = 0;
 			points.forEach(function (p) { max = Math.max(max, p.down || 0, p.up || 0); });
 			max = max > 0 ? max * 1.15 : 1024;
-			chartMax.textContent = fmtBytes(max / 1.15, true);
 			var x = function (i) { return PAD + i / (points.length - 1) * (W - PAD * 2); };
 			var y = function (v) { return H - PAD - clamp((v || 0) / max, 0, 1) * (H - PAD * 2); };
 			[0.25, 0.5, 0.75].forEach(function (f) {
@@ -2183,23 +2840,73 @@
 			}, function () { settle(false); });
 		}
 
+		function glyphAvatar(g, brand, group) {
+			if (g && (g.p || g.m)) {
+				var el = h('span', {
+					class: 'pd-avatar pd-avatar-brand' + (g.inv ? ' pd-avatar-inv' : ''),
+					title: brand || ''
+				});
+				if (g.bg) el.style.setProperty('--pd-brand-bg', g.bg);
+				if (g.fg) el.style.setProperty('--pd-brand-fg', g.fg);
+				if (g.p) {
+					var svg = svgEl('svg', { class: 'pd-brand-logo', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+					svg.appendChild(svgEl('path', { d: g.p }));
+					el.appendChild(svg);
+				} else {
+					el.appendChild(h('b', { class: 'pd-brand-mono', text: g.m }));
+				}
+				return el;
+			}
+			return h('span', { class: 'pd-avatar pd-avatar-' + (group || 'pc') },
+				[icon(group === 'apple' ? 'phone' : group === 'xiaomi' ? 'router' : 'monitor')]);
+		}
+		function brandAvatar(c) {
+			return glyphAvatar(c.brandGlyph, c.brand, c.group);
+		}
+		function isActiveClient(c) {
+			if (c.active) return true;
+			var rate = c.mac ? state.clientRates[c.mac] : null;
+			return !!(rate && (rate.up > 0 || rate.down > 0));
+		}
 		function paintClients(model) {
-			var clients = model.clients;
-			clientCount.textContent = clients ? clients.length + ' ' + t('Online') : '';
-			clientCount.hidden = !clients;
-			/* group filter tabs with inferred counts */
-			['all'].concat(GROUP_KEYS).forEach(function (key) {
+			var allClients = model.clients;
+			var onlineClients = allClients ? allClients.filter(isActiveClient) : null;
+			var offlineClients = allClients ? allClients.filter(function (c) {
+				return !isActiveClient(c);
+			}) : null;
+			/* online/offline capsule next to the title, with counts;
+			 * the offline tab lists the inactive devices (bare leases /
+			 * host hints with no station, FDB, ARP or traffic evidence) */
+			['online', 'offline'].forEach(function (key) {
+				var n = key === 'online'
+					? (onlineClients ? onlineClients.length : 0)
+					: (offlineClients ? offlineClients.length : 0);
+				var btn = statusTabs[key];
+				btn.textContent = (key === 'online'
+					? t('Online devices') : t('Offline devices')) +
+					' (' + n + ')';
+				btn.classList.toggle('pd-group-tab-active', key === state.clientTab);
+				btn.setAttribute('aria-selected', key === state.clientTab ? 'true' : 'false');
+			});
+			var clients = state.clientTab === 'offline' ? offlineClients : onlineClients;
+			/* access tabs on the right count within the selected
+			 * online/offline set; unknown access only shows under all */
+			['all', 'wired', 'wifi'].forEach(function (key) {
 				var n = clients ? clients.filter(function (c) {
-					return key === 'all' || c.group === key;
+					return key === 'all' || (c.access && c.access.kind === key);
 				}).length : 0;
-				var btn = groupTabs[key];
-				btn.textContent = groupLabel(key) + ' (' + n + ')';
-				btn.classList.toggle('pd-group-tab-active', key === state.clientGroup);
-				btn.setAttribute('aria-selected', key === state.clientGroup ? 'true' : 'false');
+				var btn = accessTabs[key];
+				btn.textContent = (key === 'all' ? t('All clients')
+					: key === 'wired' ? t('Wired clients')
+					: t('Wireless clients')) + ' (' + n + ')';
+				btn.classList.toggle('pd-group-tab-active', key === state.clientAccess);
+				btn.setAttribute('aria-selected', key === state.clientAccess ? 'true' : 'false');
 			});
 			var query = state.clientQuery;
 			var filtered = clients ? clients.filter(function (c) {
-				if (state.clientGroup !== 'all' && c.group !== state.clientGroup) return false;
+				if (state.clientAccess !== 'all' &&
+					(!c.access || c.access.kind !== state.clientAccess)) return false;
+				if (state.clientBrand && clientBrandKey(c) !== state.clientBrand) return false;
 				if (!query) return true;
 				return [displayName(c), c.name, c.ip, c.ip6, c.mac, c.brand].some(function (v) {
 					return v && v.toLowerCase().indexOf(query) >= 0;
@@ -2208,8 +2915,8 @@
 			var shown = filtered.slice(0, maxClients);
 			clientHead.hidden = !shown.length;
 			clientEmpty.hidden = shown.length > 0;
-			clientEmpty.querySelector('.pd-empty-title').textContent = !clients
-				? t('No data') : (query || state.clientGroup !== 'all')
+			clientEmpty.querySelector('.pd-empty-title').textContent = !allClients
+				? t('No data') : (query || state.clientTab === 'offline' || state.clientAccess !== 'all' || state.clientBrand)
 					? t('No matching devices') : t('No devices yet');
 			clientMore.textContent = filtered.length > shown.length
 				? t('+%d more', filtered.length - shown.length) : '';
@@ -2218,7 +2925,7 @@
 				? t('Per-client rates are averages over the last %s from %s; totals cover the current accounting period, not today.',
 					meta.windowSec ? meta.windowSec + ' s' : (meta.interval || '—') + ' s',
 					meta.source)
-				: t('No per-client traffic source (nlbwmon or nft counters). Rates and totals are unavailable.');
+				: t('No per-client traffic source (nlbwmon, nft counters or conntrack accounting). Rates and totals are unavailable.');
 			keyed(clientList, shown,
 				function (c) { return c.key; },
 				function () {
@@ -2244,7 +2951,7 @@
 						? model.deviceTraffic.counters[c.mac] : null;
 					var history = c.mac ? state.clientHistory[c.mac] || [] : [];
 					var blocked = !!(c.mac && state.blocks && state.blocks[c.mac]);
-					var sig = [name, remark, c.name, c.ip, c.ip6, c.mac, c.group, c.brand,
+					var sig = [name, remark, c.name, c.ip, c.ip6, c.mac, c.group, c.brand, c.brandKey,
 						c.access.kind, c.access.label, c.access.sub,
 						rate ? Math.round(rate.up) + '/' + Math.round(rate.down) : '-',
 						history.length,
@@ -2261,7 +2968,7 @@
 					};
 					setChildren(row,
 						h('span', { class: 'pd-client-main' }, [
-							h('span', { class: 'pd-avatar pd-avatar-' + c.group }, [icon(c.group === 'apple' ? 'phone' : c.group === 'xiaomi' ? 'router' : 'monitor')]),
+							brandAvatar(c),
 							h('span', { class: 'pd-client-text' }, [
 								h('span', { class: 'pd-client-name', text: name, title: name }),
 								h('span', { class: 'pd-client-sub pd-client-ip-line' }, [
@@ -2317,14 +3024,15 @@
 					tileEl.dataset.name = p.name;
 					tileEl.title = t('Interface details') + ' · ' + p.name;
 					tileEl.classList.toggle('pd-port-down', p.carrier === false);
-					var sig = [p.name, p.role, p.carrier, p.speed,
+					var sig = [p.name, p.role, p.carrier, p.speed, p.usb,
 						p.counters ? fmtBytes(p.counters.rx) + fmtBytes(p.counters.tx) : p.mac].join('|');
 					if (!sigChanged(tileEl, sig)) return;
 					setChildren(tileEl,
 						h('div', { class: 'pd-port-head' }, [
 							h('span', { class: 'pd-port-icon' }, [icon('port')]),
 							h('span', { class: 'pd-port-name', text: p.name }),
-							p.role ? badge(p.role, p.role === 'WAN' ? 'ok' : 'info') : null
+							p.role ? badge(p.role, p.role === 'WAN' ? 'ok' : 'info') : null,
+							p.usb ? badge('USB', 'muted') : null
 						]),
 						h('div', { class: 'pd-port-speed', text: p.carrier === false
 							? t('Not connected') : p.speed || (p.carrier ? t('Connected') : '—') }),
@@ -2332,6 +3040,186 @@
 							? t('Since boot') + ' ↓ ' + fmtBytes(p.counters.rx) +
 								' · ↑ ' + fmtBytes(p.counters.tx)
 							: p.mac || '' })
+					);
+				});
+			/* USB ports: one tile per physical socket (USB2.0-1,
+			 * USB3.0-1, …) showing its device or Not connected;
+			 * internal/unassigned devices keep a plain row below. */
+			var usbTiles = model.usbPorts;
+			var usbRows = model.usbDevices || [];
+			usbTitle.hidden = usbTiles == null && !usbRows.length;
+			usbList.hidden = usbTitle.hidden;
+			if (!usbTitle.hidden) {
+				var usbItems = (usbTiles || []).map(function (tile) {
+					return { kind: 'port', tile: tile };
+				}).concat(usbRows.map(function (d) {
+					return { kind: 'device', device: d };
+				}));
+				if (!usbItems.length) usbItems = [{ kind: 'empty' }];
+				keyed(usbList, usbItems,
+					function (item) {
+						if (item.kind === 'port') return 'port:' + item.tile.label;
+						if (item.kind === 'device') {
+							var d = item.device;
+							return 'dev:' + (d.path || (d.vid || '') + ':' +
+								(d.pid || '') + ':' + d.name);
+						}
+						return '__empty';
+					},
+					function () { return h('div', { class: 'pd-hover' }); },
+					function (row, item) {
+						var sig = JSON.stringify(item);
+						if (!sigChanged(row, sig)) return;
+						if (item.kind === 'empty') {
+							row.className = 'pd-usb-row pd-hover';
+							setChildren(row, h('span', {
+								class: 'pd-usb-name pd-muted',
+								text: t('No USB devices detected') }));
+							return;
+						}
+						if (item.kind === 'device') {
+							var d = item.device;
+							row.className = 'pd-usb-row pd-hover';
+							setChildren(row,
+								h('span', { class: 'pd-usb-icon' }, [icon('usb')]),
+								h('span', { class: 'pd-usb-text' }, [
+									h('span', { class: 'pd-usb-name',
+										text: d.name, title: d.name }),
+									h('span', { class: 'pd-usb-sub', text: [
+										d.manufacturer && d.manufacturer !== d.name
+											? d.manufacturer : null,
+										d.vid ? d.vid + ':' + (d.pid || '') : null,
+										d.speed ? d.speed + ' Mbps' : null
+									].filter(Boolean).join(' \u00b7 ') })
+								]),
+								d.netDev ? badge(d.netDev, 'info') : null);
+							return;
+						}
+						var tile = item.tile;
+						var dev = tile.devices[0];
+						row.className = 'pd-port pd-usb-port pd-hover' +
+							(tile.connected ? '' : ' pd-port-down');
+						setChildren(row,
+							h('div', { class: 'pd-port-head' }, [
+								h('span', { class: 'pd-port-icon' }, [icon('usb')]),
+								h('span', { class: 'pd-port-name', text: tile.label }),
+								badge(tile.connected ? t('Connected')
+									: t('Not connected'),
+									tile.connected ? 'ok' : 'muted')
+							]),
+							h('div', { class: 'pd-port-speed',
+								text: dev ? dev.name +
+									(tile.devices.length > 1
+										? ' +' + (tile.devices.length - 1) : '')
+									: t('Not connected'),
+								title: tile.devices.map(function (x) {
+									return x.name;
+								}).join(', ') }),
+							h('div', { class: 'pd-port-sub', text: dev ? [
+								dev.manufacturer && dev.manufacturer !== dev.name
+									? dev.manufacturer : null,
+								dev.vid ? dev.vid + ':' + (dev.pid || '') : null,
+								dev.speed ? dev.speed + ' Mbps' : null,
+								dev.netDev || null
+							].filter(Boolean).join(' \u00b7 ') : '' }));
+					});
+			}
+		}
+
+		/* ---------- application traffic (DPI) ---------- */
+
+		function sampleApps(model) {
+			var apps = model.openclash && model.openclash.apps;
+			if (!apps) { state.appPrev = null; state.appRates = Object.create(null); return; }
+			var now = Date.now();
+			var prev = state.appPrev;
+			var rates = Object.create(null);
+			apps.forEach(function (a) {
+				var p = prev && prev.map[a.key];
+				if (p && now > prev.at) {
+					var dt = (now - prev.at) / 1000;
+					if (dt >= 2 && dt <= 120 && a.down >= p.down && a.up >= p.up)
+						rates[a.key] = { down: (a.down - p.down) / dt, up: (a.up - p.up) / dt };
+				}
+			});
+			if (!prev || now - prev.at >= 4000) {
+				var map = Object.create(null);
+				apps.forEach(function (a) { map[a.key] = { down: a.down, up: a.up }; });
+				state.appPrev = { at: now, map: map };
+				if (Object.keys(rates).length) state.appRates = rates;
+			}
+		}
+
+		function paintApps(model) {
+			var oc = model.openclash;
+			var apps = oc && oc.apps;
+			['all', 'media', 'game', 'social', 'other'].forEach(function (key) {
+				var btn = appTabs[key];
+				btn.classList.toggle('pd-group-tab-active', key === state.appFilter);
+				btn.setAttribute('aria-selected', key === state.appFilter ? 'true' : 'false');
+			});
+			appCount.hidden = !apps;
+			appCount.textContent = apps ? 'DPI ' + apps.length + ' ' + t('apps') : '';
+			var filtered = apps ? apps.filter(function (a) {
+				return state.appFilter === 'all' || a.category === state.appFilter;
+			}) : [];
+			appEmpty.hidden = filtered.length > 0;
+			appEmpty.querySelector('.pd-empty-title').textContent = apps
+				? t('No matching applications')
+				: t('No application traffic source');
+			var emptySub = appEmpty.querySelector('.pd-empty-sub');
+			if (emptySub) emptySub.textContent = apps ? ''
+				: t('Needs OpenClash connection data (or a DPI engine such as ndpi/netifyd). Nothing is estimated.');
+			appNote.textContent = apps
+				? t('Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals.')
+				: '';
+			var maxTotal = filtered.reduce(function (m, a) {
+				return Math.max(m, a.down + a.up);
+			}, 0);
+			keyed(appGrid, filtered,
+				function (a) { return a.key; },
+				function () {
+					var tileEl = h('button', { class: 'pd-app pd-hover', type: 'button' });
+					tileEl.addEventListener('click', function () {
+						if (tileEl.dataset.app) {
+							state.appTab = 'detail';
+							openDrawer('app', tileEl.dataset.app);
+						}
+					});
+					return tileEl;
+				},
+				function (tileEl, a) {
+					tileEl.dataset.app = a.key;
+					var rate = state.appRates[a.key];
+					var sig = [a.key, a.name, a.category, a.clients, a.connections,
+						a.hosts.length,
+						fmtBytes(a.down), fmtBytes(a.up),
+						rate ? Math.round(rate.down) + '/' + Math.round(rate.up) : '-',
+						maxTotal ? Math.round((a.down + a.up) / maxTotal * 100) : 0].join('|');
+					if (!sigChanged(tileEl, sig)) return;
+					var pct = maxTotal > 0
+						? Math.max(3, Math.round((a.down + a.up) / maxTotal * 100)) : 0;
+					var appIcon = h('span', { class: 'pd-app-icon pd-app-brand' },
+						[h('b', { class: 'pd-app-mono', text: a.mono })]);
+					appIcon.style.background = a.bg;
+					setChildren(tileEl,
+						h('div', { class: 'pd-app-head' }, [
+							appIcon,
+							h('span', { class: 'pd-app-text' }, [
+								h('span', { class: 'pd-app-name', text: a.name, title: a.name }),
+								h('span', { class: 'pd-app-sub', text: appCategoryLabel(a.category) +
+									' \u00b7 ' + t('%d devices', a.clients) })
+							]),
+							h('span', { class: 'pd-app-rates' }, [
+								h('span', { class: 'pd-down', text: '\u2193 ' +
+									(rate ? fmtBytes(rate.down, true) : fmtBytes(a.down)) }),
+								h('span', { class: 'pd-up', text: '\u2191 ' +
+									(rate ? fmtBytes(rate.up, true) : fmtBytes(a.up)) })
+							])
+						]),
+						h('div', { class: 'pd-app-bar' }, [
+							h('div', { class: 'pd-app-bar-fill', style: 'width:' + pct + '%' })
+						])
 					);
 				});
 		}
@@ -2351,6 +3239,7 @@
 
 		function paintDrawer() {
 			if (!state.drawer || !state.model) return;
+			drawerIcon.removeAttribute('style');
 			var model = state.model;
 			/* never clobber a remark being typed */
 			var active = document.activeElement;
@@ -2359,6 +3248,7 @@
 				drawerBody.contains(active)) return;
 			if (state.drawer.kind === 'client') paintClientDrawer(model);
 			else if (state.drawer.kind === 'port') paintPortDrawer(model);
+			else if (state.drawer.kind === 'app') paintAppDrawer(model);
 		}
 
 		function paintClientDrawer(model) {
@@ -2369,9 +3259,14 @@
 			var name = displayName(c);
 			drawerTitle.textContent = name;
 			drawerSub.textContent = c.brand || groupLabel(c.group);
-			setChildren(drawerIcon, icon(c.group === 'apple' ? 'phone'
-				: c.group === 'xiaomi' ? 'router' : 'monitor'));
-			drawerIcon.className = 'pd-drawer-icon pd-avatar-' + c.group;
+			if (c.brandGlyph && (c.brandGlyph.p || c.brandGlyph.m)) {
+				setChildren(drawerIcon, brandAvatar(c));
+				drawerIcon.className = 'pd-drawer-icon pd-drawer-brand';
+			} else {
+				setChildren(drawerIcon, icon(c.group === 'apple' ? 'phone'
+					: c.group === 'xiaomi' ? 'router' : 'monitor'));
+				drawerIcon.className = 'pd-drawer-icon pd-avatar-' + c.group;
+			}
 			var rate = c.mac ? state.clientRates[c.mac] : null;
 			var totals = c.mac && model.deviceTraffic
 				? model.deviceTraffic.counters[c.mac] : null;
@@ -2508,6 +3403,61 @@
 			);
 		}
 
+		function paintAppDrawer(model) {
+			var apps = model.openclash && model.openclash.apps;
+			var a = apps ? apps.filter(function (x) {
+				return x.key === state.drawer.key;
+			})[0] : null;
+			if (!a) { closeDrawer(); return; }
+			drawerTitle.textContent = a.name;
+			drawerSub.textContent = appCategoryLabel(a.category) + ' \u00b7 ' +
+				t('Aggregated from OpenClash connections');
+			setChildren(drawerIcon,
+				h('b', { class: 'pd-app-mono', text: a.mono }));
+			drawerIcon.className = 'pd-drawer-icon pd-app-brand';
+			drawerIcon.style.background = a.bg;
+			drawerIcon.style.color = '#fff';
+			var rate = state.appRates[a.key];
+			var tabs = h('div', { class: 'pd-group-bar pd-app-drawer-tabs', role: 'tablist' },
+				[['detail', t('Details')], ['qos', 'QoS']].map(function (pair) {
+					var btn = h('button', {
+						class: 'pd-group-tab' +
+							(state.appTab === pair[0] ? ' pd-group-tab-active' : ''),
+						type: 'button', role: 'tab',
+						'aria-selected': state.appTab === pair[0] ? 'true' : 'false',
+						text: pair[1]
+					});
+					btn.addEventListener('click', function () {
+						state.appTab = pair[0];
+						paintDrawer();
+					});
+					return btn;
+				}));
+			if (state.appTab === 'qos') {
+				setChildren(drawerBody, tabs,
+					h('div', { class: 'pd-drawer-card pd-hover' }, [
+						h('div', { class: 'pd-drawer-card-title', text: t('Per-application rate limit') }),
+						h('p', { class: 'pd-note', text: t('Not connected: no SQM/QoS engine is configured on this router, so per-application limits cannot be enforced from here.') })
+					]));
+				return;
+			}
+			setChildren(drawerBody, tabs,
+				kvRows([
+					[t('Download'), (rate ? fmtBytes(rate.down, true) + ' \u00b7 ' : '') + fmtBytes(a.down)],
+					[t('Upload'), (rate ? fmtBytes(rate.up, true) + ' \u00b7 ' : '') + fmtBytes(a.up)],
+					[t('Connections'), String(a.connections)],
+					[t('Devices using it'), String(a.clients)],
+					a.rule ? [t('Matched rule'), a.rule] : null,
+					a.outbound ? [t('Outbound'), a.outbound] : null,
+					[t('Category'), appCategoryLabel(a.category) + ' (' + t('inferred') + ')']
+				]),
+				kvRows(a.hosts.slice(0, 8).map(function (hh) {
+					return [hh.host, '\u2193 ' + fmtBytes(hh.down) +
+						' \u00b7 \u2191 ' + fmtBytes(hh.up)];
+				})),
+				h('p', { class: 'pd-note', text: t('Totals cover live OpenClash connections for this host; they fall as connections close.') }));
+		}
+
 		function paintPortDrawer(model) {
 			var port = (model.ports || []).filter(function (x) {
 				return x.name === state.drawer.key;
@@ -2624,7 +3574,7 @@
 				}
 				state.cpuPrev = model.cpu;
 			}
-			['wan', 'lan', 'clash'].forEach(function (key) {
+			['wan', 'lan'].forEach(function (key) {
 				var ch = state.channels[key];
 				var src = trafficSource(model, key);
 				if (!src) {
@@ -2657,7 +3607,7 @@
 		function update(data) {
 			if (state.destroyed) return;
 			state.lastData = data;
-			var model = buildModel(data);
+			var model = buildModel(data, { deviceLabel: opts.deviceLabel });
 			state.model = model;
 			/* backend block state wins, except for a toggle in flight */
 			if (model.remarks) state.routerRemarks = model.remarks;
@@ -2672,12 +3622,14 @@
 				state.blocks = merged;
 			}
 			sample(model);
+			sampleApps(model);
 			root.setAttribute('aria-busy', 'false');
 			paintHero(model);
 			paintInternet(model);
 			paintTopology(model);
 			paintTraffic();
 			paintResources(model);
+			paintApps(model);
 			paintClients(model);
 			paintPorts(model);
 			paintDrawer();
@@ -2762,6 +3714,7 @@
 		/* exposed for unit tests / debugging; not part of the stable API */
 		_internals: {
 			buildModel: buildModel,
+			deviceLabel: deviceLabel,
 			classifyNat: classifyNat,
 			parseCpuStat: parseCpuStat,
 			parseMeminfo: parseMeminfo,
@@ -2769,10 +3722,23 @@
 			normalizePorts: normalizePorts,
 			normalizeOpenClash: normalizeOpenClash,
 			classifyClient: classifyClient,
+			topologyBranches: topologyBranches,
+			topologyLeaves: topologyLeaves,
+			visibleTopologyLeaves: visibleTopologyLeaves,
+			clientBrandKey: clientBrandKey,
 			normalizeDeviceTraffic: normalizeDeviceTraffic,
 			normalizeClientBlocks: normalizeClientBlocks,
 			normalizeClashConnections: normalizeClashConnections,
 			normalizeGatewayLatency: normalizeGatewayLatency,
+			normalizeNeighbors: normalizeNeighbors,
+			normalizeApps: normalizeApps,
+			classifyApp: classifyApp,
+			normalizeUsb: normalizeUsb,
+			normalizeUsbPorts: normalizeUsbPorts,
+			identifyApp: identifyApp,
+			accessFor: accessFor,
+			isLanClient: isLanClient,
+			lanSubnets: lanSubnets,
 			fmtBytes: fmtBytes
 		}
 	};

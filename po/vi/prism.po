@@ -129,8 +129,20 @@ msgid "Added"
 msgstr "Đã thêm"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals."
+msgstr "Tổng hợp theo máy chủ từ các kết nối OpenClash; danh mục được suy ra từ tên máy chủ. Tốc độ lấy mẫu từ tổng kết nối."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Aggregated from OpenClash connections"
+msgstr "Tổng hợp từ kết nối OpenClash"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "All"
+msgstr "Tất cả"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "All clients"
-msgstr "Tất cả thiết bị"
+msgstr "Tất cả máy khách"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "All settings"
@@ -160,6 +172,19 @@ msgstr "Giao diện"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Apple ecosystem"
 msgstr "Hệ sinh thái Apple"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Application categories (inferred)"
+msgstr "Danh mục ứng dụng (suy luận)"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Application traffic (DPI)"
+msgstr "Lưu lượng ứng dụng (DPI)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "apps"
+msgstr "ứng dụng"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Auto"
@@ -219,6 +244,10 @@ msgstr "Camera"
 msgid "Cancel"
 msgstr "Hủy"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Category"
+msgstr "Danh mục"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Center"
 msgstr "Giữa"
@@ -239,6 +268,10 @@ msgstr "Kiểm tra bản Prism ổn định mới nhất."
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Checking for updates…"
 msgstr "Đang kiểm tra cập nhật…"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
+msgstr "Chọn các mô-đun hiển thị trên bảng điều khiển Prism và thứ tự của chúng. Được lưu trong trình duyệt này."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
@@ -273,8 +306,9 @@ msgid "click to switch"
 msgstr "nhấn để chuyển"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Client groups (inferred)"
-msgstr "Nhóm thiết bị (suy đoán)"
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Clients"
+msgstr "Máy khách"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Clients on this port"
@@ -284,10 +318,6 @@ msgstr "Thiết bị trên cổng này"
 #: htdocs/luci-static/prism/prism.js
 msgid "Close"
 msgstr "Đóng"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Collapse branches"
-msgstr "Thu gọn nhánh"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse panel to preview"
@@ -376,10 +406,6 @@ msgid "Current logo"
 msgstr "Logo hiện tại"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Current node"
-msgstr "Node hiện tại"
-
-#: htdocs/luci-static/prism/dashboard.js
 msgid "Current-period total"
 msgstr "Tổng kỳ hiện tại"
 
@@ -446,6 +472,7 @@ msgstr "Tuyến mặc định"
 msgid "Default simple menu restored."
 msgstr "Đã khôi phục menu đơn giản mặc định."
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Details"
 msgstr "Chi tiết"
@@ -465,6 +492,10 @@ msgstr "Tốc độ thiết bị"
 #: htdocs/luci-static/prism/prism.js
 msgid "Device speeds use existing traffic statistics. Only traffic observed by this router is included."
 msgstr "Tốc độ thiết bị sử dụng thống kê lưu lượng hiện có. Chỉ bao gồm lưu lượng được bộ định tuyến này quan sát."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Devices using it"
+msgstr "Thiết bị đang dùng"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -516,10 +547,6 @@ msgstr "Máy chủ gương tải xuống"
 msgid "Downloading update…"
 msgstr "Đang tải bản cập nhật…"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Enabled"
-msgstr "Đã bật"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
 msgstr "Nhập tiền tố máy chủ gương HTTPS như https://mirror.example.com/ (chỉ chữ cái, chữ số và . _ ~ % + -)."
@@ -528,13 +555,10 @@ msgstr "Nhập tiền tố máy chủ gương HTTPS như https://mirror.example.
 msgid "Errors"
 msgstr "Lỗi"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand"
 msgstr "Mở rộng"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Expand branches"
-msgstr "Mở rộng nhánh"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand sidebar"
@@ -553,10 +577,6 @@ msgid "Failed to save menu."
 msgstr "Không thể lưu menu."
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Filter clients by this group (inferred)"
-msgstr "Lọc thiết bị theo nhóm này (suy đoán)"
-
-#: htdocs/luci-static/prism/dashboard.js
 msgid "Filtered: %s"
 msgstr "Đã lọc: %s"
 
@@ -572,6 +592,10 @@ msgstr "Toàn chiều rộng"
 #: htdocs/luci-static/prism/prism.js
 msgid "Game console"
 msgstr "Máy chơi game"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Games / downloads"
+msgstr "Trò chơi / tải xuống"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -631,6 +655,10 @@ msgstr "Trong Thường dùng"
 msgid "In System"
 msgstr "Trong Hệ thống"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "inferred"
+msgstr "suy luận"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Install curl, ca-bundle and flock, and restore the Prism public key if missing."
 msgstr "Hãy cài curl, ca-bundle và flock, và khôi phục khóa công khai của Prism nếu bị thiếu."
@@ -684,6 +712,7 @@ msgid "Internet access restored for %s."
 msgstr "Đã khôi phục truy cập internet của %s."
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Internet information"
 msgstr "Thông tin Internet"
 
@@ -722,6 +751,7 @@ msgid "Keep at least one menu item."
 msgstr "Giữ ít nhất một mục menu."
 
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Keep at least one panel visible."
 msgstr "Giữ ít nhất một bảng hiển thị."
 
@@ -763,6 +793,7 @@ msgstr "Tốc độ trực tiếp"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Live Traffic"
 msgstr "Lưu lượng trực tiếp"
 
@@ -820,6 +851,10 @@ msgstr "Địa chỉ MAC"
 msgid "Manage"
 msgstr "Quản lý"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Matched rule"
+msgstr "Quy tắc khớp"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Maximum %d menu items."
 msgstr "Tối đa %d mục menu."
@@ -838,10 +873,12 @@ msgid "Menu"
 msgstr "Menu"
 
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move down"
 msgstr "Chuyển xuống"
 
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move up"
 msgstr "Chuyển lên"
 
@@ -857,6 +894,10 @@ msgstr "Chưa kiểm tra loại NAT"
 msgid "Need more settings? Switch to"
 msgstr "Cần thêm cài đặt? Chuyển sang"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Needs OpenClash connection data (or a DPI engine such as ndpi/netifyd). Nothing is estimated."
+msgstr "Cần dữ liệu kết nối OpenClash (hoặc công cụ DPI như ndpi/netifyd). Không ước tính."
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Neighbor entry"
 msgstr "Bản ghi láng giềng"
@@ -868,8 +909,13 @@ msgstr "Thiết bị mạng"
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Network topology"
 msgstr "Sơ đồ mạng"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No application traffic source"
+msgstr "Không có nguồn lưu lượng ứng dụng"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No clients recorded on this port."
@@ -893,10 +939,6 @@ msgid "No default route"
 msgstr "Không có tuyến mặc định"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "No delay data"
-msgstr "Không có dữ liệu độ trễ"
-
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No devices yet"
 msgstr "Chưa có thiết bị"
@@ -914,6 +956,10 @@ msgid "No MAC address"
 msgstr "Không có địa chỉ MAC"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "No matching applications"
+msgstr "Không có ứng dụng khớp"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching devices"
 msgstr "Không có thiết bị phù hợp"
@@ -923,20 +969,21 @@ msgid "No matching pages."
 msgstr "Không tìm thấy trang phù hợp."
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "No per-client traffic source (nlbwmon or nft counters). Rates and totals are unavailable."
-msgstr "Không có nguồn lưu lượng theo thiết bị (nlbwmon hoặc bộ đếm nft). Không có tốc độ và tổng."
+msgid "No per-client traffic source (nlbwmon, nft counters or conntrack accounting). Rates and totals are unavailable."
+msgstr "Không có nguồn lưu lượng theo máy khách (nlbwmon, bộ đếm nft hoặc kế toán conntrack). Tốc độ và tổng không khả dụng."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No physical interfaces found"
 msgstr "Không tìm thấy giao diện vật lý"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No USB devices detected"
+msgstr "Không phát hiện thiết bị USB"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No wireless"
 msgstr "Không có Wi-Fi"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Node delay"
-msgstr "Độ trễ node"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -952,11 +999,14 @@ msgstr "Chưa kiểm tra"
 msgid "Not connected"
 msgstr "Chưa kết nối"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Not connected: no SQM/QoS engine is configured on this router, so per-application limits cannot be enforced from here."
+msgstr "Chưa kết nối: bộ định tuyến này chưa cấu hình công cụ SQM/QoS nên không thể áp giới hạn theo ứng dụng từ đây."
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Not enough temporary storage or unable to create update files."
 msgstr "Không đủ bộ nhớ tạm hoặc không thể tạo tệp cập nhật."
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Not installed"
 msgstr "Chưa cài đặt"
@@ -984,6 +1034,10 @@ msgstr "Tắt để giữ trang chủ của firmware. Bật để mở trang t�
 msgid "Offline"
 msgstr "Ngoại tuyến"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Offline devices"
+msgstr "Thiết bị ngoại tuyến"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "On"
@@ -999,6 +1053,10 @@ msgstr "Trực tuyến"
 msgid "Online clients"
 msgstr "Máy khách trực tuyến"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Online devices"
+msgstr "Thiết bị trực tuyến"
+
 #: htdocs/luci-static/prism/topology.js
 msgid "Open network"
 msgstr "Mạng mở"
@@ -1010,6 +1068,18 @@ msgstr "Mở kiểm tra NAT bên ngoài trong cửa sổ mới"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
 msgstr "Không bắt buộc. Nếu tải từ GitHub chậm hoặc bị chặn, hãy nhập tiền tố HTTPS chuyển tiếp liên kết GitHub, ví dụ https://mirror.example.com/ cho https://mirror.example.com/https://github.com/…. Thông tin phiên bản vẫn được đọc từ GitHub, và tệp tải về phải khớp kích thước và SHA-256 công bố tại đó; nếu máy chủ gương lỗi, GitHub sẽ được dùng."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Other"
+msgstr "Khác"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Other devices"
+msgstr "Thiết bị khác"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Outbound"
+msgstr "Đầu ra"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Overview"
@@ -1028,6 +1098,14 @@ msgid "PC / other"
 msgstr "PC / khác"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Peak"
+msgstr "Đỉnh"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Per-application rate limit"
+msgstr "Giới hạn tốc độ theo ứng dụng"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Per-client rates are averages over the last %s from %s; totals cover the current accounting period, not today."
 msgstr "Tốc độ theo thiết bị là trung bình %s gần nhất từ %s; tổng tính theo kỳ thống kê hiện tại, không phải hôm nay."
 
@@ -1041,6 +1119,7 @@ msgid "Phone"
 msgstr "Điện thoại"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Physical interfaces"
 msgstr "Giao diện vật lý"
 
@@ -1059,12 +1138,12 @@ msgid "Printer"
 msgstr "Máy in"
 
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
-msgid "Prism"
-msgstr "Prism"
-
-#: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
 msgstr "Bảng điều khiển Prism"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Prism dashboard modules"
+msgstr "Mô-đun bảng điều khiển Prism"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -1170,13 +1249,11 @@ msgstr "Vai trò"
 msgid "Router core"
 msgstr "Lõi router"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Router overview"
 msgstr "Tổng quan router"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Running"
-msgstr "Đang chạy"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1221,6 +1298,7 @@ msgstr "Hiện tất cả thiết bị"
 msgid "Show detailed status"
 msgstr "Hiện trạng thái chi tiết"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Show less"
 msgstr "Thu gọn"
@@ -1258,6 +1336,10 @@ msgstr "Thiết bị thông minh"
 msgid "Smart QoS rate limiting"
 msgstr "Giới hạn QoS thông minh"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Social / cloud"
+msgstr "Mạng xã hội / đám mây"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Software"
 msgstr "Phần mềm"
@@ -1289,13 +1371,13 @@ msgid "Static lease"
 msgstr "Bản thuê tĩnh"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Stopped"
-msgstr "Đã dừng"
-
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Storage"
 msgstr "Lưu trữ"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Streaming media"
+msgstr "Phương tiện phát trực tuyến"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Swap"
@@ -1310,6 +1392,7 @@ msgid "System"
 msgstr "Hệ thống"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "System resources"
 msgstr "Tài nguyên hệ thống"
 
@@ -1377,6 +1460,10 @@ msgstr "Tệp SVG này chứa script, trình xử lý sự kiện, liên kết h
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "Hình nền Bing hôm nay: %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Totals cover live OpenClash connections for this host; they fall as connections close."
+msgstr "Tổng bao gồm các kết nối OpenClash đang hoạt động của máy chủ này; sẽ giảm khi kết nối đóng."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Traffic interface"
@@ -1466,6 +1553,14 @@ msgstr "Gateway cấp trên"
 msgid "Uptime"
 msgstr "Thời gian hoạt động"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "USB device"
+msgstr "Thiết bị USB"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "USB devices"
+msgstr "Thiết bị USB"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Use Prism as the homepage"
 msgstr "Dùng Prism làm trang chủ"
@@ -1544,9 +1639,17 @@ msgstr "Wi-Fi"
 msgid "Wired"
 msgstr "Có dây"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Wired clients"
+msgstr "Máy khách có dây"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Wireless"
 msgstr "Không dây"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Wireless clients"
+msgstr "Máy khách không dây"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Xiaomi smart home"

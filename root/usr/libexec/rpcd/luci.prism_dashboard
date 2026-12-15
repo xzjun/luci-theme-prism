@@ -21,6 +21,11 @@
 #                            whitelist of fields leaves this script.
 #   remark_list / remark_set per-device notes in UCI prism.remarks
 #                            (option mac_<mac12> -> note).
+#   client_traffic           per-MAC byte counters aggregated from
+#                            nf_conntrack accounting (the fallback when
+#                            neither nlbwmon nor nft counters exist);
+#                            enables nf_conntrack_acct if it is off,
+#                            the same switch nlbwmon turns on.
 #
 # RPC callers can only pass a MAC, a boolean and a short note; every
 # command, path, port candidate and ping parameter is fixed here.
@@ -33,6 +38,10 @@ firewall_config=/etc/config/firewall
 firewall_init=/etc/init.d/firewall
 openclash_config=/etc/config/openclash
 route_file=/proc/net/route
+conntrack_file=/proc/net/nf_conntrack
+arp_file=/proc/net/arp
+leases_file=/tmp/dhcp.leases
+acct_file=/proc/sys/net/netfilter/nf_conntrack_acct
 tab=$(printf '\t')
 
 error_reply() { json_init; json_add_string error "$1"; json_dump; }
@@ -488,6 +497,24 @@ oc_reply() {
 		fi
 		json_close_array
 	done
+	json_add_array apps
+	if [ -n "$oc_apps_file" ] && [ -f "$oc_apps_file" ]; then
+		while IFS=$tab read -r _host _down _up _conns _clients _rule _out; do
+			[ -n "$_host" ] || continue
+			valid_uint "$_down" && valid_uint "$_up" &&
+				valid_uint "$_conns" && valid_uint "$_clients" || continue
+			json_add_object ""
+			json_add_string host "$_host"
+			json_add_int down "$_down"
+			json_add_int up "$_up"
+			json_add_int connections "$_conns"
+			json_add_int clients "$_clients"
+			json_add_string rule "$_rule"
+			json_add_string outbound "$_out"
+			json_close_object
+		done < "$oc_apps_file"
+	fi
+	json_close_array
 	json_add_int checked_at "$(date +%s)"
 	json_dump
 }
@@ -497,7 +524,7 @@ oc_defaults() {
 	oc_proxy_mode=''; oc_en_mode=''; oc_port=0
 	oc_connections=0; oc_ip_connections=0; oc_conn_available=0
 	oc_download=-1; oc_upload=-1
-	oc_groups_file=''; oc_domains_file=''; oc_rules_file=''
+	oc_groups_file=''; oc_domains_file=''; oc_rules_file=''; oc_apps_file=''
 	oc_outbounds_file=''
 }
 
@@ -548,12 +575,13 @@ openclash_status() {
 	pairs_file="$state_dir/oc-pairs.$$"
 	oc_groups_file="$state_dir/oc-groups.$$"
 	oc_domains_file="$state_dir/oc-domains.$$"
+	oc_apps_file="$state_dir/oc-apps.$$"
 	oc_rules_file="$state_dir/oc-rules.$$"
 	oc_outbounds_file="$state_dir/oc-outbounds.$$"
 	hosts_file="$state_dir/oc-hosts.$$"
 	rules_raw="$state_dir/oc-rules-raw.$$"
 	outbounds_raw="$state_dir/oc-outbounds-raw.$$"
-	: > "$oc_groups_file"; : > "$oc_domains_file"
+	: > "$oc_groups_file"; : > "$oc_domains_file"; : > "$oc_apps_file"
 	: > "$oc_rules_file"; : > "$oc_outbounds_file"
 
 	chosen=''
@@ -586,10 +614,10 @@ openclash_status() {
 		oc_secret=''
 		rm -f "$proxies_file" "$connections_file" "$names_file" \
 			"$types_file" "$pairs_file" "$oc_groups_file" \
-			"$oc_domains_file" "$oc_rules_file" \
+			"$oc_domains_file" "$oc_rules_file" "$oc_apps_file" \
 			"$oc_outbounds_file" "$hosts_file" "$rules_raw" \
 			"$outbounds_raw"
-		oc_groups_file=''; oc_domains_file=''; oc_rules_file=''
+		oc_groups_file=''; oc_domains_file=''; oc_rules_file=''; oc_apps_file=''
 		oc_outbounds_file=''
 		oc_reply
 		return
@@ -658,13 +686,147 @@ openclash_status() {
 			dist_top "$hosts_file" "$oc_domains_file"
 			dist_top "$rules_raw" "$oc_rules_file"
 			dist_top "$outbounds_raw" "$oc_outbounds_file"
+			# Per-host application aggregates for the DPI card: bytes,
+			# connection count, distinct source IPs, first rule/outbound.
+			# Field arrays from jsonfilter stay index-aligned.
+			apps_down="$state_dir/oc-apps-down.$$"
+			apps_up="$state_dir/oc-apps-up.$$"
+			apps_src="$state_dir/oc-apps-src.$$"
+			jf "$connections_file" '@.connections[*].download' |
+				clean_lines | head -n 4096 > "$apps_down"
+			jf "$connections_file" '@.connections[*].upload' |
+				clean_lines | head -n 4096 > "$apps_up"
+			jf "$connections_file" '@.connections[*].metadata.sourceIP' |
+				clean_lines | head -n 4096 > "$apps_src"
+			paste "$hosts_file" "$apps_down" "$apps_up" "$apps_src" \
+				"$rules_raw" "$outbounds_raw" |
+			awk -F'\t' '
+				$1 == "" { next }
+				{
+					down[$1] += $2; up[$1] += $3; conns[$1]++
+					if ($4 != "" && !(($1 SUBSEP $4) in seen)) {
+						seen[$1 SUBSEP $4] = 1; clients[$1]++
+					}
+					if (!(($1) in rule)) { rule[$1] = $5; out[$1] = $6 }
+				}
+				END {
+					for (h in conns)
+						printf "%.0f\t%s\t%.0f\t%.0f\t%d\t%d\t%s\t%s\n",
+							down[h] + up[h], h, down[h], up[h],
+							conns[h], clients[h], rule[h], out[h]
+				}' |
+			LC_ALL=C sort -k1,1nr | head -n 24 | cut -f2- > "$oc_apps_file"
+			rm -f "$apps_down" "$apps_up" "$apps_src"
 		fi
 	fi
 	oc_reply
 	rm -f "$proxies_file" "$connections_file" "$names_file" \
 		"$types_file" "$pairs_file" "$oc_groups_file" \
-		"$oc_domains_file" "$oc_rules_file" "$oc_outbounds_file" \
+		"$oc_domains_file" "$oc_rules_file" "$oc_apps_file" "$oc_outbounds_file" \
 		"$hosts_file" "$rules_raw" "$outbounds_raw"
+}
+
+
+# ---- per-client traffic from conntrack accounting ---------------------------
+# Aggregates /proc/net/nf_conntrack byte counters per LAN MAC (IP -> MAC
+# from the ARP table and DHCP leases). Totals cover live connections
+# only, so they can fall as connections expire; the renderer diffs
+# successive samples for rates and treats a fall as a reset. Cached for
+# a few seconds: parsing conntrack on every 2 s UI poll is wasteful.
+client_traffic() {
+	prepare_state || { error_reply state; return; }
+	cache_file="$state_dir/client_traffic.cache"
+	now=$(date +%s)
+	if [ -f "$cache_file" ]; then
+		cache_at=$(sed -n 's/^#at=//p' "$cache_file" | head -n 1)
+		if valid_uint "$cache_at" && [ $((now - cache_at)) -ge 0 ] &&
+		   [ $((now - cache_at)) -lt 4 ]; then
+			sed -n '2,$p' "$cache_file"
+			return
+		fi
+	fi
+	# Byte accounting is off by default on stock OpenWrt; without it
+	# conntrack lines carry no bytes= fields at all.
+	if [ -f "$acct_file" ] && [ "$(cat "$acct_file" 2>/dev/null)" = 0 ]; then
+		printf '1\n' > "$acct_file" 2>/dev/null || true
+	fi
+	rows_file="$state_dir/client_traffic.rows"
+	: > "$rows_file"
+	available=0
+	if [ -r "$conntrack_file" ]; then
+		awk -v arp="$arp_file" -v leases="$leases_file" '
+			function norm_mac(m) { return tolower(m) }
+			BEGIN {
+				while ((getline line < arp) > 0) {
+					n = split(line, f, /[ \t]+/)
+					if (n >= 4 && f[3] == "0x2" && f[4] ~ /^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/)
+						mac_of[f[1]] = norm_mac(f[4])
+				}
+				while ((getline line < leases) > 0) {
+					n = split(line, f, /[ \t]+/)
+					if (n >= 3 && f[2] ~ /^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/ && !(f[3] in mac_of))
+						mac_of[f[3]] = norm_mac(f[2])
+				}
+			}
+			{
+				src1 = dst1 = ""; b1 = b2 = -1; seen = 0
+				for (i = 1; i <= NF; i++) {
+					if ($i ~ /^src=/) { seen++; if (seen == 1) src1 = substr($i, 5) }
+					else if ($i ~ /^dst=/) { if (dst1 == "") dst1 = substr($i, 5) }
+					else if ($i ~ /^bytes=/) {
+						v = substr($i, 7) + 0
+						if (b1 < 0) b1 = v; else if (b2 < 0) b2 = v
+					}
+				}
+				if (b1 < 0) next
+				acct = 1
+				if (b2 < 0) b2 = 0
+				if (src1 in mac_of) {
+					up[mac_of[src1]] += b1; down[mac_of[src1]] += b2
+				} else if (dst1 in mac_of) {
+					down[mac_of[dst1]] += b1; up[mac_of[dst1]] += b2
+				}
+			}
+			END {
+				if (!acct) exit 3
+				for (m in down) printf "%s\t%.0f\t%.0f\n", m, down[m], up[m]
+				for (m in up) if (!(m in down)) printf "%s\t0\t%.0f\n", m, up[m]
+			}
+		' "$conntrack_file" > "$rows_file" 2>/dev/null && available=1
+	fi
+	{
+		json_init
+		json_add_boolean available "$available"
+		json_add_string source conntrack
+		json_add_int interval 5
+		json_add_array columns
+		json_add_string "" mac
+		json_add_string "" rx_bytes
+		json_add_string "" tx_bytes
+		json_close_array
+		json_add_array data
+		if [ "$available" = 1 ]; then
+			# redirect, not a pipe: jshn state must survive the loop
+			sort "$rows_file" | head -n 512 > "$rows_file.sorted"
+			while IFS=$tab read -r _mac _down _up; do
+				norm_mac "$_mac" || continue
+				valid_uint "$_down" && valid_uint "$_up" || continue
+				json_add_array ""
+				json_add_string "" "$mac_norm"
+				json_add_int "" "$_down"
+				json_add_int "" "$_up"
+				json_close_array
+			done < "$rows_file.sorted"
+			rm -f "$rows_file.sorted"
+		fi
+		json_close_array
+		json_add_int checked_at "$now"
+		json_dump
+	} > "$rows_file.json"
+	{ printf '#at=%s\n' "$now"; cat "$rows_file.json"; } > "$cache_file.tmp" &&
+		mv "$cache_file.tmp" "$cache_file"
+	cat "$rows_file.json"
+	rm -f "$rows_file" "$rows_file.json"
 }
 
 # ---- remarks (prism.remarks) -----------------------------------------------
@@ -734,7 +896,7 @@ remark_set() {
 
 case "$1" in
 	list)
-		printf '%s\n' '{"block_list":{},"block_set":{"mac":"","blocked":""},"gateway_latency":{},"openclash_status":{},"remark_list":{},"remark_set":{"mac":"","note":""}}'
+		printf '%s\n' '{"block_list":{},"block_set":{"mac":"","blocked":""},"gateway_latency":{},"openclash_status":{},"remark_list":{},"remark_set":{"mac":"","note":""},"client_traffic":{}}'
 		;;
 	call)
 		input=$(head -c 8193)
@@ -749,6 +911,7 @@ case "$1" in
 			openclash_status) openclash_status ;;
 			remark_list) remark_list ;;
 			remark_set) remark_set ;;
+			client_traffic) client_traffic ;;
 			*) error_reply invalid ;;
 		esac
 		;;

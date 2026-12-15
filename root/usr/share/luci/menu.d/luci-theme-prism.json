@@ -1,20 +1,29 @@
 {
-  "admin/prism": {
-    "title": "Prism",
-    "order": 5,
-    "action": { "type": "firstchild" },
-    "depends": { "acl": [ "luci-theme-prism" ] }
-  },
-  "admin/prism/dashboard": {
+  "admin/status/prism-dashboard": {
     "title": "Prism Dashboard",
-    "order": 10,
-    "action": { "type": "view", "path": "prism/dashboard" },
-    "depends": { "acl": [ "luci-theme-prism", "luci-theme-prism-dashboard" ] }
+    "order": 1.5,
+    "action": {
+      "type": "view",
+      "path": "prism/dashboard"
+    },
+    "depends": {
+      "acl": [
+        "luci-theme-prism",
+        "luci-theme-prism-dashboard"
+      ]
+    }
   },
   "admin/system/prism-update": {
     "title": "Prism Theme Settings",
     "order": 95,
-    "action": { "type": "view", "path": "system/prism-update" },
-    "depends": { "acl": [ "luci-theme-prism-update" ] }
+    "action": {
+      "type": "view",
+      "path": "system/prism-update"
+    },
+    "depends": {
+      "acl": [
+        "luci-theme-prism-update"
+      ]
+    }
   }
 }

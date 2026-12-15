@@ -26,7 +26,7 @@
 		.pd-preview-error { padding: 14px 16px; border: 1px solid var(--cb-border); border-radius: var(--cb-radius-md); color: var(--cb-text-2); background: var(--cb-card-2); }
 	</style>
 </head>
-<body class="lang_zh_Hans" data-page="admin-prism-dashboard">
+<body class="lang_zh_Hans" data-page="admin-status-prism-dashboard">
 	<main class="pd-preview">
 		<div class="demo-banner">
 			<span><strong>PRISM DASHBOARD 预览</strong>本页为预览模拟数据（mock provider），未连接路由器，所有数值均为演示用途。 Simulated preview data only — no router connected.</span>
@@ -36,7 +36,7 @@
 		<header class="pd-preview-head">
 			<div>
 				<h1>仪表盘</h1>
-				<p>admin/prism/dashboard · 预览模拟数据</p>
+				<p>admin/status/prism-dashboard · 预览模拟数据</p>
 			</div>
 			<div class="pd-preview-tools">
 				<span class="pd-preview-mock">模拟数据 MOCK</span>
@@ -105,7 +105,7 @@
 		}
 		function mockDeviceTraffic(leases) {
 			var elapsed = (Date.now() - mockT0) / 1000;
-			var rows = ((leases && leases.dhcp_leases) || []).map(function (l, i) {
+			var rows = ((leases && leases.dhcp_leases) || []).slice(0, 11).map(function (l, i) {
 				var wave = 0.6 + 0.4 * Math.sin(elapsed / 7 + i * 1.7);
 				var downRate = (9 - Math.min(i, 8)) * 42000 * wave;
 				var upRate = (9 - Math.min(i, 8)) * 6500 * (1.4 - wave);
@@ -139,9 +139,21 @@
 					{ rule: 'Match', count: 200 }
 				],
 				domains: [
-					{ host: 'example.com', count: 96 },
-					{ host: 'cdn.example.net', count: 71 },
-					{ host: 'api.example.org', count: 54 }
+					{ host: 'www.youtube.com', count: 96 },
+					{ host: 'api.github.com', count: 54 }
+				],
+				/* mock per-host aggregates, shaped like the backend reply */
+				apps: [
+					{ host: 'www.youtube.com', down: Math.round(820 * 1024 * 1024 + elapsed * 900000), up: Math.round(24 * 1024 * 1024 + elapsed * 30000), connections: 42, clients: 3, rule: 'DomainSuffix', outbound: 'HK-IPLC-01' },
+					{ host: 'rr1---sn.googlevideo.com', down: Math.round(610 * 1024 * 1024 + elapsed * 700000), up: Math.round(9 * 1024 * 1024), connections: 18, clients: 2, rule: 'DomainSuffix', outbound: 'HK-IPLC-01' },
+					{ host: 'api.github.com', down: Math.round(96 * 1024 * 1024 + elapsed * 40000), up: Math.round(58 * 1024 * 1024 + elapsed * 60000), connections: 12, clients: 2, rule: 'GeoSite', outbound: 'JP-Tokyo-02' },
+					{ host: 'store.steampowered.com', down: Math.round(340 * 1024 * 1024 + elapsed * 200000), up: Math.round(6 * 1024 * 1024), connections: 9, clients: 1, rule: 'DomainSuffix', outbound: 'DIRECT' },
+					{ host: 'weixin.qq.com', down: Math.round(48 * 1024 * 1024 + elapsed * 25000), up: Math.round(31 * 1024 * 1024 + elapsed * 20000), connections: 26, clients: 4, rule: 'GeoSite', outbound: 'DIRECT' },
+					{ host: 'api.telegram.org', down: Math.round(22 * 1024 * 1024 + elapsed * 15000), up: Math.round(18 * 1024 * 1024 + elapsed * 12000), connections: 14, clients: 2, rule: 'DomainSuffix', outbound: 'HK-IPLC-01' },
+					{ host: 'i.ytimg.com', down: Math.round(18 * 1024 * 1024 + elapsed * 9000), up: Math.round(1 * 1024 * 1024), connections: 6, clients: 3, rule: 'DomainSuffix', outbound: 'HK-IPLC-01' },
+					{ host: 'raw.githubusercontent.com', down: Math.round(41 * 1024 * 1024 + elapsed * 20000), up: Math.round(3 * 1024 * 1024), connections: 4, clients: 2, rule: 'GeoSite', outbound: 'JP-Tokyo-02' },
+					{ host: 'cache1.steamcontent.com', down: Math.round(210 * 1024 * 1024 + elapsed * 150000), up: Math.round(2 * 1024 * 1024), connections: 5, clients: 1, rule: 'DomainSuffix', outbound: 'DIRECT' },
+					{ host: 'servicewechat.com', down: Math.round(12 * 1024 * 1024 + elapsed * 8000), up: Math.round(9 * 1024 * 1024), connections: 11, clients: 4, rule: 'GeoSite', outbound: 'DIRECT' }
 				]
 			};
 		}
@@ -168,18 +180,44 @@
 					base.board(), base.info(), base.interfaces(), base.leases(),
 					base.wireless(), base.conntrack(), base.temperatures(),
 					base.allDevices(), base.hostHints(), base.cpuStat(),
-					base.stations(['phy0-ap0', 'phy1-ap0']), base.topologyWired()
+					base.stations(['phy0-ap0', 'phy1-ap0']), base.topologyWired(),
+					base.neighbors()
 				]).then(function (r) {
 					return {
 						mock: true,
-						board: r[0], info: r[1],
+						/* DMI placeholder model: Hero must show the CPU label */
+						board: Object.assign({}, r[0], { model: 'Default string Default string' }),
+						info: r[1],
 						interfaces: mockInterfaces(r[2]),
 						leases: r[3], devices: r[7],
 						wireless: r[4], conntrack: r[5],
 						temperatures: (r[6] || []).concat([
 							{ name: 'nvme', value: 41800 }
 						]),
-						hostHints: r[8], cpuStat: r[9],
+						/* docker container hint must be filtered from clients */
+						hostHints: Object.assign({}, r[8], {
+							'02:42:AC:11:00:02': { name: 'container-web', ipaddrs: ['172.17.0.2'] },
+							'02:42:AC:14:00:03': { name: 'container-db', ipaddrs: ['172.20.0.3'] }
+						}),
+						cpuStat: r[9],
+						neighbors: r[12] +
+							'172.17.0.2       0x1         0x2         02:42:ac:11:00:02     *        docker0\n',
+						usbDevices: [
+							{ path: '2-1', product: 'USB 10/100/1000 LAN', manufacturer: 'Realtek', idVendor: '0bda', idProduct: '8153', speed: '5000', netDev: 'eth4' },
+							{ path: '2-2', product: 'SanDisk Ultra', manufacturer: 'SanDisk', idVendor: '0781', idProduct: '5581', speed: '5000', netDev: null },
+							{ path: '2-0', product: 'xHCI Host Controller', manufacturer: 'Linux 6.6 xhci-hcd', idVendor: '1d6b', idProduct: '0003', speed: '5000', hub: true }
+						],
+						/* physical sockets: 2x USB3 (with USB2 companions
+						 * folded in) + 2x USB2, both empty */
+						usbPorts: [
+							{ bus: 2, port: 1, speed: '5000', removable: 'removable', connectType: 'hotplug' },
+							{ bus: 2, port: 2, speed: '5000', removable: 'removable', connectType: 'hotplug' },
+							{ bus: 1, port: 1, speed: '480', removable: 'removable', connectType: 'hotplug', companionBus: 2, companionPort: 1 },
+							{ bus: 1, port: 2, speed: '480', removable: 'removable', connectType: 'hotplug', companionBus: 2, companionPort: 2 },
+							{ bus: 1, port: 3, speed: '480', removable: 'removable', connectType: 'hotplug' },
+							{ bus: 1, port: 4, speed: '480', removable: 'removable', connectType: 'hotplug' },
+							{ bus: 1, port: 5, speed: '480', removable: 'fixed', connectType: 'hardwired' }
+						],
 						stations: r[10], topologyWired: r[11],
 						deviceTraffic: mockDeviceTraffic(r[3]),
 						openclash: mockOpenClash(),
@@ -205,7 +243,7 @@
 		}
 		try {
 			el.innerHTML = '';
-			window.PrismDashboard.mount(el, provider);
+			window.PrismDashboard.mount(el, provider, { deviceLabel: 'Intel(R) N150 x 4C 4T' });
 		} catch (error) {
 			el.innerHTML = '<div class="pd-preview-error">仪表盘预览渲染失败（模拟数据），请查看控制台。</div>';
 			console.error(error);

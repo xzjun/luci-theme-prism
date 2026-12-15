@@ -129,6 +129,18 @@ msgid "Added"
 msgstr "追加済み"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals."
+msgstr "OpenClash の接続をホスト別に集計。カテゴリはホスト名から推定。速度は接続合計のサンプリング差分です。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Aggregated from OpenClash connections"
+msgstr "OpenClash 接続から集計"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "All"
+msgstr "すべて"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "All clients"
 msgstr "すべてのクライアント"
 
@@ -160,6 +172,19 @@ msgstr "外観"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Apple ecosystem"
 msgstr "Apple エコシステム"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Application categories (inferred)"
+msgstr "アプリカテゴリ（推定）"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Application traffic (DPI)"
+msgstr "アプリ層トラフィック (DPI)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "apps"
+msgstr "アプリ"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Auto"
@@ -219,6 +244,10 @@ msgstr "カメラ"
 msgid "Cancel"
 msgstr "キャンセル"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Category"
+msgstr "カテゴリ"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Center"
 msgstr "中央"
@@ -239,6 +268,10 @@ msgstr "Prism の最新安定版を確認します。"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Checking for updates…"
 msgstr "更新を確認しています…"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
+msgstr "Prism ダッシュボードに表示するモジュールとその順序を選択します。このブラウザーに保存されます。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
@@ -273,8 +306,9 @@ msgid "click to switch"
 msgstr "クリックで切り替え"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Client groups (inferred)"
-msgstr "クライアントグループ（推定）"
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Clients"
+msgstr "クライアント"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Clients on this port"
@@ -284,10 +318,6 @@ msgstr "このポートのクライアント"
 #: htdocs/luci-static/prism/prism.js
 msgid "Close"
 msgstr "閉じる"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Collapse branches"
-msgstr "ブランチを折りたたむ"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse panel to preview"
@@ -376,10 +406,6 @@ msgid "Current logo"
 msgstr "現在のロゴ"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Current node"
-msgstr "現在のノード"
-
-#: htdocs/luci-static/prism/dashboard.js
 msgid "Current-period total"
 msgstr "今期の累計"
 
@@ -446,6 +472,7 @@ msgstr "デフォルトルート"
 msgid "Default simple menu restored."
 msgstr "デフォルトのシンプルメニューに戻しました。"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Details"
 msgstr "詳細リスト"
@@ -465,6 +492,10 @@ msgstr "端末の通信速度"
 #: htdocs/luci-static/prism/prism.js
 msgid "Device speeds use existing traffic statistics. Only traffic observed by this router is included."
 msgstr "端末の通信速度は既存の通信統計を使用します。このルーターで観測された通信のみが対象です。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Devices using it"
+msgstr "使用端末"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -516,10 +547,6 @@ msgstr "ダウンロードミラー"
 msgid "Downloading update…"
 msgstr "更新をダウンロードしています…"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Enabled"
-msgstr "有効"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
 msgstr "https://mirror.example.com/ のような HTTPS ミラーのプレフィックスを入力してください（英数字と . _ ~ % + - のみ）。"
@@ -528,13 +555,10 @@ msgstr "https://mirror.example.com/ のような HTTPS ミラーのプレフィ�
 msgid "Errors"
 msgstr "エラー"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand"
 msgstr "展開"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Expand branches"
-msgstr "ブランチを展開"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand sidebar"
@@ -553,10 +577,6 @@ msgid "Failed to save menu."
 msgstr "メニューの保存に失敗しました。"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Filter clients by this group (inferred)"
-msgstr "このグループでクライアントを絞り込む（推定）"
-
-#: htdocs/luci-static/prism/dashboard.js
 msgid "Filtered: %s"
 msgstr "絞り込み：%s"
 
@@ -572,6 +592,10 @@ msgstr "全幅"
 #: htdocs/luci-static/prism/prism.js
 msgid "Game console"
 msgstr "ゲーム機"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Games / downloads"
+msgstr "ゲーム/ダウンロード"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -631,6 +655,10 @@ msgstr "よく使う項目に登録済み"
 msgid "In System"
 msgstr "システムに登録済み"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "inferred"
+msgstr "推定"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Install curl, ca-bundle and flock, and restore the Prism public key if missing."
 msgstr "curl、ca-bundle、flock をインストールし、Prism の公開鍵がない場合は復元してください。"
@@ -684,6 +712,7 @@ msgid "Internet access restored for %s."
 msgstr "%s のインターネットアクセスを復旧しました。"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Internet information"
 msgstr "インターネット情報"
 
@@ -722,6 +751,7 @@ msgid "Keep at least one menu item."
 msgstr "少なくとも 1 つのメニュー項目を残してください。"
 
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Keep at least one panel visible."
 msgstr "少なくとも 1 つのパネルを表示してください。"
 
@@ -763,6 +793,7 @@ msgstr "リアルタイム速度"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Live Traffic"
 msgstr "リアルタイム通信量"
 
@@ -820,6 +851,10 @@ msgstr "MAC アドレス"
 msgid "Manage"
 msgstr "管理"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Matched rule"
+msgstr "一致ルール"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Maximum %d menu items."
 msgstr "メニュー項目は最大 %d 件です。"
@@ -838,10 +873,12 @@ msgid "Menu"
 msgstr "メニュー"
 
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move down"
 msgstr "下へ移動"
 
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move up"
 msgstr "上へ移動"
 
@@ -857,6 +894,10 @@ msgstr "NAT タイプ未テスト"
 msgid "Need more settings? Switch to"
 msgstr "さらに設定が必要ですか？切り替え："
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Needs OpenClash connection data (or a DPI engine such as ndpi/netifyd). Nothing is estimated."
+msgstr "OpenClash の接続データ（または ndpi/netifyd 等の DPI エンジン）が必要です。推測値は表示しません。"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Neighbor entry"
 msgstr "近隣情報"
@@ -868,8 +909,13 @@ msgstr "ネットワークデバイス"
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Network topology"
 msgstr "ネットワークトポロジ"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No application traffic source"
+msgstr "アプリトラフィックのデータ源なし"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No clients recorded on this port."
@@ -893,10 +939,6 @@ msgid "No default route"
 msgstr "デフォルトルートなし"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "No delay data"
-msgstr "遅延データなし"
-
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No devices yet"
 msgstr "デバイスはまだありません"
@@ -914,6 +956,10 @@ msgid "No MAC address"
 msgstr "MAC アドレスなし"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "No matching applications"
+msgstr "一致するアプリなし"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching devices"
 msgstr "一致するデバイスがありません"
@@ -923,20 +969,21 @@ msgid "No matching pages."
 msgstr "一致するページがありません。"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "No per-client traffic source (nlbwmon or nft counters). Rates and totals are unavailable."
-msgstr "クライアント別トラフィックソース（nlbwmon または nft カウンタ）がありません。速度と累計は利用できません。"
+msgid "No per-client traffic source (nlbwmon, nft counters or conntrack accounting). Rates and totals are unavailable."
+msgstr "クライアント別トラフィック源なし（nlbwmon、nft カウンタ、conntrack 会計）。速度と累計は利用できません。"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No physical interfaces found"
 msgstr "物理インターフェイスが見つかりません"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No USB devices detected"
+msgstr "USB デバイスが検出されません"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No wireless"
 msgstr "無線なし"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Node delay"
-msgstr "ノード遅延"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -952,11 +999,14 @@ msgstr "未確認"
 msgid "Not connected"
 msgstr "未接続"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Not connected: no SQM/QoS engine is configured on this router, so per-application limits cannot be enforced from here."
+msgstr "未接続：このルーターに SQM/QoS エンジンが設定されていないため、アプリ別制限はここでは適用できません。"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Not enough temporary storage or unable to create update files."
 msgstr "一時領域が不足しているか、更新ファイルを作成できません。"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Not installed"
 msgstr "未インストール"
@@ -984,6 +1034,10 @@ msgstr "オフではファームウェアのホームページを使用します
 msgid "Offline"
 msgstr "オフライン"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Offline devices"
+msgstr "オフラインのデバイス"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "On"
@@ -999,6 +1053,10 @@ msgstr "オンライン"
 msgid "Online clients"
 msgstr "オンラインクライアント"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Online devices"
+msgstr "オンラインのデバイス"
+
 #: htdocs/luci-static/prism/topology.js
 msgid "Open network"
 msgstr "オープンネットワーク"
@@ -1010,6 +1068,18 @@ msgstr "外部 NAT テストを新しいウィンドウで開く"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
 msgstr "任意。GitHub からのダウンロードが遅いかブロックされている場合は、GitHub のリンクを中継する HTTPS プレフィックスを入力します。例：https://mirror.example.com/https://github.com/… には https://mirror.example.com/。リリース情報は引き続き GitHub から取得し、ダウンロードしたファイルは GitHub で公開されたサイズと SHA-256 に一致する必要があります。ミラーが失敗した場合は GitHub を使います。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Other"
+msgstr "その他"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Other devices"
+msgstr "その他のデバイス"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Outbound"
+msgstr "アウトバウンド"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Overview"
@@ -1028,6 +1098,14 @@ msgid "PC / other"
 msgstr "PC / その他"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Peak"
+msgstr "ピーク"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Per-application rate limit"
+msgstr "アプリ別速度制限"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Per-client rates are averages over the last %s from %s; totals cover the current accounting period, not today."
 msgstr "クライアント別速度は直近 %s（%s）の平均です。累計は今日ではなく現在の集計期間のものです。"
 
@@ -1041,6 +1119,7 @@ msgid "Phone"
 msgstr "スマートフォン"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Physical interfaces"
 msgstr "物理インターフェイス"
 
@@ -1059,12 +1138,12 @@ msgid "Printer"
 msgstr "プリンター"
 
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
-msgid "Prism"
-msgstr "Prism"
-
-#: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
 msgstr "Prism ダッシュボード"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Prism dashboard modules"
+msgstr "Prism ダッシュボードのモジュール"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -1170,13 +1249,11 @@ msgstr "役割"
 msgid "Router core"
 msgstr "ルーターコア"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Router overview"
 msgstr "ルーター概要"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Running"
-msgstr "実行中"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1221,6 +1298,7 @@ msgstr "すべてのデバイスを表示"
 msgid "Show detailed status"
 msgstr "詳細なステータスを表示"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Show less"
 msgstr "表示を減らす"
@@ -1258,6 +1336,10 @@ msgstr "スマートデバイス"
 msgid "Smart QoS rate limiting"
 msgstr "スマート QoS 速度制限"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Social / cloud"
+msgstr "ソーシャル/クラウド"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Software"
 msgstr "ソフトウェア"
@@ -1289,13 +1371,13 @@ msgid "Static lease"
 msgstr "静的リース"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Stopped"
-msgstr "停止中"
-
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Storage"
 msgstr "ストレージ"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Streaming media"
+msgstr "ストリーミング"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Swap"
@@ -1310,6 +1392,7 @@ msgid "System"
 msgstr "システム"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "System resources"
 msgstr "システムリソース"
 
@@ -1377,6 +1460,10 @@ msgstr "この SVG にはスクリプト、イベントハンドラー、リン�
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "今日の Bing 壁紙：%s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Totals cover live OpenClash connections for this host; they fall as connections close."
+msgstr "累計はこのホストの現在の OpenClash 接続合計です。接続が閉じると減少します。"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Traffic interface"
@@ -1466,6 +1553,14 @@ msgstr "上位ゲートウェイ"
 msgid "Uptime"
 msgstr "稼働時間"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "USB device"
+msgstr "USB デバイス"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "USB devices"
+msgstr "USB デバイス"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Use Prism as the homepage"
 msgstr "Prism をホームページにする"
@@ -1544,9 +1639,17 @@ msgstr "Wi-Fi"
 msgid "Wired"
 msgstr "有線"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Wired clients"
+msgstr "有線クライアント"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Wireless"
 msgstr "無線"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Wireless clients"
+msgstr "無線クライアント"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Xiaomi smart home"

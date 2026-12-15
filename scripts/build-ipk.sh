@@ -41,7 +41,7 @@ SIZE=$(du -sk "$DATA" | cut -f1)
 cat > "$CTRL/control" <<EOF
 Package: $PKG
 Version: $FULLVER
-Depends: luci-base, curl, ca-bundle, flock
+Depends: luci-base, curl, ca-bundle, flock, jsonfilter, ucode-mod-rtnl
 Source: $PKG
 SourceName: $PKG
 License: Apache-2.0

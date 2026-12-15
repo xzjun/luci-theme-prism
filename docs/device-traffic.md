@@ -76,3 +76,14 @@ Loading a file affects the running kernel only. Persistence requires the firmwar
 The example counts forwarded traffic, including routed LAN-to-LAN traffic. Restrict rules to the actual WAN interfaces if internet-only totals are desired. Avoid overlapping matches for the same direction. Software/hardware flow offload can bypass the forward chain: disable relevant offloading when complete accounting is required, and evaluate CPU/throughput impact. Same-bridge traffic, router input/output and traffic through other gateways are outside this example's scope.
 
 An nftables sample never mixes in nlbwmon totals, even for devices without corresponding counters. Devices without both directions show `—`; counters never add discovered devices. Initial samples, source switches, detectable counter recreation and decreasing totals establish a fresh baseline. A reset followed by enough traffic to exceed the previous value between reads cannot be detected from totals alone; reload the page after managing rules to establish a fresh baseline.
+
+If neither nlbwmon nor nft counters are available, Prism falls back
+to the backend `client_traffic` method: per-MAC aggregates of
+nf_conntrack accounting (enabling `nf_conntrack_acct` if needed).
+Those totals cover live connections only, so "current-period" totals
+can fall as connections expire and rates are best-effort under flow
+offload. The client list itself shows active LAN devices only
+(associated station, bridge FDB entry, complete ARP neighbour, live
+conntrack counters or a non-zero sampled rate); inactive leases are
+counted in the badge, and non-LAN/Docker-bridge addresses
+(172.17–172.20 containers and friends) are filtered out.

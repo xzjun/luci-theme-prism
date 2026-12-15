@@ -151,3 +151,33 @@ Errors: `invalid_mac`, `invalid_note`, `conflict`
 `uci` and `fw4` (or the firewall init script) come from the base
 system. RPC input is capped at 8 KiB. Mutations and gateway sampling
 are serialized with locks under `/tmp/prism-dashboard` (mode 700).
+
+## `client_traffic` (read)
+
+Per-MAC byte counters aggregated on the router from
+`/proc/net/nf_conntrack` accounting (IP → MAC via `/proc/net/arp` and
+`/tmp/dhcp.leases`). This is the fallback per-client traffic source
+when neither nlbwmon nor nft counters exist; `prism.traffic` tries
+nlbwmon, then nft, then this method. If
+`/proc/sys/net/netfilter/nf_conntrack_acct` is `0` the backend turns
+it on (the same switch nlbwmon enables); until connections carry
+`bytes=` fields the reply is `{ "available": false, ... }`.
+
+Success: `{ "available": true, "source": "conntrack", "interval": 5,
+"columns": ["mac", "rx_bytes", "tx_bytes"],
+"data": [["aa:bb:cc:dd:ee:ff", 90000, 10000]], "checked_at": ... }`
+(`rx_bytes` = download, `tx_bytes` = upload). Totals cover live
+connections only and fall as connections expire; the renderer diffs
+samples for rates and treats a fall as a reset. Replies are cached
+for a few seconds under the state directory. IPv6 flows are not
+aggregated yet. Flow offload can freeze conntrack byte counts, so
+treat this source as best-effort.
+
+`openclash_status` also returns `apps`: per-host aggregates from the
+controller's `/connections` list (top 24 by bytes) —
+`[{ "host", "down", "up", "connections", "clients", "rule",
+"outbound" }]`, where `clients` counts distinct source IPs. This is
+the dashboard's application-traffic (DPI) card data; categories are
+inferred from the host name in the browser and labelled as such.
+Without OpenClash connection data the card shows an explicit
+no-source state.
