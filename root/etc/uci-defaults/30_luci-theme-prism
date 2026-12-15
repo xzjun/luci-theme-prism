@@ -68,4 +68,44 @@ if ! grep -qxF "$cron_line" /etc/crontabs/root 2>/dev/null; then
 	[ -x /etc/init.d/cron ] && /etc/init.d/cron restart >/dev/null 2>&1
 fi
 
+# --- Remove the pre-rename Carbon package (detached) -------------------
+# The v1.2.14 Carbon updater installs Prism but never removes itself, so
+# the old "Carbon Theme Settings" menu lingers next to Prism. Deleting
+# synchronously here would nest inside the apk/opkg transaction that is
+# running this script (its DB lock is held), so schedule a detached
+# retry loop that waits for the lock to clear. The synchronous trigger
+# only stats files (no package-manager query under the lock). Settings
+# and custom files were migrated above and mediaurlbase already points
+# at prism, so the carbon postrm only clears the carbon copies.
+# Idempotent: no-op once carbon is gone; never touches luci-theme-prism.
+if [ -f /usr/share/luci/menu.d/luci-theme-carbon.json ] || \
+   [ -f /usr/libexec/rpcd/luci.carbon_update ]; then
+	(
+		tries=0
+		while [ "$tries" -lt 30 ]; do
+			sleep 2
+			# Only clean up while Prism itself is present.
+			[ -f /usr/share/prism/version ] || exit 0
+			if command -v apk >/dev/null 2>&1; then
+				apk info -e luci-theme-carbon >/dev/null 2>&1 || break
+				apk del luci-theme-carbon >/dev/null 2>&1 && break
+			elif command -v opkg >/dev/null 2>&1; then
+				opkg status luci-theme-carbon 2>/dev/null | grep -q '^Status:.*installed' || break
+				opkg remove luci-theme-carbon >/dev/null 2>&1 && break
+			else
+				break
+			fi
+			tries=$((tries + 1))
+		done
+		# Drop stale LuCI menu/module caches so the Carbon entry
+		# vanishes without a reboot; rpcd objects changed too.
+		if [ ! -f /usr/share/luci/menu.d/luci-theme-carbon.json ]; then
+			rm -f /tmp/luci-indexcache* 2>/dev/null
+			rm -rf /tmp/luci-modulecache 2>/dev/null
+			[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd restart >/dev/null 2>&1
+		fi
+		exit 0
+	) </dev/null >/dev/null 2>&1 &
+fi
+
 exit 0

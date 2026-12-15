@@ -12,14 +12,15 @@ LUCI_TITLE:=Prism Theme (Apple-style, beginner friendly)
 # On apk that makes this package provide the old name at the new version,
 # which conflicts with the installed luci-theme-carbon and blocks the
 # online upgrade (unable to select packages). luci.mk also has no
-# CONFLICTS/REPLACES passthrough, so the updater/installer remove the old
-# package explicitly after a successful install (see luci.prism_update /
-# installer-head.sh).
+# CONFLICTS/REPLACES passthrough, so the old package is removed
+# explicitly after a successful install: by the updater/installer, and
+# by a detached cleanup scheduled from uci-defaults (the v1.2.14 carbon
+# updater that performs the rename upgrade never removes itself).
 LUCI_DEPENDS:=+luci-base +curl +ca-bundle +flock
 LUCI_PKGARCH:=all
 
 PKG_VERSION:=1.3.0
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKG_LICENSE:=Apache-2.0
 
 # Keep modern CSS/JS intact (csstidy/jsmin do not understand
