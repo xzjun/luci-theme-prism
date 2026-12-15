@@ -2276,7 +2276,7 @@ async function styleSnapshot(url, width) {
 			'padding-top', 'padding-left', 'margin-top', 'margin-left', 'border-top-width', 'border-top-color', 'border-top-left-radius',
 			'gap', 'opacity', 'visibility', 'box-shadow', 'backdrop-filter', 'grid-template-columns', 'flex-direction', 'transform', 'text-decoration-line'];
 		const snapshot = await page.evaluate((list) => [...document.querySelectorAll('body *:not(svg *)')]
-			.filter((el) => !el.closest('.cb-chart, .cb-spark, .cb-ring, .cb-topo-flows'))
+			.filter((el) => !el.closest('.cb-chart, .cb-spark, .cb-ring, .cb-topo-flows, .cb-lg-wave')) /* silk waves animate: transform differs by timing */
 			.map((el) => { const cs = getComputedStyle(el); return el.tagName + '.' + el.className + ' ' + list.map((p) => cs.getPropertyValue(p)).join('|'); }), props);
 		return { snapshot, errors };
 	} finally { await context.close(); }

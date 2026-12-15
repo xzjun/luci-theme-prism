@@ -5790,6 +5790,11 @@
 		};
 		const fetchWeather = () => {
 			if (typeof fetch !== 'function') return;
+			/* Static preview / local dev: no external requests (also keeps
+			   browser tests hermetic). A real router is reached by LAN IP
+			   or hostname, never loopback. */
+			if (!/^https?:$/.test(location.protocol) ||
+			    /^(localhost|127\.\d+\.\d+\.\d+|::1|\[::1\])$/.test(location.hostname)) return;
 			/* GPS only exists in secure contexts; on plain http LAN the
 			   IP lookup below is the path that works. */
 			if (window.isSecureContext && navigator.geolocation) {
