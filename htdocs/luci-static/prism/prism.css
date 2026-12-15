@@ -6948,6 +6948,8 @@ button.cb-topo-node:active { transform: scale(.985); }
 .pd-app-icon svg { width: 18px; height: 18px; }
 .pd-app-brand { color: #fff; border: 0; }
 .pd-app-mono { font-size: 15px; font-weight: 800; line-height: 1; }
+.pd-app-logo { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.pd-drawer-icon .pd-app-logo { width: 24px; height: 24px; }
 .pd-drawer-icon.pd-app-brand { color: #fff; }
 .pd-app-media { color: var(--cb-teal); }
 .pd-app-game { color: var(--cb-orange); }

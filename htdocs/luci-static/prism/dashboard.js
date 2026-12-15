@@ -1104,7 +1104,7 @@
 
 	/* Known applications: hosts are aggregated into the app they belong
 	 * to (YouTube + googlevideo + ytimg, WeChat's weixin/wx hosts, …)
-	 * and shown with the app name and a brand-coloured monogram icon,
+	 * and shown with the app name and a real brand glyph icon (monogram fallback),
 	 * never as a bare domain. Order matters: specific rules first
 	 * (Tencent Video / WeChat before generic QQ, YouTube before
 	 * Google). Unknown hosts group by registrable domain and show its
@@ -2860,6 +2860,21 @@
 			return h('span', { class: 'pd-avatar pd-avatar-' + (group || 'pc') },
 				[icon(group === 'apple' ? 'phone' : group === 'xiaomi' ? 'router' : 'monitor')]);
 		}
+
+		/* Real brand glyph for a DPI app when brands.js carries one
+		 * (APP_DATA, Simple Icons); monogram fallback otherwise. */
+		function appGlyphPath(a) {
+			var data = window.Carbon && window.Carbon.APP_DATA;
+			var g = data && a && data[a.key];
+			return g && g.p ? g.p : null;
+		}
+		function appIconContent(a) {
+			var d = appGlyphPath(a);
+			if (!d) return [h('b', { class: 'pd-app-mono', text: a.mono })];
+			var svg = svgEl('svg', { class: 'pd-app-logo', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+			svg.appendChild(svgEl('path', { d: d }));
+			return [svg];
+		}
 		function brandAvatar(c) {
 			return glyphAvatar(c.brandGlyph, c.brand, c.group);
 		}
@@ -3200,7 +3215,7 @@
 					var pct = maxTotal > 0
 						? Math.max(3, Math.round((a.down + a.up) / maxTotal * 100)) : 0;
 					var appIcon = h('span', { class: 'pd-app-icon pd-app-brand' },
-						[h('b', { class: 'pd-app-mono', text: a.mono })]);
+						appIconContent(a));
 					appIcon.style.background = a.bg;
 					setChildren(tileEl,
 						h('div', { class: 'pd-app-head' }, [
@@ -3412,8 +3427,7 @@
 			drawerTitle.textContent = a.name;
 			drawerSub.textContent = appCategoryLabel(a.category) + ' \u00b7 ' +
 				t('Aggregated from OpenClash connections');
-			setChildren(drawerIcon,
-				h('b', { class: 'pd-app-mono', text: a.mono }));
+			setChildren(drawerIcon, appIconContent(a));
 			drawerIcon.className = 'pd-drawer-icon pd-app-brand';
 			drawerIcon.style.background = a.bg;
 			drawerIcon.style.color = '#fff';

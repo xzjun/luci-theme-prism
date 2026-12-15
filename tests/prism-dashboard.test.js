@@ -371,6 +371,14 @@ test('DPI hosts aggregate into named apps with icons, never bare domains', () =>
 	assert.equal(yt.connections, 8);
 	assert.equal(yt.hosts.length, 2);
 	assert.ok(yt.bg && yt.mono, 'app carries a brand colour + monogram icon');
+	/* DPI apps carry real brand glyphs (APP_DATA in brands.js), with
+	   the monogram only as fallback for apps without a glyph */
+	const brandsJs = fs.readFileSync('htdocs/luci-static/prism/brands.js', 'utf8');
+	for (const key of ['steam', 'github', 'telegram', 'youtube', 'wechat'])
+		assert.match(brandsJs, new RegExp('"' + key + '":\\{"p":"M'),
+			key + ' has a real glyph path in APP_DATA');
+	assert.match(read('htdocs/luci-static/prism/dashboard.js'), /appGlyphPath/, 'dashboard renders DPI glyphs');
+	assert.match(read('htdocs/luci-static/prism/dashboard.js'), /pd-app-logo/, 'DPI glyph svg class');
 	assert.equal(apps.find((a) => a.key === 'wechat').hosts.length, 2);
 	const source = read('htdocs/luci-static/prism/dashboard.js');
 	assert.match(source, /pd-app-brand/, 'app tiles render the brand icon');

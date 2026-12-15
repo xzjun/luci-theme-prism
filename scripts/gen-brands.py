@@ -72,6 +72,11 @@ BRANDS = {
     "_pc":         (None,           ("glyph", "pc", None),                   r"^Intel Corporate|^Liteon|^AzureWave|^Realtek"),
 }
 
+# Application (DPI) icons: dashboard app key -> Simple Icons slug.
+# Missing slugs (removed upstream) are skipped; dashboard falls back
+# to the brand-coloured monogram for those apps.
+APP_ICONS = {'youtube': 'youtube', 'netflix': 'netflix', 'bilibili': 'bilibili', 'tiktok': 'tiktok', 'spotify': 'spotify', 'twitch': 'twitch', 'steam': 'steam', 'epic': 'epicgames', 'blizzard': 'battledotnet', 'riot': 'riotgames', 'playstation': 'playstation', 'xbox': 'xbox', 'nintendo': 'nintendo', 'wechat': 'wechat', 'qq': 'qq', 'telegram': 'telegram', 'whatsapp': 'whatsapp', 'facebook': 'facebook', 'instagram': 'instagram', 'twitter': 'x', 'discord': 'discord', 'feishu': 'lark', 'dingtalk': 'dingtalk', 'zoom': 'zoom', 'slack': 'slack', 'github': 'github', 'openai': 'openai', 'claude': 'claude', 'apple': 'apple', 'google': 'google', 'microsoft': 'microsoft', 'amazon': 'amazon', 'cloudflare': 'cloudflare', 'baidu': 'baidu', 'alibaba': 'alibabacloud', 'jd': 'jd', 'xiaomi': 'xiaomi', 'huawei': 'huawei', 'docker': 'docker', 'dropbox': 'dropbox', 'douyin': 'tiktok', 'iqiyi': 'iqiyi', 'youku': 'youku', 'tencentvideo': 'tencentqq', 'neteasemusic': 'neteasecloudmusic'}
+
 # Hostname rules, first match wins: (regex, brand key or None, device type)
 HOST_RULES = [
     (r"iphone", "apple", "phone"),
@@ -151,6 +156,18 @@ def main():
             sys.exit(f"no path in {slug}.svg")
         paths[key] = m.group(1)
 
+    app_paths = {}
+    for key, slug in APP_ICONS.items():
+        dest = os.path.join(CACHE, "app-" + slug + ".svg")
+        try:
+            svg = open(fetch(f"{SI_BASE}/icons/{slug}.svg", dest), encoding="utf-8").read()
+        except Exception:
+            print(f"app icon {key} ({slug}) unavailable, monogram fallback")
+            continue
+        m = re.search(r'<path d="([^"]+)"', svg)
+        if m:
+            app_paths[key] = {"p": m.group(1)}
+
     # --- OUI -------------------------------------------------------------
     oui_csv = fetch(OUI_URL, os.path.join(CACHE, "oui.csv"))
     rules = [(k, re.compile(v[2])) for k, v in BRANDS.items() if v[2]]
@@ -203,6 +220,7 @@ def main():
         "(function (C) {\n"
         "\t'use strict';\n"
         f"\tC.BRAND_DATA = {json.dumps({'brands': brands, 'host': host, 'oui': oui}, separators=(',', ':'), ensure_ascii=False)};\n"
+        f"\tC.APP_DATA = {json.dumps(app_paths, separators=(',', ':'), ensure_ascii=False)};\n"
         "\tif (typeof C.onBrands === 'function') C.onBrands();\n"
         "})(window.Carbon = window.Carbon || {});\n"
     )
