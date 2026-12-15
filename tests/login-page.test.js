@@ -88,8 +88,11 @@ test('JS enhances LuCI own form instead of faking a login', () => {
 	assert.ok(js.includes('submitBtn.name = submit.name'), 'keeps submit name/value');
 	assert.ok(!/fetch\([^)]*login|XMLHttpRequest/.test(js.slice(js.indexOf('initLoginPage'))),
 		'no fake login request');
-	/* login appearance/language use their own storage keys */
-	assert.ok(js.includes("carbon.login.appearance"));
+	/* login appearance is router-side (data-login-appearance), the
+	   old per-browser key is only removed; language keeps its key */
+	assert.ok(js.includes("removeItem('carbon.login.appearance')"));
+	assert.ok(!js.includes("store.set('carbon.login.appearance'"));
+	assert.ok(js.includes("getAttribute('data-carbon-appearance')"));
 	assert.ok(js.includes("carbon.login.lang"));
 	assert.ok(js.includes("rootEl.classList.toggle('dark', dark)"));
 	/* weather is best-effort and geolocation is secure-context only */
@@ -277,9 +280,52 @@ test('light text clarity halo and bare CPU line', () => {
 	assert.ok(js.includes("arch.textContent = arch.getAttribute('data-arch')"));
 });
 
-test('version is 1.2.13-r1 everywhere', () => {
+test('appearance syncs toolbar capsule <-> login page via UCI', () => {
+	const menu = fs.readFileSync('htdocs/luci-static/resources/menu-carbon.js', 'utf8');
+	/* one shared UCI value, injected by the header on both pages */
+	assert.ok(header.includes('data-carbon-appearance="{{ carbon_appearance }}"'));
+	assert.ok(header.includes("section: 'appearance', option: 'mode'"), 'authenticated pages read UCI');
+	assert.ok(header.includes("trim(bg_lines[9] ?? '')"), 'login page reads state line 10');
+	assert.ok(header.includes('data-mode="{{ carbon_appearance }}"'));
+	/* toolbar capsule persists through the backend hook */
+	assert.ok(menu.includes("callSetAppearance('set_appearance', v, '', '')"));
+	assert.ok(menu.includes('saveAppearance:'));
+	assert.ok(js.includes('C.appearance.save = opts.saveAppearance'));
+	assert.ok(js.includes('C.appearance.save(appearanceMode)'));
+	/* no localStorage persistence for either capsule */
+	assert.ok(!js.includes("store.set('carbon.appearance'"));
+	assert.ok(!js.includes("store.set('carbon.login.appearance'"));
+	assert.ok(js.includes("removeItem('carbon.appearance')"));
+	/* no duplicate settings-page entry */
+	assert.ok(!settings.includes('loginAppearanceSection'));
+	const seg = js.slice(js.indexOf('C.loginAppearance ='), js.indexOf('C.loginAppearance.apply();', js.indexOf('C.loginAppearance =')));
+	assert.ok(!seg.includes('save'), 'login capsule visit-only');
+});
+
+test('Safari refraction gate and photo clone pseudo-refraction', () => {
+	const login = js.slice(js.indexOf('initLoginPage'));
+	/* Chromium gate: Safari lies in CSS.supports (WebKit 245510) */
+	assert.ok(login.includes('const isChromium = !!navigator.userAgentData;'));
+	assert.ok(login.includes('const useBackdrop = isChromium'));
+	/* unprefixed backdrop line uses lens tokens (Safari 18+ override) */
+	assert.ok(css.includes('backdrop-filter: blur(var(--lg-lens-blur)) saturate(var(--lg-lens-saturate)) contrast(var(--lg-lens-contrast));'));
+	assert.ok(!css.includes('backdrop-filter: blur(var(--lg-blur))'));
+	/* clone: overscan, element filter, tint, alignment, fallback */
+	assert.ok(login.includes("clone.className = 'cb-lg-pseudo-clone'"));
+	assert.ok(login.includes('const OVERSCAN = 64;'));
+	assert.ok(login.includes("getAttribute('data-bg-url')"));
+	assert.ok(header.includes('data-bg-url="{{ login_bg_url }}"'));
+	assert.ok(login.includes("addEventListener('scroll', queueAlign"));
+	assert.ok(login.includes('probe.onerror = teardown'));
+	assert.match(css, /\.cb-lg-pseudo-clone \{[\s\S]*?inset: -64px;[\s\S]*?filter: url\(#liquidGlassFilter\) blur\(var\(--lg-refract-blur\)\)/);
+	assert.match(css, /\.cb-lg-pseudo-tint \{[\s\S]*?background: var\(--lg-card-bg-lens\);/);
+	assert.match(css, /\.cb-login-card\.cb-lg-pseudo-on \{[\s\S]*?overflow: hidden;/);
+});
+
+test('version is 1.2.13-r2 everywhere', () => {
 	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.13$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.13-r1');
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=2$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.13-r2');
 	assert.ok(fs.existsSync('docs/releases/v1.2.13.md'));
 });
 

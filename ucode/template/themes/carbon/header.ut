@@ -70,7 +70,7 @@
 	   missing image) renders exactly the stock gradient. */
 	let login_bg_url = '', login_bg_credit = '', login_position = 'center';
 	let login_weather_lat = '', login_weather_lon = '', login_weather_city = '';
-	let login_opacity = '';
+	let login_opacity = '', carbon_appearance = 'auto';
 	if (is_login) {
 		const bg_lines = split(readfile(`/www${media}/custom/login-bg.txt`) ?? '', '\n');
 		const bg_mode = trim(bg_lines[0] ?? '');
@@ -90,6 +90,11 @@
 		const op = trim(bg_lines[8] ?? '');
 		if (match(op, /^(0(\.[0-9]{1,2})?|1(\.0{1,2})?)$/))
 			login_opacity = op;
+		/* Appearance (line 10; absent in older state files): the
+		   router-side setting every device shares. The on-page
+		   capsule only overrides the current visit. */
+		const ap = trim(bg_lines[9] ?? '');
+		if (ap == 'light' || ap == 'dark') carbon_appearance = ap;
 		const bg_file = (name) => {
 			const st = stat(`/www${media}/custom/${name}`);
 			if (st?.type != 'file') return '';
@@ -107,6 +112,14 @@
 				login_bg_credit = bg_title && bg_copyright ? `${bg_title} · ${bg_copyright}` : (bg_title || bg_copyright);
 			}
 		}
+	}
+
+	/* Shared appearance (toolbar capsule + login page, one UCI
+	   value): authenticated pages read UCI directly; the login page
+	   above read the mirrored state-file line instead. */
+	if (!is_login) {
+		const ap = ubus.call('uci', 'get', { config: 'carbon', section: 'appearance', option: 'mode' })?.value;
+		if (ap == 'light' || ap == 'dark') carbon_appearance = ap;
 	}
 
 	/* Liquid Glass login page: real hostname/architecture, page language.
@@ -172,7 +185,7 @@
 -%}
 
 <!DOCTYPE html>
-<html lang="{{ dispatcher.lang }}"{{ is_login ? ' data-login="1"' : '' }}{% if (content_width): %} data-content-width="{{ content_width }}"{% endif %}>
+<html lang="{{ dispatcher.lang }}"{{ is_login ? ' data-login="1"' : '' }} data-carbon-appearance="{{ carbon_appearance }}"{% if (content_width): %} data-content-width="{{ content_width }}"{% endif %}>
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -206,7 +219,7 @@
 	<body class="lang_{{ dispatcher.lang }}{{ is_login ? ' cb-login' : '' }}{{ login_bg_url ? ' cb-login-bg' : '' }}{{ is_login && login_position == 'left' ? ' cb-login-left' : '' }}"{% if (is_login && login_opacity): %} style="--lg-card-opacity:{{ login_opacity }}"{% endif %} data-page="{{ entityencode(join('-', length(ctx.request_path) ? ctx.request_path : ctx.path), true) }}">
 	{% if (is_login): %}
 	{% if (login_bg_url): %}
-		<div class="cb-login-bg-img" style="background-image:url('{{ login_bg_url }}')" aria-hidden="true"></div>
+		<div class="cb-login-bg-img" style="background-image:url('{{ login_bg_url }}')" data-bg-url="{{ login_bg_url }}" aria-hidden="true"></div>
 	{% endif %}
 		<div class="cb-lg-wallpaper cb-lg-wallpaper-light" aria-hidden="true">
 			<div class="cb-lg-wave cb-lg-wave-1"></div>
@@ -225,11 +238,11 @@
 		<div class="cb-login-wrap">
 			<div id="maincontent" class="cb-login-card">
 				<div class="cb-lg-glare" aria-hidden="true"></div>
-				<div class="cb-lg-capsule cb-lg-js-only" id="cb-lg-capsule" data-mode="auto" role="group" aria-label="{{ login_lang == 'zh' ? '外观模式切换' : 'Appearance' }}">
+				<div class="cb-lg-capsule cb-lg-js-only" id="cb-lg-capsule" data-mode="{{ carbon_appearance }}" role="group" aria-label="{{ login_lang == 'zh' ? '外观模式切换' : 'Appearance' }}">
 					<div class="cb-lg-capsule-thumb" aria-hidden="true"></div>
-					<button type="button" class="cb-lg-capsule-btn active" data-lg-mode="auto" title="{{ login_lang == 'zh' ? '自动（跟随系统）' : 'Auto (System)' }}" aria-label="{{ login_lang == 'zh' ? '自动（跟随系统）' : 'Auto (System)' }}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/><path d="M12 4A8 8 0 0 1 12 20V4Z" fill="currentColor"/></svg></button>
-					<button type="button" class="cb-lg-capsule-btn" data-lg-mode="light" title="{{ login_lang == 'zh' ? '浅色模式' : 'Light Mode' }}" aria-label="{{ login_lang == 'zh' ? '浅色模式' : 'Light Mode' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V4.5M12 19.5V21.5M4.5 12H2.5M21.5 12H19.5M5.64 5.64L7.05 7.05M16.95 16.95L18.36 18.36M18.36 5.64L16.95 7.05M7.05 16.95L5.64 18.36"/></svg></button>
-					<button type="button" class="cb-lg-capsule-btn" data-lg-mode="dark" title="{{ login_lang == 'zh' ? '深色模式' : 'Dark Mode' }}" aria-label="{{ login_lang == 'zh' ? '深色模式' : 'Dark Mode' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg></button>
+					<button type="button" class="cb-lg-capsule-btn{{ carbon_appearance == 'auto' ? ' active' : '' }}" data-lg-mode="auto" title="{{ login_lang == 'zh' ? '自动（跟随系统）' : 'Auto (System)' }}" aria-label="{{ login_lang == 'zh' ? '自动（跟随系统）' : 'Auto (System)' }}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/><path d="M12 4A8 8 0 0 1 12 20V4Z" fill="currentColor"/></svg></button>
+					<button type="button" class="cb-lg-capsule-btn{{ carbon_appearance == 'light' ? ' active' : '' }}" data-lg-mode="light" title="{{ login_lang == 'zh' ? '浅色模式' : 'Light Mode' }}" aria-label="{{ login_lang == 'zh' ? '浅色模式' : 'Light Mode' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V4.5M12 19.5V21.5M4.5 12H2.5M21.5 12H19.5M5.64 5.64L7.05 7.05M16.95 16.95L18.36 18.36M18.36 5.64L16.95 7.05M7.05 16.95L5.64 18.36"/></svg></button>
+					<button type="button" class="cb-lg-capsule-btn{{ carbon_appearance == 'dark' ? ' active' : '' }}" data-lg-mode="dark" title="{{ login_lang == 'zh' ? '深色模式' : 'Dark Mode' }}" aria-label="{{ login_lang == 'zh' ? '深色模式' : 'Dark Mode' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg></button>
 				</div>
 				<div class="cb-lg-avatar"><div class="cb-lg-avatar-inner"><img class="cb-login-logo" src="{{ carbon_logo }}" alt=""{{ carbon_custom ? ' data-custom' : '' }}></div></div>
 				<div class="cb-lg-host">

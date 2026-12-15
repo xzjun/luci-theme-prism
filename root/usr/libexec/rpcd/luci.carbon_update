@@ -626,11 +626,17 @@ logo() {
 # Modes: default (current gradient), custom (uploaded image), bing (daily
 # wallpaper). Files in $logo_dir: login-bg.<ext>, bing-bg.jpg and the state
 # file login-bg.txt (mode / Bing title / copyright / fetch date / card
-# position / weather latitude / longitude / city name / card opacity, one
-# per line) that the unauthenticated login template reads. Older state
-# files simply end earlier; the missing lines stay empty then.
+# position / weather latitude / longitude / city name / card opacity /
+# appearance, one per line) that the unauthenticated login template
+# reads. Older state files simply end earlier; the missing lines stay
+# empty then.
 # Card position (center|left) lives in carbon.login_background.position.
 # Card opacity (0..1, default 1) lives in carbon.login_background.opacity.
+# Appearance (auto|light|dark, default auto) lives in
+# carbon.appearance.mode: the toolbar capsule after login and the
+# login page share this one value on every device. It is mirrored
+# here because the unauthenticated login page cannot read UCI; the
+# login-page capsule only overrides the current visit.
 # A manual weather city (carbon.login_background.weather_*) overrides the
 # login page's IP-based lookup, which picks the proxy exit location when
 # the browser goes through a proxy.
@@ -648,6 +654,15 @@ login_position() {
 	case "$(uci -q get carbon.login_background.position 2>/dev/null)" in
 		left) printf left ;;
 		*) printf center ;;
+	esac
+}
+login_appearance() {
+	v=$(uci -q get carbon.appearance.mode 2>/dev/null)
+	[ -n "$v" ] || v=$(uci -q get carbon.login_background.appearance 2>/dev/null)
+	case "$v" in
+		light) printf light ;;
+		dark) printf dark ;;
+		*) printf auto ;;
 	esac
 }
 valid_coord() { # $1 value, $2 max abs
@@ -706,6 +721,7 @@ write_login_bg_state() {
 		printf '%s\n' "$(weather_lon)"
 		printf '%s\n' "$(weather_name)"
 		printf '%s\n' "$(login_opacity)"
+		printf '%s\n' "$(login_appearance)"
 	} > "$logo_dir/.login-bg.txt.new" && chmod 644 "$logo_dir/.login-bg.txt.new" &&
 	mv -f "$logo_dir/.login-bg.txt.new" "$logo_dir/login-bg.txt"
 }
@@ -746,6 +762,7 @@ login_bg_fields() {
 	json_add_string weather_lat "$(weather_lat)"
 	json_add_string weather_lon "$(weather_lon)"
 	json_add_string login_opacity "$(login_opacity)"
+	json_add_string login_appearance "$(login_appearance)"
 }
 login_bg_reply() {
 	json_init
@@ -771,6 +788,12 @@ save_login_opacity() {
 	uci set carbon.login_background=login_background &&
 	uci set "carbon.login_background.opacity=$1" &&
 	uci commit carbon || { uci -q revert carbon.login_background || :; return 1; }
+}
+save_login_appearance() {
+	[ -f /etc/config/carbon ] || touch /etc/config/carbon || return 1
+	uci set carbon.appearance=appearance &&
+	uci set "carbon.appearance.mode=$1" &&
+	uci commit carbon || { uci -q revert carbon.appearance || :; return 1; }
 }
 save_weather_city() { # query, resolved name, lat, lon
 	[ -f /etc/config/carbon ] || touch /etc/config/carbon || return 1
@@ -927,6 +950,12 @@ set_login_background() {
 		set_opacity)
 			valid_opacity "$opacity" || { error_reply invalid_login_bg; return; }
 			save_login_opacity "$(normalize_opacity "$opacity")" || { error_reply state; return; }
+			write_login_bg_state "$(login_bg_mode)" || { error_reply state; return; }
+			login_bg_reply
+			;;
+		set_appearance)
+			case "$mode" in auto|light|dark) ;; *) error_reply invalid_login_bg; return ;; esac
+			save_login_appearance "$mode" || { error_reply state; return; }
 			write_login_bg_state "$(login_bg_mode)" || { error_reply state; return; }
 			login_bg_reply
 			;;

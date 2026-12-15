@@ -35,6 +35,11 @@ const callSetDashboard = rpc.declare({
 	params: [ 'action', 'hero', 'topology', 'sections', 'monitor', 'tiles', 'details' ],
 	expect: { '': {} }, reject: true
 });
+const callSetAppearance = rpc.declare({
+	object: 'luci.carbon_update', method: 'set_login_background',
+	params: [ 'action', 'mode', 'city', 'opacity' ],
+	expect: { '': {} }, reject: true
+});
 const callSetSimpleMenu = rpc.declare({
 	object: 'luci.carbon_update', method: 'set_simple_menu',
 	params: [ 'action', 'common', 'system' ],
@@ -285,7 +290,17 @@ return baseclass.extend({
 
 		C.initShell({
 			logoutUrl: known[root.name + '/logout'] ? L.url(root.name, 'logout') : null,
-			language: this.language
+			language: this.language,
+			/* toolbar appearance capsule persists to UCI and mirrors
+			   to the login page (one shared value, every device) */
+			saveAppearance: (v) => callSetAppearance('set_appearance', v, '', '').then((res) => {
+				if (res && res.error) {
+					const err = new Error(res.error);
+					err.code = res.error;
+					throw err;
+				}
+				return res;
+			}, mapRpcError)
 		});
 
 		C.renderNav({

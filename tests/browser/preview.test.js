@@ -65,9 +65,16 @@ test.after(async () => {
 
 async function open(url, { width = 1280, height = 900, appearance = 'light', storage = {}, touch = false, beforeGoto } = {}) {
 	const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, colorScheme: appearance === 'dark' ? 'dark' : 'light' });
-	await context.addInitScript((items) => {
+	await context.addInitScript(({ appearance, items }) => {
+		/* appearance is router-side now: the header injects it as
+		   data-carbon-appearance, so seed that attribute instead
+		   of the old localStorage key */
+		const seed = () => document.documentElement &&
+			document.documentElement.setAttribute('data-carbon-appearance', appearance);
+		if (!seed()) new MutationObserver((m, o) => { if (seed()) o.disconnect(); })
+			.observe(document, { childList: true });
 		for (const [k, v] of Object.entries(items)) localStorage.setItem(k, v);
-	}, Object.assign({ 'carbon.appearance': appearance }, storage));
+	}, { appearance, items: storage });
 	const page = await context.newPage();
 	const errors = [];
 	page.on('pageerror', (e) => errors.push(e.message));

@@ -1349,6 +1349,29 @@ test('login card opacity saves to UCI, mirrors to state line 9 and rejects out o
 	assert.equal(b.state()[8], '0.35');
 });
 
+test('login appearance saves to UCI, mirrors to state line 10 and rejects junk', () => {
+	const b = loginBgBackend();
+	/* default auto before anything is saved */
+	let r = b.call({ action: 'set_position', mode: 'left' });
+	assert.equal(r.login_appearance, 'auto');
+	assert.equal(b.state()[9], 'auto');
+	r = b.call({ action: 'set_appearance', mode: 'dark' });
+	assert.equal(r.login_appearance, 'dark');
+	assert.equal(b.readUci('carbon.appearance.mode'), 'dark');
+	assert.equal(b.state()[9], 'dark');
+	assert.equal(b.state()[4], 'left', 'position line kept');
+	/* mode/opacity switches keep the appearance line */
+	b.call({ action: 'set_opacity', opacity: '0.5' });
+	r = b.call({ action: 'set_mode', mode: 'default' });
+	assert.equal(r.login_appearance, 'dark');
+	assert.equal(b.state()[9], 'dark');
+	assert.equal(b.call({ action: 'set_appearance', mode: 'light' }).login_appearance, 'light');
+	assert.equal(b.call({ action: 'set_appearance', mode: 'auto' }).login_appearance, 'auto');
+	for (const bad of ['sepia', '', 'DARK', 'system'])
+		assert.deepEqual(b.call({ action: 'set_appearance', mode: bad }), { error: 'invalid_login_bg' }, bad);
+	assert.equal(b.readUci('carbon.appearance.mode'), 'auto');
+});
+
 test('settings ACL and RPC schema expose set_login_background for writing only', () => {
 	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json', 'utf8'))['luci-theme-carbon-update'];
 	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_login_background'));

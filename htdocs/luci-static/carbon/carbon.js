@@ -576,14 +576,36 @@
 	const rootEl = document.documentElement;
 	const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
+	/* One router-side appearance value (UCI carbon.appearance.mode)
+	   shared by the toolbar capsule after login and the login page
+	   on every device. The header injects it as
+	   data-carbon-appearance (authenticated pages read UCI, the
+	   login page reads the mirrored state file). The toolbar
+	   capsule persists through the backend hook menu-carbon passes
+	   to initShell; the login-page capsule only overrides the
+	   current visit. Old per-browser localStorage keys are dropped
+	   so a stale value cannot shadow the router setting. */
+	try {
+		window.localStorage.removeItem('carbon.appearance');
+		window.localStorage.removeItem('carbon.login.appearance');
+	} catch (e) { /* ignore */ }
+	let appearanceMode = rootEl.getAttribute('data-carbon-appearance');
+	if (appearanceMode !== 'light' && appearanceMode !== 'dark')
+		appearanceMode = 'auto';
 	C.appearance = {
-		get() {
-			const v = store.get('carbon.appearance', 'auto');
-			return (v === 'light' || v === 'dark') ? v : 'auto';
-		},
+		get() { return appearanceMode; },
 		set(v) {
-			store.set('carbon.appearance', v);
+			appearanceMode = (v === 'light' || v === 'dark') ? v : 'auto';
 			C.appearance.apply();
+			/* Persist to UCI (+ login-page mirror) when the LuCI
+			   glue provided the backend hook; preview pages and
+			   read-only sessions just keep the session value. */
+			if (typeof C.appearance.save === 'function') {
+				try {
+					const r = C.appearance.save(appearanceMode);
+					if (r && r.catch) r.catch(() => { /* keep session value */ });
+				} catch (e) { /* keep session value */ }
+			}
 		},
 		apply() {
 			const v = C.appearance.get();
@@ -596,17 +618,15 @@
 	};
 	C.appearance.apply();
 
-	/* Login page appearance is independent of the post-login setting:
-	   its own storage key, applied as html.dark before first paint
-	   (the header marks the login page with data-login="1"). */
+	/* Login page: same shared value, applied as html.dark before
+	   first paint (data-login="1" marks the login page); its
+	   capsule is visit-only and never persists. */
 	const isLoginPage = rootEl.getAttribute('data-login') === '1';
+	let loginAppearanceMode = appearanceMode;
 	C.loginAppearance = {
-		get() {
-			const v = store.get('carbon.login.appearance', 'auto');
-			return (v === 'light' || v === 'dark') ? v : 'auto';
-		},
+		get() { return loginAppearanceMode; },
 		set(v) {
-			store.set('carbon.login.appearance', v);
+			loginAppearanceMode = (v === 'light' || v === 'dark') ? v : 'auto';
 			C.loginAppearance.apply();
 		},
 		apply() {
@@ -1127,6 +1147,8 @@
 	 * ------------------------------------------------------------------ */
 	C.initShell = function (opts) {
 		opts = opts || {};
+		if (typeof opts.saveAppearance === 'function')
+			C.appearance.save = opts.saveAppearance;
 		C.initTabs(document.getElementById('maincontent'));
 		C.initRealtimeCharts(document.getElementById('maincontent'));
 		C.initLeaseAvatars(document.getElementById('maincontent'));
@@ -5605,13 +5627,32 @@
 		   rounded-rect SDF edge normal (full strength at/outside the
 		   rim, pow(t, 1.4) falloff), generated locally at 2x and
 		   regenerated on resize (left-panel mode, rotation) and load.
-		   Safari/iOS cannot do backdrop-filter: url(), so they keep
-		   the ultra-clear CSS lens; without JS nothing breaks. The
+		   Safari/iOS cannot do backdrop-filter: url() (and lie
+		   about it in CSS.supports), so Chromium is gated on
+		   navigator.userAgentData; other engines with a photo
+		   background clone the wallpaper inside the card and
+		   displace the clone element itself, and silk mode keeps
+		   the ultra-clear CSS lens. Without JS nothing breaks. The
 		   filter is opacity-independent: refraction survives at
 		   card opacity 0. */
 		const setupRefraction = () => {
-			if (!window.CSS || !CSS.supports ||
-			    !CSS.supports('backdrop-filter', 'url(#liquidGlassFilter)')) return;
+			/* Engine gate: Safari parses backdrop-filter: url() (so
+			   CSS.supports says true) but never renders it (WebKit
+			   bug 245510); trusting that added .cb-lg-refract-on on
+			   iPad, which swapped in the non-lens alpha and made
+			   Safari drop the whole backdrop declaration, blur
+			   included. navigator.userAgentData exists only in
+			   Chromium, so it is the real-refraction signal;
+			   CSS.supports + the computed-style re-check below stay
+			   as belt and braces. Non-Chromium engines with a photo
+			   background get the clone pseudo-refraction instead;
+			   silk mode keeps the CSS lens. */
+			const isChromium = !!navigator.userAgentData;
+			const bgImg = document.querySelector('.cb-login-bg-img');
+			const bgUrl = bgImg && bgImg.getAttribute('data-bg-url');
+			const useBackdrop = isChromium && window.CSS && CSS.supports &&
+				CSS.supports('backdrop-filter', 'url(#liquidGlassFilter)');
+			if (!useBackdrop && !bgUrl) return;
 			const NS = 'http://www.w3.org/2000/svg';
 			const svg = document.createElementNS(NS, 'svg');
 			svg.setAttribute('width', '0');
@@ -5636,10 +5677,14 @@
 			document.body.appendChild(svg);
 			const feImage = svg.querySelector('#cb-lg-refract-map');
 			let lastW = 0, lastH = 0, timer = 0;
-			const render = () => {
-				const cssW = Math.max(100, Math.round(card.offsetWidth));
-				const cssH = Math.max(100, Math.round(card.offsetHeight));
-				if (Math.abs(cssW - lastW) < 2 && Math.abs(cssH - lastH) < 2) return;
+			/* Displacement map for a cssW×cssH surface whose card
+			   rect (cardW×cardH) sits at offset (ox, oy) inside it:
+			   the backdrop path passes the card itself, the clone
+			   path passes the overscanned clone with the card inset
+			   by the overscan, so edge samples reach real pixels
+			   outside the card instead of edge-duplicated streaks. */
+			const renderMap = (cssW, cssH, cardW, cardH, ox, oy) => {
+				if (Math.abs(cssW - lastW) < 2 && Math.abs(cssH - lastH) < 2) return false;
 				lastW = cssW; lastH = cssH;
 				const dpr = 2, w = cssW * dpr, h = cssH * dpr;
 				const radius = 32 * dpr, bevel = 32 * dpr;
@@ -5647,12 +5692,12 @@
 				c.width = w; c.height = h;
 				const ctx = c.getContext('2d');
 				const img = ctx.createImageData(w, h), data = img.data;
-				const halfW = w / 2, halfH = h / 2;
+				const halfW = cardW * dpr / 2, halfH = cardH * dpr / 2;
 				const ihw = halfW - radius, ihh = halfH - radius;
 				for (let y = 0; y < h; y++) {
-					const py = y + .5 - halfH, qy = Math.abs(py) - ihh;
+					const py = y + .5 - oy * dpr - halfH, qy = Math.abs(py) - ihh;
 					for (let x = 0; x < w; x++) {
-						const px = x + .5 - halfW, qx = Math.abs(px) - ihw;
+						const px = x + .5 - ox * dpr - halfW, qx = Math.abs(px) - ihw;
 						const idx = (y * w + x) * 4;
 						let sd = 0, nx = 0, ny = 0;
 						if (qx > 0 && qy > 0) {
@@ -5678,24 +5723,110 @@
 				feImage.setAttribute('width', cssW);
 				feImage.setAttribute('height', cssH);
 				feImage.setAttribute('href', c.toDataURL('image/png'));
-				if (!card.classList.contains('cb-lg-refract-on')) {
-					card.classList.add('cb-lg-refract-on');
-					/* Some engines claim support but drop the value;
-					   verify, else the CSS lens alone shows. */
-					if (!/liquidGlassFilter/.test(getComputedStyle(card).backdropFilter || '')) {
-						card.classList.remove('cb-lg-refract-on');
-						svg.remove();
+				return true;
+			};
+			const cardSize = () => [
+				Math.max(100, Math.round(card.offsetWidth)),
+				Math.max(100, Math.round(card.offsetHeight))
+			];
+			if (useBackdrop) {
+				const render = () => {
+					const [cssW, cssH] = cardSize();
+					renderMap(cssW, cssH, cssW, cssH, 0, 0);
+					if (!card.classList.contains('cb-lg-refract-on')) {
+						card.classList.add('cb-lg-refract-on');
+						/* Some engines claim support but drop the value;
+						   verify, else the CSS lens alone shows. */
+						if (!/liquidGlassFilter/.test(getComputedStyle(card).backdropFilter || '')) {
+							card.classList.remove('cb-lg-refract-on');
+							svg.remove();
+						}
 					}
+				};
+				render();
+				window.addEventListener('load', render);
+				if (window.ResizeObserver) {
+					new ResizeObserver(() => {
+						clearTimeout(timer);
+						timer = setTimeout(render, 150);
+					}).observe(card);
+				}
+				return;
+			}
+			/* Pseudo-refraction (Safari/iOS, photo background): a
+			   clone of the wallpaper inside the card, aligned
+			   pixel-for-pixel with the real fixed background and
+			   displaced by the same SVG filter applied to the
+			   element itself — Safari supports filter: url() on
+			   elements, just not on backdrop-filter. The map is
+			   neutral in the centre, so only the bevel band bends.
+			   The tint layer above it replicates the lens alpha;
+			   the faint silk waves over photos are not cloned
+			   (barely visible). Any failure removes the clone and
+			   the CSS lens underneath shows. */
+			const OVERSCAN = 64;
+			const clone = document.createElement('div');
+			clone.className = 'cb-lg-pseudo-clone';
+			clone.setAttribute('aria-hidden', 'true');
+			clone.style.backgroundImage =
+				'linear-gradient(180deg, rgba(10, 12, 24, .18), rgba(10, 12, 24, .08) 40%, rgba(10, 12, 24, .32)), url("' + bgUrl + '")';
+			const tint = document.createElement('div');
+			tint.className = 'cb-lg-pseudo-tint';
+			tint.setAttribute('aria-hidden', 'true');
+			card.insertBefore(tint, card.firstChild);
+			card.insertBefore(clone, card.firstChild);
+			const teardown = () => {
+				clone.remove(); tint.remove(); svg.remove();
+				card.classList.remove('cb-lg-pseudo-on');
+			};
+			let naturalW = 0, naturalH = 0, raf = 0;
+			const align = () => {
+				if (!naturalW) return;
+				const vw = window.innerWidth, vh = window.innerHeight;
+				const scale = Math.max(vw / naturalW, vh / naturalH);
+				const bw = naturalW * scale, bh = naturalH * scale;
+				const rect = card.getBoundingClientRect();
+				clone.style.backgroundSize =
+					vw + 'px ' + vh + 'px, ' + bw + 'px ' + bh + 'px';
+				clone.style.backgroundPosition =
+					(OVERSCAN - rect.left) + 'px ' + (OVERSCAN - rect.top) + 'px, ' +
+					((vw - bw) / 2 - rect.left + OVERSCAN) + 'px ' +
+					((vh - bh) / 2 - rect.top + OVERSCAN) + 'px';
+			};
+			const render = () => {
+				const [cardW, cardH] = cardSize();
+				renderMap(cardW + OVERSCAN * 2, cardH + OVERSCAN * 2, cardW, cardH, OVERSCAN, OVERSCAN);
+				align();
+			};
+			const queueAlign = () => {
+				if (raf) return;
+				raf = requestAnimationFrame(() => { raf = 0; align(); });
+			};
+			const probe = new Image();
+			probe.onload = () => {
+				naturalW = probe.naturalWidth;
+				naturalH = probe.naturalHeight;
+				if (!naturalW || !naturalH) { teardown(); return; }
+				render();
+				card.classList.add('cb-lg-pseudo-on');
+				/* If the engine drops the element filter the clone
+				   would show sharp and unbent; fall back to lens. */
+				if (!/liquidGlassFilter/.test(getComputedStyle(clone).filter || '')) {
+					teardown();
+					return;
+				}
+				window.addEventListener('scroll', queueAlign, { passive: true });
+				window.addEventListener('resize', queueAlign);
+				window.addEventListener('load', render);
+				if (window.ResizeObserver) {
+					new ResizeObserver(() => {
+						clearTimeout(timer);
+						timer = setTimeout(render, 150);
+					}).observe(card);
 				}
 			};
-			render();
-			window.addEventListener('load', render);
-			if (window.ResizeObserver) {
-				new ResizeObserver(() => {
-					clearTimeout(timer);
-					timer = setTimeout(render, 150);
-				}).observe(card);
-			}
+			probe.onerror = teardown;
+			probe.src = bgUrl;
 		};
 		try { setupRefraction(); } catch (e) { /* CSS lens remains */ }
 
