@@ -78,6 +78,7 @@ if [ "$(uci -q get luci.main.mediaurlbase)" = "/luci-static/carbon" ]; then
 	fi
 fi
 uci commit luci
+if [ -f /etc/crontabs/root ]; then sed -i '\|/usr/libexec/rpcd/luci.carbon_update bing-refresh|d' /etc/crontabs/root; /etc/init.d/cron restart >/dev/null 2>&1 || :; fi
 rm -f /etc/config/carbon
 rm -rf /www/luci-static/carbon/custom
 rmdir /www/luci-static/carbon 2>/dev/null

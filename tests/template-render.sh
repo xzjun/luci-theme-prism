@@ -49,6 +49,19 @@ out=$(render "$T/header.ut" en)
 printf '%s' "$out" | grep -q 'class="cb-brand-logo" src="/luci-static/carbon/custom/logo.png?v=[0-9]*" alt="" data-custom>' || fail "custom sidebar logo"
 printf '%s' "$out" | grep -q 'rel="icon" href="/luci-static/carbon/custom/logo.png?v=' || fail "custom favicon"
 render "$T/header.ut" en login | grep -q 'class="cb-login-logo" src="/luci-static/carbon/custom/logo.png?v=' || fail "custom login logo"
+render "$T/header.ut" en login | grep -q 'cb-login-bg-img' && fail "default login background renders no image"
+printf 'custom\n\n\n2026-12-15\n' > /www/luci-static/carbon/custom/login-bg.txt
+printf '\211PNG\r\n\032\n' > /www/luci-static/carbon/custom/login-bg.png
+render "$T/header.ut" en login | grep -q "cb-login-bg-img.*login-bg.png?v=[0-9]*" || fail "custom login background"
+render "$T/header.ut" en | grep -q 'cb-login-bg-img' && fail "login background only on login page"
+printf 'bing\nTest <Title>\nTest Copyright\n2026-12-15\n' > /www/luci-static/carbon/custom/login-bg.txt
+printf '\377\330\377\340' > /www/luci-static/carbon/custom/bing-bg.jpg
+out=$(render "$T/header.ut" en login)
+printf '%s' "$out" | grep -q "cb-login-bg-img.*bing-bg.jpg?v=[0-9]*" || fail "bing login background"
+printf '%s' "$out" | grep -q 'cb-login-credit' || fail "bing credit caption"
+printf '%s' "$out" | grep -q 'Test <Title>' && fail "bing credit not escaped"
+printf 'evil\n\n\n\n' > /www/luci-static/carbon/custom/login-bg.txt
+render "$T/header.ut" en login | grep -q 'cb-login-bg-img' && fail "invalid login background mode rejected"
 rm -r /www/luci-static/carbon/custom
 rm /usr/share/carbon/version
 out=$(render "$T/header.ut" en)

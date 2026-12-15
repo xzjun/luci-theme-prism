@@ -10,7 +10,7 @@ LUCI_DEPENDS:=+luci-base +curl +ca-bundle +flock
 LUCI_PKGARCH:=all
 
 PKG_VERSION:=1.2.4
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_LICENSE:=Apache-2.0
 
 # Keep modern CSS/JS intact (csstidy/jsmin do not understand
@@ -31,6 +31,7 @@ if [ "$${PKG_UPGRADE}" = 1 ] || [ "$$1" = upgrade ]; then exit 0; fi
 		fi
 	fi
 	uci commit luci
+	if [ -f /etc/crontabs/root ]; then sed -i '\|/usr/libexec/rpcd/luci.carbon_update bing-refresh|d' /etc/crontabs/root; /etc/init.d/cron restart >/dev/null 2>&1 || :; fi
 	rm -f /etc/config/carbon
 	rm -rf /www/luci-static/carbon/custom
 	rmdir /www/luci-static/carbon 2>/dev/null

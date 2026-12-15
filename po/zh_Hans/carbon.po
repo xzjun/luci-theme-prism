@@ -143,6 +143,18 @@ msgstr "返回"
 msgid "Backup & Upgrade"
 msgstr "备份与升级"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper"
+msgstr "Bing 每日壁纸"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper enabled."
+msgstr "已启用 Bing 每日壁纸。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing wallpaper refreshed."
+msgstr "Bing 壁纸已刷新。"
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Busy"
 msgstr "繁忙"
@@ -250,13 +262,33 @@ msgstr "内容宽度"
 msgid "Core monitoring"
 msgstr "核心监控"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
+msgstr "无法下载 Bing 壁纸。请检查网络、DNS 和路由器时间；稍后会自动重试。"
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "CPU"
 msgstr "CPU"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Current login background"
+msgstr "当前登录背景"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Current logo"
 msgstr "当前 Logo"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom image"
+msgstr "自定义图片"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background removed."
+msgstr "已删除自定义登录背景。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background saved."
+msgstr "自定义登录背景已保存。"
 
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
@@ -289,6 +321,7 @@ msgid "Dashboard layout"
 msgstr "仪表盘布局"
 
 #: htdocs/luci-static/carbon/carbon.js
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Default"
 msgstr "默认"
 
@@ -473,6 +506,10 @@ msgstr "仪表盘布局配置无效。"
 msgid "Invalid homepage setting."
 msgstr "首页设置无效。"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Invalid login background setting."
+msgstr "登录背景设置无效。"
+
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Invalid simple menu configuration."
@@ -529,6 +566,14 @@ msgstr "平均负载"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Log out"
 msgstr "退出"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background"
+msgstr "登录背景"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background saved."
+msgstr "登录背景已保存。"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -730,6 +775,10 @@ msgid "Reboot"
 msgstr "重启"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Refresh now"
+msgstr "立即刷新"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "更新信息或包版本不匹配，未执行安装。"
 
@@ -748,6 +797,10 @@ msgstr "刷新页面"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Remove"
 msgstr "移除"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Remove custom image"
+msgstr "删除自定义图片"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Resources"
@@ -803,6 +856,10 @@ msgstr "显示详细状态"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Show less"
 msgstr "收起"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Shown behind the login card. Default keeps the current gradient. A custom image (PNG, JPEG, WebP or GIF up to 8 MB) is kept across upgrades. Bing daily wallpaper downloads the Bing image of the day and refreshes it automatically."
+msgstr "显示在登录卡片之后。默认保持现在的渐变背景。自定义图片（PNG、JPEG、WebP 或 GIF，最大 8 MB）在升级后保留。Bing 每日壁纸会下载当天的 Bing 图片并自动刷新。"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
@@ -886,6 +943,10 @@ msgid "The installed version does not match the release. Check the installation 
 msgstr "安装后的版本与目标版本不符，请查看安装日志。"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "The login background image must be at most 8 MB."
+msgstr "登录背景图片最大为 8 MB。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "The logo must be at most 256 KB."
 msgstr "Logo 不能超过 256 KB。"
 
@@ -912,6 +973,10 @@ msgstr "上传的文件没有到达路由器，请重试。"
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "该 SVG 包含脚本、事件处理、链接或嵌入文档，已被拒绝。请另存为普通 SVG 或 PNG。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Today's Bing wallpaper: %s"
+msgstr "今日 Bing 壁纸：%s"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Traffic interface"
@@ -943,6 +1008,10 @@ msgid "Unmanaged"
 msgstr "未管理"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Unsupported file. Use a PNG, JPEG, WebP or GIF image."
+msgstr "不支持的文件。请使用 PNG、JPEG、WebP 或 GIF 图片。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image."
 msgstr "不支持的文件。请使用 PNG、JPEG、WebP、GIF 或 SVG 图片。"
 
@@ -966,6 +1035,14 @@ msgstr "更新"
 #: htdocs/luci-static/carbon/topology.js
 msgid "Upload"
 msgstr "上传"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload an image to use it as the login background."
+msgstr "上传一张图片作为登录背景。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload image…"
+msgstr "上传图片…"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Upload logo…"

@@ -1031,6 +1031,50 @@ body.cb-login {
 .cb-login-card .alert-message { margin-bottom: 14px; animation: cb-shake .4s var(--cb-ease); }
 .cb-login-foot { margin: 18px 0 0; text-align: center; color: var(--cb-text-3); font-size: 12px; }
 
+/* Custom / Bing daily background (only rendered when one is set) */
+.cb-login-bg-img,
+.cb-login-bg-overlay {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+}
+.cb-login-bg-img {
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat;
+	animation: cb-login-bg-in .8s var(--cb-ease) both;
+}
+.cb-login-bg-overlay {
+	background: linear-gradient(180deg, rgba(10, 12, 24, .18), rgba(10, 12, 24, .08) 40%, rgba(10, 12, 24, .32));
+}
+body.cb-login-bg .cb-login-wrap { position: relative; z-index: 1; }
+body.cb-login-bg .cb-login-brand h1,
+body.cb-login-bg .cb-login-foot {
+	color: #fff;
+	text-shadow: 0 1px 12px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .5);
+}
+.cb-login-credit {
+	position: fixed;
+	right: 14px;
+	bottom: 10px;
+	z-index: 1;
+	max-width: min(70vw, 34rem);
+	margin: 0;
+	color: rgba(255, 255, 255, .85);
+	font-size: 11.5px;
+	line-height: 1.4;
+	text-align: right;
+	text-shadow: 0 1px 8px rgba(0, 0, 0, .55);
+	pointer-events: none;
+}
+@keyframes cb-login-bg-in {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.cb-login-bg-img { animation: none; }
+}
+
 @keyframes cb-shake {
 	0%, 100% { transform: translateX(0); }
 	20%, 60% { transform: translateX(-6px); }
@@ -4643,6 +4687,27 @@ button.cb-topo-node:active { transform: scale(.985); }
 	border: 1px solid var(--cb-border);
 }
 .cb-logo-actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; min-width: 0; }
+
+/* Login background */
+.cb-loginbg-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cb-loginbg-preview {
+	width: 128px;
+	aspect-ratio: 16 / 9;
+	flex: none;
+	overflow: hidden;
+	border-radius: 10px;
+	border: 1px solid var(--cb-border);
+	background:
+		radial-gradient(90px 60px at 10% 0%, var(--cb-amb-1), transparent 65%),
+		radial-gradient(80px 60px at 95% 100%, var(--cb-amb-2), transparent 65%),
+		radial-gradient(70px 50px at 90% 10%, var(--cb-amb-3), transparent 65%),
+		var(--cb-bg);
+}
+.cb-loginbg-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cb-loginbg-actions { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; min-width: 12rem; }
+.cb-loginbg-actions > .cb-lb,
+.cb-loginbg-actions > select { height: 34px; margin: 0; }
+.cb-loginbg-buttons { display: flex; gap: .6rem; flex-wrap: wrap; }
 
 /* "?" toggletip next to a heading: hover / keyboard focus shows, click pins */
 .cb-hint { position: relative; display: inline-flex; }

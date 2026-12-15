@@ -59,6 +59,33 @@
 		}
 	}
 
+	/* Login background (custom image / Bing daily wallpaper). The login page
+	   is unauthenticated, so it reads the state file the settings backend
+	   mirrors into the custom directory instead of UCI. Default mode (or a
+	   missing image) renders exactly the stock gradient. */
+	let login_bg_url = '', login_bg_credit = '';
+	if (is_login) {
+		const bg_lines = split(readfile(`/www${media}/custom/login-bg.txt`) ?? '', '\n');
+		const bg_mode = trim(bg_lines[0] ?? '');
+		const bg_file = (name) => {
+			const st = stat(`/www${media}/custom/${name}`);
+			if (st?.type != 'file') return '';
+			return `${media}/custom/${name}` + (match(`${st.mtime}`, /^[0-9]+$/) ? `?v=${st.mtime}` : '');
+		};
+		if (bg_mode == 'custom') {
+			for (let ext in [ 'png', 'webp', 'jpg', 'gif' ]) {
+				if (!login_bg_url) login_bg_url = bg_file(`login-bg.${ext}`);
+			}
+		}
+		else if (bg_mode == 'bing') {
+			login_bg_url = bg_file('bing-bg.jpg');
+			if (login_bg_url) {
+				const bg_title = trim(bg_lines[1] ?? ''), bg_copyright = trim(bg_lines[2] ?? '');
+				login_bg_credit = bg_title && bg_copyright ? `${bg_title} · ${bg_copyright}` : (bg_title || bg_copyright);
+			}
+		}
+	}
+
 	/* Theme string catalogue for the active LuCI language, if bundled. */
 	const carbon_lang = replace(lc(dispatcher.lang ?? 'en'), '_', '-');
 	const carbon_alias = { 'zh-hans': 'zh-cn', 'zh-sg': 'zh-cn', 'zh-hant': 'zh-tw', 'zh-hk': 'zh-tw', 'zh-mo': 'zh-tw' };
@@ -103,8 +130,13 @@
 		<script src="{{ resource }}/cbi.js"></script>
 	</head>
 
-	<body class="lang_{{ dispatcher.lang }}{{ is_login ? ' cb-login' : '' }}" data-page="{{ entityencode(join('-', length(ctx.request_path) ? ctx.request_path : ctx.path), true) }}">
+	<body class="lang_{{ dispatcher.lang }}{{ is_login ? ' cb-login' : '' }}{{ login_bg_url ? ' cb-login-bg' : '' }}" data-page="{{ entityencode(join('-', length(ctx.request_path) ? ctx.request_path : ctx.path), true) }}">
 	{% if (is_login): %}
+	{% if (login_bg_url): %}
+		<div class="cb-login-bg-img" style="background-image:url('{{ login_bg_url }}')" aria-hidden="true"></div>
+		<div class="cb-login-bg-overlay" aria-hidden="true"></div>
+		{% if (login_bg_credit): %}<p class="cb-login-credit">{{ entityencode(login_bg_credit) }}</p>{% endif %}
+	{% endif %}
 		<div class="cb-login-wrap">
 			<div class="cb-login-brand">
 				<img class="cb-login-logo" src="{{ carbon_logo }}" alt=""{{ carbon_custom ? ' data-custom' : '' }}>

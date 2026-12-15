@@ -143,6 +143,18 @@ msgstr "Quay lại"
 msgid "Backup & Upgrade"
 msgstr "Sao lưu và nâng cấp"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper"
+msgstr "Hình nền Bing hằng ngày"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper enabled."
+msgstr "Đã bật hình nền Bing hằng ngày."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing wallpaper refreshed."
+msgstr "Đã làm mới hình nền Bing."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Busy"
 msgstr "Bận"
@@ -250,13 +262,33 @@ msgstr "Độ rộng nội dung"
 msgid "Core monitoring"
 msgstr "Giám sát chính"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
+msgstr "Không tải được hình nền Bing. Kiểm tra internet, DNS và giờ của router; sẽ tự thử lại."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "CPU"
 msgstr "CPU"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Current login background"
+msgstr "Nền đăng nhập hiện tại"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Current logo"
 msgstr "Logo hiện tại"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom image"
+msgstr "Ảnh tùy chỉnh"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background removed."
+msgstr "Đã xóa nền đăng nhập tùy chỉnh."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background saved."
+msgstr "Đã lưu nền đăng nhập tùy chỉnh."
 
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
@@ -289,6 +321,7 @@ msgid "Dashboard layout"
 msgstr "Bố cục bảng điều khiển"
 
 #: htdocs/luci-static/carbon/carbon.js
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Default"
 msgstr "Mặc định"
 
@@ -473,6 +506,10 @@ msgstr "Bố cục bảng điều khiển không hợp lệ."
 msgid "Invalid homepage setting."
 msgstr "Cài đặt trang chủ không hợp lệ."
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Invalid login background setting."
+msgstr "Cài đặt nền đăng nhập không hợp lệ."
+
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Invalid simple menu configuration."
@@ -529,6 +566,14 @@ msgstr "Tải trung bình"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Log out"
 msgstr "Đăng xuất"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background"
+msgstr "Nền đăng nhập"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background saved."
+msgstr "Đã lưu nền đăng nhập."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -730,6 +775,10 @@ msgid "Reboot"
 msgstr "Khởi động lại"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Refresh now"
+msgstr "Làm mới ngay"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "Thông tin phát hành hoặc phiên bản gói không hợp lệ. Chưa cài gì."
 
@@ -748,6 +797,10 @@ msgstr "Tải lại trang"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Remove"
 msgstr "Xóa"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Remove custom image"
+msgstr "Xóa ảnh tùy chỉnh"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Resources"
@@ -803,6 +856,10 @@ msgstr "Hiện trạng thái chi tiết"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Show less"
 msgstr "Thu gọn"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Shown behind the login card. Default keeps the current gradient. A custom image (PNG, JPEG, WebP or GIF up to 8 MB) is kept across upgrades. Bing daily wallpaper downloads the Bing image of the day and refreshes it automatically."
+msgstr "Hiển thị sau thẻ đăng nhập. Mặc định giữ nguyên nền chuyển màu hiện tại. Ảnh tùy chỉnh (PNG, JPEG, WebP hoặc GIF tối đa 8 MB) được giữ khi nâng cấp. Hình nền Bing hằng ngày tải ảnh của ngày và tự làm mới."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
@@ -886,6 +943,10 @@ msgid "The installed version does not match the release. Check the installation 
 msgstr "Phiên bản đã cài không khớp với bản phát hành. Hãy xem nhật ký cài đặt."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "The login background image must be at most 8 MB."
+msgstr "Ảnh nền đăng nhập tối đa 8 MB."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "The logo must be at most 256 KB."
 msgstr "Logo tối đa 256 KB."
 
@@ -912,6 +973,10 @@ msgstr "Tệp tải lên không đến được router. Hãy thử lại."
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "Tệp SVG này chứa script, trình xử lý sự kiện, liên kết hoặc tài liệu nhúng nên bị từ chối. Hãy lưu thành SVG thường hoặc PNG."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Today's Bing wallpaper: %s"
+msgstr "Hình nền Bing hôm nay: %s"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Traffic interface"
@@ -943,6 +1008,10 @@ msgid "Unmanaged"
 msgstr "Không quản lý"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Unsupported file. Use a PNG, JPEG, WebP or GIF image."
+msgstr "Tệp không được hỗ trợ. Dùng ảnh PNG, JPEG, WebP hoặc GIF."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image."
 msgstr "Tệp không được hỗ trợ. Hãy dùng ảnh PNG, JPEG, WebP, GIF hoặc SVG."
 
@@ -966,6 +1035,14 @@ msgstr "Cập nhật"
 #: htdocs/luci-static/carbon/topology.js
 msgid "Upload"
 msgstr "Tải lên"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload an image to use it as the login background."
+msgstr "Tải ảnh lên để dùng làm nền đăng nhập."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload image…"
+msgstr "Tải ảnh lên…"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Upload logo…"

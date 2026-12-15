@@ -143,6 +143,18 @@ msgstr "戻る"
 msgid "Backup & Upgrade"
 msgstr "バックアップと更新"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper"
+msgstr "Bing の今日の壁紙"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper enabled."
+msgstr "Bing の今日の壁紙を有効にしました。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing wallpaper refreshed."
+msgstr "Bing 壁紙を更新しました。"
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Busy"
 msgstr "やや高い"
@@ -250,13 +262,33 @@ msgstr "コンテンツ幅"
 msgid "Core monitoring"
 msgstr "メインモニター"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
+msgstr "Bing 壁紙をダウンロードできませんでした。インターネット、DNS、ルーターの時刻を確認してください。自動で再試行します。"
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "CPU"
 msgstr "CPU"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Current login background"
+msgstr "現在のログイン背景"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Current logo"
 msgstr "現在のロゴ"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom image"
+msgstr "カスタム画像"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background removed."
+msgstr "カスタムログイン背景を削除しました。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background saved."
+msgstr "カスタムログイン背景を保存しました。"
 
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
@@ -289,6 +321,7 @@ msgid "Dashboard layout"
 msgstr "ダッシュボードのレイアウト"
 
 #: htdocs/luci-static/carbon/carbon.js
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Default"
 msgstr "デフォルト"
 
@@ -473,6 +506,10 @@ msgstr "無効なダッシュボードレイアウトです。"
 msgid "Invalid homepage setting."
 msgstr "ホームページの設定が無効です。"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Invalid login background setting."
+msgstr "ログイン背景の設定が無効です。"
+
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Invalid simple menu configuration."
@@ -529,6 +566,14 @@ msgstr "ロードアベレージ"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Log out"
 msgstr "ログアウト"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background"
+msgstr "ログイン背景"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background saved."
+msgstr "ログイン背景を保存しました。"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -730,6 +775,10 @@ msgid "Reboot"
 msgstr "再起動"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Refresh now"
+msgstr "今すぐ更新"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "リリース情報またはパッケージのバージョンが無効です。何もインストールされていません。"
 
@@ -748,6 +797,10 @@ msgstr "ページを再読み込み"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Remove"
 msgstr "削除"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Remove custom image"
+msgstr "カスタム画像を削除"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Resources"
@@ -803,6 +856,10 @@ msgstr "詳細なステータスを表示"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Show less"
 msgstr "表示を減らす"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Shown behind the login card. Default keeps the current gradient. A custom image (PNG, JPEG, WebP or GIF up to 8 MB) is kept across upgrades. Bing daily wallpaper downloads the Bing image of the day and refreshes it automatically."
+msgstr "ログインカードの背後に表示されます。デフォルトでは現在のグラデーションを保持します。カスタム画像（PNG、JPEG、WebP、GIF、最大 8 MB）はアップグレード後も保持されます。Bing の今日の壁紙は当日の画像をダウンロードし、自動で更新します。"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
@@ -886,6 +943,10 @@ msgid "The installed version does not match the release. Check the installation 
 msgstr "インストールされたバージョンがリリースと一致しません。インストールログを確認してください。"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "The login background image must be at most 8 MB."
+msgstr "ログイン背景画像は最大 8 MB です。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "The logo must be at most 256 KB."
 msgstr "ロゴは 256 KB 以下にしてください。"
 
@@ -912,6 +973,10 @@ msgstr "アップロードしたファイルがルーターに届きませんで
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "この SVG にはスクリプト、イベントハンドラー、リンク、または埋め込み文書が含まれているため拒否されました。通常の SVG または PNG として保存し直してください。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Today's Bing wallpaper: %s"
+msgstr "今日の Bing 壁紙：%s"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Traffic interface"
@@ -943,6 +1008,10 @@ msgid "Unmanaged"
 msgstr "管理なし"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Unsupported file. Use a PNG, JPEG, WebP or GIF image."
+msgstr "対応していないファイルです。PNG、JPEG、WebP、GIF 画像を使用してください。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image."
 msgstr "未対応のファイルです。PNG、JPEG、WebP、GIF、SVG の画像を使ってください。"
 
@@ -966,6 +1035,14 @@ msgstr "更新"
 #: htdocs/luci-static/carbon/topology.js
 msgid "Upload"
 msgstr "アップロード"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload an image to use it as the login background."
+msgstr "ログイン背景に使う画像をアップロードしてください。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload image…"
+msgstr "画像をアップロード…"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Upload logo…"

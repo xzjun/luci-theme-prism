@@ -18,6 +18,14 @@ logo_dir=/www/luci-static/carbon/custom
 logo_upload=/tmp/carbon-logo.upload
 logo_max=262144
 logo_exts='svg png webp jpg gif'
+# Login background shares $logo_dir (kept across upgrades): the mode lives in
+# UCI (carbon.login_background.mode), but the unauthenticated login template
+# cannot read UCI, so $logo_dir/login-bg.txt mirrors mode + Bing credit.
+login_bg_upload=/tmp/carbon-login-bg.upload
+login_bg_max=8388608
+login_bg_exts='png webp jpg gif'
+cron_file=/etc/crontabs/root
+cron_line='17 */6 * * * /usr/libexec/rpcd/luci.carbon_update bing-refresh >/dev/null 2>&1'
 
 valid_mirror() {
 	[ "${#1}" -le 200 ] && printf '%s\n' "$1" | grep -Eq '^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?(/[A-Za-z0-9._~%+-]+)*/$'
@@ -130,6 +138,7 @@ status_reply() {
 	json_add_string latest "$target"; json_add_string tag "$tag"; json_add_string notes "$notes"
 	mirror_prefix; json_add_string mirror "$mirror"
 	json_add_string logo "$(logo_url)"
+	login_bg_fields
 	json_add_boolean default_home "$(default_home)"
 	json_add_string content_width "$(content_width)"
 	json_add_boolean dashboard_custom "$(dashboard_custom)"
@@ -613,13 +622,216 @@ logo() {
 	case "$action" in set) set_logo ;; reset) reset_logo ;; *) error_reply invalid ;; esac
 }
 
+# ---- login background -----------------------------------------------------
+# Modes: default (current gradient), custom (uploaded image), bing (daily
+# wallpaper). Files in $logo_dir: login-bg.<ext>, bing-bg.jpg and the state
+# file login-bg.txt (mode / Bing title / copyright / fetch date, one per
+# line) that the unauthenticated login template reads.
+ensure_custom_dir() {
+	[ ! -L "$logo_dir" ] && mkdir -p "$logo_dir" && chmod 755 "$logo_dir"
+}
+login_bg_mode() {
+	case "$(uci -q get carbon.login_background.mode 2>/dev/null)" in
+		custom) printf custom ;;
+		bing) printf bing ;;
+		*) printf default ;;
+	esac
+}
+login_bg_meta() {
+	bg_title=''; bg_copyright=''; bg_date=''
+	[ -f "$logo_dir/login-bg.txt" ] && [ ! -L "$logo_dir/login-bg.txt" ] || return 0
+	bg_title=$(sed -n '2p' "$logo_dir/login-bg.txt")
+	bg_copyright=$(sed -n '3p' "$logo_dir/login-bg.txt")
+	bg_date=$(sed -n '4p' "$logo_dir/login-bg.txt")
+	case "$bg_date" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) bg_date='' ;; esac
+}
+# One printable line, no quotes/backslashes: safe for the state file, JSON
+# replies and the login template's credit caption.
+sanitize_line() {
+	printf '%s' "$1" | tr '\n\r\t"\\' '     ' | tr -d '\000-\010\013\014\016-\037\177' | cut -c 1-200
+}
+write_login_bg_state() {
+	ensure_custom_dir || return 1
+	if [ "$#" -ge 2 ]; then
+		bg_title=$(sanitize_line "$2"); bg_copyright=$(sanitize_line "$3"); bg_date=$4
+	else
+		login_bg_meta
+	fi
+	{
+		printf '%s\n' "$1"
+		printf '%s\n' "$bg_title"
+		printf '%s\n' "$bg_copyright"
+		printf '%s\n' "$bg_date"
+	} > "$logo_dir/.login-bg.txt.new" && chmod 644 "$logo_dir/.login-bg.txt.new" &&
+	mv -f "$logo_dir/.login-bg.txt.new" "$logo_dir/login-bg.txt"
+}
+login_bg_custom_ext() {
+	for ext in $login_bg_exts; do
+		if [ -f "$logo_dir/login-bg.$ext" ] && [ ! -L "$logo_dir/login-bg.$ext" ]; then
+			printf '%s' "$ext"; return 0
+		fi
+	done
+}
+login_bg_file_url() {
+	[ -f "$logo_dir/$1" ] && [ ! -L "$logo_dir/$1" ] || return 0
+	stamp=$(date -r "$logo_dir/$1" +%s 2>/dev/null) || stamp=''
+	printf '/luci-static/carbon/custom/%s%s' "$1" "${stamp:+?v=$stamp}"
+}
+login_bg_custom_url() {
+	ext=$(login_bg_custom_ext)
+	[ -n "$ext" ] && login_bg_file_url "login-bg.$ext"
+}
+login_bg_bing_url() { login_bg_file_url bing-bg.jpg; }
+login_bg_effective_url() {
+	case "$1" in
+		custom) login_bg_custom_url ;;
+		bing) login_bg_bing_url ;;
+	esac
+}
+login_bg_fields() {
+	mode=$(login_bg_mode)
+	login_bg_meta
+	json_add_string login_bg_mode "$mode"
+	json_add_string login_bg_url "$(login_bg_effective_url "$mode")"
+	json_add_string login_bg_custom_url "$(login_bg_custom_url)"
+	json_add_string login_bg_bing_title "$bg_title"
+	json_add_string login_bg_bing_date "$bg_date"
+}
+login_bg_reply() {
+	json_init
+	login_bg_fields
+	[ -z "${1:-}" ] || json_add_string warning "$1"
+	json_dump
+}
+login_bg_fail() { rm -f "$login_bg_upload" "$logo_dir/.login-bg.new"; error_reply "$1"; }
+save_login_bg_mode() {
+	[ -f /etc/config/carbon ] || touch /etc/config/carbon || return 1
+	uci set carbon.login_background=login_background &&
+	uci set "carbon.login_background.mode=$1" &&
+	uci commit carbon || { uci -q revert carbon.login_background || :; return 1; }
+}
+ensure_bing_cron() {
+	dir=${cron_file%/*}
+	mkdir -p "$dir" 2>/dev/null || return 0
+	[ -f "$cron_file" ] || touch "$cron_file" 2>/dev/null || return 0
+	grep -qxF "$cron_line" "$cron_file" 2>/dev/null && return 0
+	if [ -s "$cron_file" ] && [ -n "$(tail -c 1 "$cron_file" 2>/dev/null)" ]; then
+		printf '\n' >> "$cron_file" || return 0
+	fi
+	printf '%s\n' "$cron_line" >> "$cron_file" || return 0
+	if [ "$cron_file" = /etc/crontabs/root ] && [ -x /etc/init.d/cron ]; then
+		/etc/init.d/cron restart >/dev/null 2>&1 || :
+	fi
+}
+bing_curl() {
+	curl --fail --silent --show-error --proto '=https' \
+		--connect-timeout 5 --speed-limit 1 --speed-time 15 \
+		--max-time "$3" --max-filesize "$4" -o "$2" "$1" 2>/dev/null
+}
+bing_parse() {
+	if command -v jsonfilter >/dev/null 2>&1; then
+		jsonfilter -i "$1" -e "@.images[0].$2" 2>/dev/null
+	else
+		sed -n "s/.*\"$2\":\"\\([^\"]*\\)\".*/\\1/p" "$1" | head -n 1
+	fi
+}
+bing_fetch() {
+	ensure_custom_dir || return 1
+	json_tmp="$logo_dir/.bing.json.new"; img_tmp="$logo_dir/.bing-bg.new"
+	for host in www.bing.com cn.bing.com; do
+		rm -f "$json_tmp" "$img_tmp"
+		bing_curl "https://$host/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN" "$json_tmp" 15 262144 || continue
+		[ -s "$json_tmp" ] && [ "$(wc -c < "$json_tmp")" -le 262144 ] || continue
+		urlbase=$(bing_parse "$json_tmp" urlbase)
+		printf '%s\n' "$urlbase" | grep -Eq '^/th\?id=OHR\.[A-Za-z0-9._-]+$' || continue
+		title=$(bing_parse "$json_tmp" title)
+		copyright=$(bing_parse "$json_tmp" copyright)
+		bing_curl "https://$host${urlbase}_1920x1080.jpg" "$img_tmp" 60 "$login_bg_max" || continue
+		size=$(wc -c < "$img_tmp")
+		[ "$size" -gt 0 ] && [ "$size" -le "$login_bg_max" ] && [ "$(logo_type "$img_tmp")" = jpg ] || continue
+		chmod 644 "$img_tmp" && mv -f "$img_tmp" "$logo_dir/bing-bg.jpg" || continue
+		rm -f "$json_tmp"
+		write_login_bg_state "$(login_bg_mode)" "$title" "$copyright" "$(date +%Y-%m-%d)" || return 1
+		return 0
+	done
+	rm -f "$json_tmp" "$img_tmp"
+	return 1
+}
+bing_fresh() {
+	login_bg_meta
+	[ "$bg_date" = "$(date +%Y-%m-%d)" ] && [ -f "$logo_dir/bing-bg.jpg" ] && [ ! -L "$logo_dir/bing-bg.jpg" ]
+}
+# Cron entry point: rotate the Bing wallpaper at most once a day.
+bing_refresh() {
+	[ "$(login_bg_mode)" = bing ] || return 0
+	bing_fresh && return 0
+	mkdir -p "$state_dir" 2>/dev/null || return 0
+	if command -v flock >/dev/null 2>&1; then
+		exec 9>"$state_dir/bing.lock" || return 0
+		flock -n 9 || return 0
+	fi
+	bing_fresh && return 0
+	bing_fetch || :
+	return 0
+}
+set_login_background() {
+	action=''; mode=''
+	json_load "$input" 2>/dev/null || { error_reply invalid_login_bg; return; }
+	json_get_var action action
+	json_get_var mode mode
+	case "$action" in
+		set_mode)
+			case "$mode" in default|custom|bing) ;; *) error_reply invalid_login_bg; return ;; esac
+			save_login_bg_mode "$mode" || { error_reply state; return; }
+			write_login_bg_state "$mode" || { error_reply state; return; }
+			warning=''
+			if [ "$mode" = bing ]; then
+				ensure_bing_cron
+				bing_fresh || bing_fetch || warning=bing_network
+			fi
+			login_bg_reply "$warning"
+			;;
+		upload)
+			[ -f "$login_bg_upload" ] && [ ! -L "$login_bg_upload" ] || { login_bg_fail login_bg_missing; return; }
+			size=$(wc -c < "$login_bg_upload")
+			[ "$size" -gt 0 ] && [ "$size" -le "$login_bg_max" ] || { login_bg_fail login_bg_size; return; }
+			ext=$(logo_type "$login_bg_upload")
+			case " $login_bg_exts " in *" $ext "*) ;; *) login_bg_fail login_bg_type; return ;; esac
+			ensure_custom_dir &&
+			cp "$login_bg_upload" "$logo_dir/.login-bg.new" && chmod 644 "$logo_dir/.login-bg.new" || { login_bg_fail state; return; }
+			rm -f "$login_bg_upload"
+			for old in $login_bg_exts; do [ "$old" = "$ext" ] || rm -f "$logo_dir/login-bg.$old"; done
+			mv -f "$logo_dir/.login-bg.new" "$logo_dir/login-bg.$ext" || { login_bg_fail state; return; }
+			save_login_bg_mode custom || { error_reply state; return; }
+			write_login_bg_state custom || { error_reply state; return; }
+			login_bg_reply
+			;;
+		refresh)
+			[ "$(login_bg_mode)" != bing ] || ensure_bing_cron
+			bing_fetch || { error_reply bing_network; return; }
+			login_bg_reply
+			;;
+		remove_custom)
+			rm -f "$login_bg_upload"
+			for ext in $login_bg_exts; do rm -f "$logo_dir/login-bg.$ext"; done
+			if [ "$(login_bg_mode)" = custom ]; then
+				save_login_bg_mode default || { error_reply state; return; }
+				write_login_bg_state default || { error_reply state; return; }
+			fi
+			login_bg_reply
+			;;
+		*) error_reply invalid_login_bg ;;
+	esac
+}
+
 case "$1" in
-	list) printf '%s\n' '{"status":{},"check":{},"upgrade":{"version":""},"configure":{"mirror":""},"logo":{"action":""},"set_default_home":{"enabled":""},"set_content_width":{"width":""},"set_dashboard":{"action":"","hero":"","topology":"","sections":"","monitor":"","tiles":"","details":""},"set_simple_menu":{"action":"","common":"","system":""}}' ;;
+	list) printf '%s\n' '{"status":{},"check":{},"upgrade":{"version":""},"configure":{"mirror":""},"logo":{"action":""},"set_default_home":{"enabled":""},"set_content_width":{"width":""},"set_dashboard":{"action":"","hero":"","topology":"","sections":"","monitor":"","tiles":"","details":""},"set_simple_menu":{"action":"","common":"","system":""},"set_login_background":{"action":"","mode":""}}' ;;
 	call)
 		input=$(cat)
 		prepare || { error_reply state; exit 0; }
-		case "$2" in status) status_reply ;; check|upgrade) start_job "$2" ;; configure) configure ;; set_default_home) set_default_home ;; set_content_width) set_content_width ;; set_dashboard) set_dashboard ;; set_simple_menu) set_simple_menu ;; logo) logo ;; *) error_reply invalid ;; esac
+		case "$2" in status) status_reply ;; check|upgrade) start_job "$2" ;; configure) configure ;; set_default_home) set_default_home ;; set_content_width) set_content_width ;; set_dashboard) set_dashboard ;; set_simple_menu) set_simple_menu ;; logo) logo ;; set_login_background) set_login_background ;; *) error_reply invalid ;; esac
 		;;
+	bing-refresh) prepare && bing_refresh; exit 0 ;;
 	worker)
 		job=${0%/*}; requested=${3:-}; failure=interrupted; complete=0
 		trap 'restore_preferences; [ "$complete" = 1 ] || write_status failed "$failure"; rm -rf "$job"' EXIT

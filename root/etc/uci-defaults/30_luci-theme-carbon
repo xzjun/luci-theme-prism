@@ -21,4 +21,16 @@ if ! uci -q get carbon.update >/dev/null 2>&1; then
 	uci commit carbon
 fi
 
+# Bing daily login wallpaper rotation (no-op unless that mode is selected).
+cron_line='17 */6 * * * /usr/libexec/rpcd/luci.carbon_update bing-refresh >/dev/null 2>&1'
+mkdir -p /etc/crontabs
+[ -f /etc/crontabs/root ] || touch /etc/crontabs/root
+if ! grep -qxF "$cron_line" /etc/crontabs/root 2>/dev/null; then
+	if [ -s /etc/crontabs/root ] && [ -n "$(tail -c 1 /etc/crontabs/root 2>/dev/null)" ]; then
+		printf '\n' >> /etc/crontabs/root
+	fi
+	printf '%s\n' "$cron_line" >> /etc/crontabs/root
+	[ -x /etc/init.d/cron ] && /etc/init.d/cron restart >/dev/null 2>&1
+fi
+
 exit 0

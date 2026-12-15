@@ -163,6 +163,27 @@
 }
 .cb-logo-actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; min-width: 0; }
 
+/* Login background */
+.cb-loginbg-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cb-loginbg-preview {
+	width: 128px;
+	aspect-ratio: 16 / 9;
+	flex: none;
+	overflow: hidden;
+	border-radius: 10px;
+	border: 1px solid var(--cb-border);
+	background:
+		radial-gradient(90px 60px at 10% 0%, var(--cb-amb-1), transparent 65%),
+		radial-gradient(80px 60px at 95% 100%, var(--cb-amb-2), transparent 65%),
+		radial-gradient(70px 50px at 90% 10%, var(--cb-amb-3), transparent 65%),
+		var(--cb-bg);
+}
+.cb-loginbg-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cb-loginbg-actions { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; min-width: 12rem; }
+.cb-loginbg-actions > .cb-lb,
+.cb-loginbg-actions > select { height: 34px; margin: 0; }
+.cb-loginbg-buttons { display: flex; gap: .6rem; flex-wrap: wrap; }
+
 /* "?" toggletip next to a heading: hover / keyboard focus shows, click pins */
 .cb-hint { position: relative; display: inline-flex; }
 .cb-hint-btn {

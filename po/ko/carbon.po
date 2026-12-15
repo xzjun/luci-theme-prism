@@ -143,6 +143,18 @@ msgstr "뒤로"
 msgid "Backup & Upgrade"
 msgstr "백업 및 업그레이드"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper"
+msgstr "Bing 오늘의 배경화면"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper enabled."
+msgstr "Bing 오늘의 배경화면을 켰습니다."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing wallpaper refreshed."
+msgstr "Bing 배경화면을 새로 고쳤습니다."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Busy"
 msgstr "혼잡"
@@ -250,13 +262,33 @@ msgstr "콘텐츠 너비"
 msgid "Core monitoring"
 msgstr "핵심 모니터링"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
+msgstr "Bing 배경화면을 다운로드하지 못했습니다. 인터넷, DNS, 라우터 시간을 확인하세요. 자동으로 다시 시도합니다."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "CPU"
 msgstr "CPU"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Current login background"
+msgstr "현재 로그인 배경"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Current logo"
 msgstr "현재 로고"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom image"
+msgstr "사용자 이미지"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background removed."
+msgstr "사용자 로그인 배경을 삭제했습니다."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background saved."
+msgstr "사용자 로그인 배경을 저장했습니다."
 
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
@@ -289,6 +321,7 @@ msgid "Dashboard layout"
 msgstr "대시보드 레이아웃"
 
 #: htdocs/luci-static/carbon/carbon.js
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Default"
 msgstr "기본값"
 
@@ -473,6 +506,10 @@ msgstr "유효하지 않은 대시보드 레이아웃입니다."
 msgid "Invalid homepage setting."
 msgstr "홈페이지 설정이 올바르지 않습니다."
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Invalid login background setting."
+msgstr "로그인 배경 설정이 올바르지 않습니다."
+
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Invalid simple menu configuration."
@@ -529,6 +566,14 @@ msgstr "평균 부하"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Log out"
 msgstr "로그아웃"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background"
+msgstr "로그인 배경"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background saved."
+msgstr "로그인 배경을 저장했습니다."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -730,6 +775,10 @@ msgid "Reboot"
 msgstr "재부팅"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Refresh now"
+msgstr "지금 새로 고침"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "릴리스 정보 또는 패키지 버전이 올바르지 않습니다. 아무것도 설치하지 않았습니다."
 
@@ -748,6 +797,10 @@ msgstr "페이지 새로 고침"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Remove"
 msgstr "제거"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Remove custom image"
+msgstr "사용자 이미지 삭제"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Resources"
@@ -803,6 +856,10 @@ msgstr "자세한 상태 보기"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Show less"
 msgstr "간단히 보기"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Shown behind the login card. Default keeps the current gradient. A custom image (PNG, JPEG, WebP or GIF up to 8 MB) is kept across upgrades. Bing daily wallpaper downloads the Bing image of the day and refreshes it automatically."
+msgstr "로그인 카드 뒤에 표시됩니다. 기본값은 현재 그라데이션을 유지합니다. 사용자 이미지(PNG, JPEG, WebP 또는 GIF, 최대 8MB)는 업그레이드 후에도 유지됩니다. Bing 오늘의 배경화면은 오늘의 이미지를 다운로드해 자동으로 새로 고칩니다."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
@@ -886,6 +943,10 @@ msgid "The installed version does not match the release. Check the installation 
 msgstr "설치된 버전이 릴리스와 일치하지 않습니다. 설치 로그를 확인하세요."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "The login background image must be at most 8 MB."
+msgstr "로그인 배경 이미지는 최대 8MB입니다."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "The logo must be at most 256 KB."
 msgstr "로고는 256KB 이하여야 합니다."
 
@@ -912,6 +973,10 @@ msgstr "업로드한 파일이 라우터에 도착하지 않았습니다. 다시
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "이 SVG에는 스크립트, 이벤트 핸들러, 링크 또는 포함된 문서가 있어 거부되었습니다. 일반 SVG 또는 PNG로 저장하세요."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Today's Bing wallpaper: %s"
+msgstr "오늘의 Bing 배경화면: %s"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Traffic interface"
@@ -943,6 +1008,10 @@ msgid "Unmanaged"
 msgstr "관리 안 함"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Unsupported file. Use a PNG, JPEG, WebP or GIF image."
+msgstr "지원되지 않는 파일입니다. PNG, JPEG, WebP 또는 GIF 이미지를 사용하세요."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image."
 msgstr "지원하지 않는 파일입니다. PNG, JPEG, WebP, GIF 또는 SVG 이미지를 사용하세요."
 
@@ -966,6 +1035,14 @@ msgstr "업데이트"
 #: htdocs/luci-static/carbon/topology.js
 msgid "Upload"
 msgstr "업로드"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload an image to use it as the login background."
+msgstr "로그인 배경으로 사용할 이미지를 업로드하세요."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload image…"
+msgstr "이미지 업로드…"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Upload logo…"

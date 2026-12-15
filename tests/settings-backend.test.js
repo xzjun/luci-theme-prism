@@ -1082,3 +1082,204 @@ test('content width preference writes require the existing Carbon settings write
 	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_content_width'));
 	assert.ok(!acl.read.ubus['luci.carbon_update'].includes('set_content_width'));
 });
+
+function loginBgBackend() {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-loginbg-'));
+	const uciDir = path.join(dir, 'uci');
+	const bin = path.join(dir, 'bin');
+	fs.mkdirSync(uciDir);
+	fs.mkdirSync(bin);
+	const curlLog = path.join(dir, 'curl.log');
+	fs.writeFileSync(curlLog, '');
+	const curlStub = `#!/bin/sh
+out=''; url=''
+while [ "$#" -gt 0 ]; do
+	case "$1" in -o) out=$2; shift ;; https://*) url=$1 ;; esac
+	shift
+done
+printf '%s\\n' "$url" >> "${curlLog}"
+[ ! -f "${dir}/bing-fail" ] || exit 7
+case "$url" in
+	*HPImageArchive*)
+		if [ -f "${dir}/bing-bad" ]; then
+			printf '%s' '{"images":[{"urlbase":"https://evil.example/x","title":"Bad","copyright":"Bad"}]}' > "$out"
+		else
+			printf '%s' '{"images":[{"startdate":"20261215","urlbase":"/th?id=OHR.Test_ZH-CN123456","title":"Test Title","copyright":"Test Copyright"}]}' > "$out"
+		fi ;;
+	*_1920x1080.jpg)
+		printf '\\377\\330\\377\\340\\000\\020JFIF\\000' > "$out"
+		head -c 256 /dev/zero >> "$out" ;;
+	*) exit 22 ;;
+esac
+`;
+	fs.writeFileSync(path.join(bin, 'curl'), curlStub);
+	fs.chmodSync(path.join(bin, 'curl'), 0o755);
+	const body = SCRIPT
+		.replace('. /usr/share/libubox/jshn.sh', `. "${JSHN}"`)
+		.replace(/\ncase "\$1" in\n\tlist\)[\s\S]*$/, '\n');
+	const lib = path.join(dir, 'backend.sh');
+	const uciStub = `
+uci_dir="${uciDir}"
+carbon_config="${dir}/carbon.cfg"
+uci() {
+	[ "$1" = -q ] && shift
+	case "$1" in
+		get) [ -f "$uci_dir/$2" ] || return 1; cat "$uci_dir/$2" ;;
+		set) k=\${2%%=*}; v=\${2#*=}; printf '%s\\n' "$v" > "$uci_dir/$k" ;;
+		delete) rm -f "$uci_dir/$2" "$uci_dir/$2."* ;;
+		revert) rm -f "$uci_dir/$2" "$uci_dir/$2."* ;;
+		commit) : ;;
+		*) return 1 ;;
+	esac
+}
+`;
+	fs.writeFileSync(lib, uciStub + body.replaceAll('/etc/config/carbon', '${carbon_config}') +
+		`\nlogo_dir="${dir}/www/custom"\nlogo_upload="${dir}/logo-upload"\nlogin_bg_upload="${dir}/bg-upload"\ncron_file="${dir}/crontab"\nstate_dir="${dir}/state"\n`);
+	const env = { ...process.env, PATH: bin + ':' + process.env.PATH };
+	const call = (payload) => JSON.parse(execFileSync(process.env.CARBON_TEST_SH || 'sh',
+		['-c', `. "${lib}"; input='${JSON.stringify(payload)}'; set_login_background`], { encoding: 'utf8', env }));
+	const run = (snippet) => execFileSync(process.env.CARBON_TEST_SH || 'sh',
+		['-c', `. "${lib}"; ${snippet}`], { encoding: 'utf8', env });
+	return {
+		dir, call, run,
+		upload: (data) => fs.writeFileSync(path.join(dir, 'bg-upload'), data),
+		uploadLogo: (data) => fs.writeFileSync(path.join(dir, 'logo-upload'), data),
+		files: () => fs.existsSync(path.join(dir, 'www/custom')) ? fs.readdirSync(path.join(dir, 'www/custom')).sort() : [],
+		readUci: (k) => fs.existsSync(path.join(uciDir, k)) ? fs.readFileSync(path.join(uciDir, k), 'utf8').trim() : null,
+		state: () => fs.readFileSync(path.join(dir, 'www/custom/login-bg.txt'), 'utf8').split('\n'),
+		writeState: (lines) => fs.writeFileSync(path.join(dir, 'www/custom/login-bg.txt'), lines.join('\n') + '\n'),
+		cron: () => fs.existsSync(path.join(dir, 'crontab')) ? fs.readFileSync(path.join(dir, 'crontab'), 'utf8') : '',
+		curlUrls: () => fs.readFileSync(curlLog, 'utf8').trim().split('\n').filter(Boolean),
+		flag: (name) => fs.writeFileSync(path.join(dir, name), ''),
+		unflag: (name) => fs.rmSync(path.join(dir, name), { force: true })
+	};
+}
+
+test('login background upload publishes, replaces, sets custom mode and writes the state file', () => {
+	const b = loginBgBackend();
+	b.upload(PNG);
+	const r = b.call({ action: 'upload', mode: '' });
+	assert.equal(r.login_bg_mode, 'custom');
+	assert.match(r.login_bg_url, /^\/luci-static\/carbon\/custom\/login-bg\.png(\?v=\d+)?$/);
+	assert.equal(r.login_bg_custom_url, r.login_bg_url);
+	assert.equal(b.readUci('carbon.login_background.mode'), 'custom');
+	assert.equal(b.state()[0], 'custom');
+	assert.deepEqual(b.files(), ['login-bg.png', 'login-bg.txt']);
+	b.upload(JPEG);
+	assert.match(b.call({ action: 'upload', mode: '' }).login_bg_url, /login-bg\.jpg/);
+	assert.deepEqual(b.files(), ['login-bg.jpg', 'login-bg.txt'], 'old extension removed');
+});
+
+test('login background upload rejects SVG, non-images, empty and over-8MB files', () => {
+	const b = loginBgBackend();
+	b.upload(SVG);
+	assert.deepEqual(b.call({ action: 'upload', mode: '' }), { error: 'login_bg_type' });
+	b.upload('<html>not an image</html>');
+	assert.deepEqual(b.call({ action: 'upload', mode: '' }), { error: 'login_bg_type' });
+	b.upload('');
+	assert.deepEqual(b.call({ action: 'upload', mode: '' }), { error: 'login_bg_size' });
+	b.upload(Buffer.concat([PNG, Buffer.alloc(8388608)]));
+	assert.deepEqual(b.call({ action: 'upload', mode: '' }), { error: 'login_bg_size' });
+	assert.deepEqual(b.call({ action: 'upload', mode: '' }), { error: 'login_bg_missing' });
+	assert.deepEqual(b.files(), []);
+	assert.deepEqual(b.call({ action: 'set_mode', mode: 'evil' }), { error: 'invalid_login_bg' });
+	assert.deepEqual(b.call({ action: 'bogus', mode: '' }), { error: 'invalid_login_bg' });
+});
+
+test('bing mode fetches the daily wallpaper, records title/date, installs one cron line', () => {
+	const b = loginBgBackend();
+	const r = b.call({ action: 'set_mode', mode: 'bing' });
+	assert.equal(r.login_bg_mode, 'bing');
+	assert.match(r.login_bg_url, /bing-bg\.jpg/);
+	assert.equal(r.login_bg_bing_title, 'Test Title');
+	assert.match(r.login_bg_bing_date, /^\d{4}-\d{2}-\d{2}$/);
+	assert.equal(b.readUci('carbon.login_background.mode'), 'bing');
+	assert.deepEqual(b.state().slice(0, 3), ['bing', 'Test Title', 'Test Copyright']);
+	assert.ok(b.files().includes('bing-bg.jpg'));
+	assert.equal(b.cron().match(/bing-refresh/g).length, 1);
+	assert.ok(b.curlUrls().some(u => u.includes('HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN')));
+	assert.ok(b.curlUrls().some(u => u.endsWith('/th?id=OHR.Test_ZH-CN123456_1920x1080.jpg')));
+	// Re-selecting bing while fresh does not refetch or duplicate cron.
+	const before = b.curlUrls().length;
+	b.call({ action: 'set_mode', mode: 'default' });
+	assert.equal(b.state()[0], 'default');
+	assert.equal(b.state()[1], 'Test Title', 'credit preserved across mode switches');
+	b.call({ action: 'set_mode', mode: 'bing' });
+	assert.equal(b.curlUrls().length, before, 'fresh cache is not refetched');
+	assert.equal(b.cron().match(/bing-refresh/g).length, 1);
+	// Forced refresh refetches.
+	const refreshed = b.call({ action: 'refresh', mode: '' });
+	assert.equal(refreshed.login_bg_bing_title, 'Test Title');
+	assert.ok(b.curlUrls().length > before);
+});
+
+test('bing fetch failure warns but saves the mode; a cached image keeps being used', () => {
+	const b = loginBgBackend();
+	b.flag('bing-fail');
+	const r = b.call({ action: 'set_mode', mode: 'bing' });
+	assert.equal(r.login_bg_mode, 'bing');
+	assert.equal(r.warning, 'bing_network');
+	assert.equal(r.login_bg_url, '');
+	assert.equal(b.readUci('carbon.login_background.mode'), 'bing');
+	assert.deepEqual(b.call({ action: 'refresh', mode: '' }), { error: 'bing_network' });
+	// A urlbase outside the whitelist is never fetched.
+	b.unflag('bing-fail');
+	b.flag('bing-bad');
+	assert.deepEqual(b.call({ action: 'refresh', mode: '' }), { error: 'bing_network' });
+	assert.ok(!b.curlUrls().some(u => u.includes('evil.example')));
+	// Cache a good image, then fail: the cached image stays effective.
+	b.unflag('bing-bad');
+	b.call({ action: 'refresh', mode: '' });
+	b.flag('bing-fail');
+	b.call({ action: 'set_mode', mode: 'default' });
+	// Make the cache stale so selecting bing attempts (and fails) a fetch.
+	const lines = b.state(); lines[3] = '2000-01-01'; b.writeState(lines);
+	const again = b.call({ action: 'set_mode', mode: 'bing' });
+	assert.equal(again.warning, 'bing_network');
+	assert.match(again.login_bg_url, /bing-bg\.jpg/, 'cached image still used');
+});
+
+test('bing-refresh cron entry point is a no-op unless bing mode is stale', () => {
+	const b = loginBgBackend();
+	b.run('bing_refresh');
+	assert.deepEqual(b.curlUrls(), [], 'default mode: no fetch');
+	b.call({ action: 'set_mode', mode: 'bing' });
+	const before = b.curlUrls().length;
+	b.run('bing_refresh');
+	assert.equal(b.curlUrls().length, before, 'fresh today: no fetch');
+	const lines = b.state(); lines[3] = '2000-01-01'; b.writeState(lines);
+	b.run('bing_refresh');
+	assert.ok(b.curlUrls().length > before, 'stale: fetches');
+	assert.match(b.state()[3], /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('remove_custom clears the image and falls back to default; logo reset keeps the background', () => {
+	const b = loginBgBackend();
+	b.upload(PNG);
+	b.call({ action: 'upload', mode: '' });
+	b.uploadLogo(PNG);
+	b.run(`input='{"action":"set"}'; logo >/dev/null`);
+	b.run(`input='{"action":"reset"}'; logo >/dev/null`);
+	assert.deepEqual(b.files(), ['login-bg.png', 'login-bg.txt'], 'logo reset must not delete login background');
+	const r = b.call({ action: 'remove_custom', mode: '' });
+	assert.equal(r.login_bg_mode, 'default');
+	assert.equal(r.login_bg_custom_url, '');
+	assert.equal(b.state()[0], 'default');
+	assert.deepEqual(b.files(), ['login-bg.txt']);
+});
+
+test('settings ACL and RPC schema expose set_login_background for writing only', () => {
+	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json', 'utf8'))['luci-theme-carbon-update'];
+	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_login_background'));
+	assert.ok(!acl.read.ubus['luci.carbon_update'].includes('set_login_background'));
+	assert.deepEqual(acl.write.file['/tmp/carbon-login-bg.upload'], ['write']);
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-list-'));
+	try {
+		const rpc = path.join(dir, 'luci.carbon_update');
+		fs.writeFileSync(rpc, SCRIPT.replace('. /usr/share/libubox/jshn.sh', `. "${JSHN}"`));
+		const schema = JSON.parse(execFileSync(process.env.CARBON_TEST_SH || 'sh', [rpc, 'list'], { encoding: 'utf8' }));
+		assert.deepEqual(schema.set_login_background, { action: '', mode: '' });
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});

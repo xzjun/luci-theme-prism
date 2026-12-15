@@ -21,6 +21,7 @@ const setContentWidth = call('set_content_width', [ 'width' ]);
 const setDashboard = call('set_dashboard', [ 'action', 'hero', 'topology', 'sections', 'monitor', 'tiles', 'details' ]);
 const setSimpleMenu = call('set_simple_menu', [ 'action', 'common', 'system' ]);
 const setLogo = call('logo', [ 'action' ]);
+const setLoginBackground = call('set_login_background', [ 'action', 'mode' ]);
 
 /* Must match the rpcd backend and its ACL (the only file cgi-upload may write). */
 const LOGO_UPLOAD = '/tmp/carbon-logo.upload';
@@ -29,6 +30,10 @@ const LOGO_MAX = 262144;
 const LOGO_DEFAULT = '/luci-static/carbon/logo.svg';
 const LOGO_TYPES = /^image\/(png|jpeg|gif|webp|svg\+xml)$/;
 const LOGO_NAMES = /\.(png|jpe?g|gif|webp|svg)$/i;
+const LOGIN_BG_UPLOAD = '/tmp/carbon-login-bg.upload';
+const LOGIN_BG_MAX = 8388608;
+const LOGIN_BG_TYPES = /^image\/(png|jpeg|gif|webp)$/;
+const LOGIN_BG_NAMES = /\.(png|jpe?g|gif|webp)$/i;
 const MIRROR_RE = /^https:\/\/[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?(\/[A-Za-z0-9._~%+-]+)*\/?$/;
 
 /* Theme strings: Carbon's bundled catalogue when the theme is active, otherwise
@@ -64,7 +69,13 @@ const errors = {
 	logo_size: N_('The logo must be at most 256 KB.'),
 	logo_type: N_('Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image.'),
 	logo_unsafe: N_('This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG.'),
-	logo_denied: N_('Permission denied. Log out and log in again once after updating Carbon, then retry.')
+	logo_denied: N_('Permission denied. Log out and log in again once after updating Carbon, then retry.'),
+	/* login background */
+	login_bg_missing: N_('The uploaded file did not reach the router. Try again.'),
+	login_bg_size: N_('The login background image must be at most 8 MB.'),
+	login_bg_type: N_('Unsupported file. Use a PNG, JPEG, WebP or GIF image.'),
+	invalid_login_bg: N_('Invalid login background setting.'),
+	bing_network: N_('Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically.')
 };
 const message = code => errors[code] ? tr(errors[code]) : String(code || '');
 const sameVersion = (a, b) => !!a && !!b && String(a).replace(/-r?(\d+)$/, '-r$1') === String(b).replace(/-r?(\d+)$/, '-r$1');
@@ -175,6 +186,116 @@ function logoSection(data) {
 		title: tr('Logo'), status: state,
 		tip: tr('Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings.'),
 		control: E('div', { 'class': 'cb-logo-row' }, [preview, E('div', { 'class': 'cb-logo-actions' }, [uploadButton, resetButton, input])])
+	});
+}
+
+/* ---- login background: default gradient, custom upload, Bing daily ---- */
+function loginBgSection(data) {
+	let mode = [ 'custom', 'bing' ].includes(data.login_bg_mode) ? data.login_bg_mode : 'default';
+	let url = data.login_bg_url || '';
+	let customUrl = data.login_bg_custom_url || '';
+	let bingTitle = data.login_bg_bing_title || '';
+	let bingDate = data.login_bg_bing_date || '';
+	const options = [
+		{ value: 'default', label: tr('Default') },
+		{ value: 'custom', label: tr('Custom image') },
+		{ value: 'bing', label: tr('Bing daily wallpaper') }
+	];
+	const state = note();
+	const info = note();
+	const previewImg = E('img', { 'alt': tr('Current login background') });
+	const preview = E('div', { 'class': 'cb-loginbg-preview' }, [previewImg]);
+	const input = E('input', {
+		'type': 'file', 'id': 'carbon-login-bg-file', 'hidden': true,
+		'accept': 'image/png,image/jpeg,image/webp,image/gif',
+		'change': () => {
+			const file = input.files && input.files[0];
+			input.value = '';
+			if (!file) return;
+			if (!LOGIN_BG_TYPES.test(file.type) && !LOGIN_BG_NAMES.test(file.name)) { state.textContent = message('login_bg_type'); return; }
+			if (!file.size || file.size > LOGIN_BG_MAX) { state.textContent = message('login_bg_size'); return; }
+			return apply(() => upload(file), tr('Custom login background saved.'));
+		}
+	});
+	const uploadButton = E('button', { 'class': 'cbi-button cbi-button-action', 'click': () => input.click() }, tr('Upload image…'));
+	const refreshButton = E('button', { 'class': 'cbi-button cbi-button-action', 'click': () => apply(() => setLoginBackground('refresh', ''), tr('Bing wallpaper refreshed.')) }, tr('Refresh now'));
+	const removeButton = E('button', { 'class': 'cbi-button cbi-button-reset', 'click': () => apply(() => setLoginBackground('remove_custom', ''), tr('Custom login background removed.')) }, tr('Remove custom image'));
+
+	let pickerInput = null;
+	const syncValue = () => {
+		if (picker) picker.set(mode);
+		if (pickerInput) pickerInput.value = mode;
+	};
+	const paint = () => {
+		previewImg.hidden = !url;
+		previewImg.src = url || '';
+		refreshButton.hidden = mode !== 'bing';
+		removeButton.hidden = !customUrl;
+		uploadButton.disabled = refreshButton.disabled = removeButton.disabled = !writable();
+		if (pickerInput) pickerInput.disabled = !writable();
+		info.textContent = mode === 'bing' ?
+			(bingTitle ? tr('Today\'s Bing wallpaper: %s', bingDate ? bingTitle + ' · ' + bingDate : bingTitle) : '') :
+			mode === 'custom' && !customUrl ? tr('Upload an image to use it as the login background.') : '';
+		syncValue();
+	};
+	async function upload(file) {
+		const form = new FormData();
+		form.append('sessionid', rpc.getSessionID());
+		form.append('filename', LOGIN_BG_UPLOAD);
+		form.append('filedata', file);
+		const res = await request.post(L.env.cgi_base + '/cgi-upload', form, { timeout: 0 });
+		if (res.status === 403) return { error: 'logo_denied' };
+		if (!res.ok) throw new Error(res.statusText || ('HTTP ' + res.status));
+		return setLoginBackground('upload', '');
+	}
+	async function apply(action, done) {
+		uploadButton.disabled = refreshButton.disabled = removeButton.disabled = true;
+		if (pickerInput) pickerInput.disabled = true;
+		state.textContent = tr('Saving…');
+		try {
+			const result = await action();
+			if (result.error) state.textContent = message(result.error);
+			else {
+				mode = [ 'custom', 'bing' ].includes(result.login_bg_mode) ? result.login_bg_mode : 'default';
+				url = result.login_bg_url || '';
+				customUrl = result.login_bg_custom_url || '';
+				bingTitle = result.login_bg_bing_title || '';
+				bingDate = result.login_bg_bing_date || '';
+				state.textContent = result.warning ? message(result.warning) : done;
+			}
+		}
+		catch (e) {
+			state.textContent = /denied|forbidden|403|-32002|ubus code 6/i.test(String(e && e.message || e)) ? message('logo_denied') : e.message;
+		}
+		paint();
+	}
+	const onSelect = (next) => {
+		if (!writable() || next === mode) { syncValue(); return; }
+		return apply(() => setLoginBackground('set_mode', next),
+			next === 'bing' ? tr('Bing daily wallpaper enabled.') : tr('Login background saved.'));
+	};
+	const picker = window.Carbon && typeof window.Carbon.listbox === 'function' ? window.Carbon.listbox({
+		options, value: mode, label: tr('Login background'), matchWidth: true,
+		onChange: next => onSelect(next)
+	}) : null;
+	pickerInput = picker ? picker.el : E('select', {
+		'id': 'carbon-login-background', 'class': 'cbi-input-select',
+		'change': () => onSelect(pickerInput.value)
+	}, options.map(option => E('option', { 'value': option.value }, option.label)));
+	pickerInput.id = 'carbon-login-background';
+	paint();
+
+	return row({
+		title: tr('Login background'), labelFor: 'carbon-login-background', status: state,
+		tip: tr('Shown behind the login card. Default keeps the current gradient. A custom image (PNG, JPEG, WebP or GIF up to 8 MB) is kept across upgrades. Bing daily wallpaper downloads the Bing image of the day and refreshes it automatically.'),
+		control: E('div', { 'class': 'cb-loginbg-row' }, [
+			preview,
+			E('div', { 'class': 'cb-loginbg-actions' }, [
+				pickerInput,
+				E('div', { 'class': 'cb-loginbg-buttons' }, [uploadButton, refreshButton, removeButton, input]),
+				info
+			])
+		])
 	});
 }
 
@@ -497,7 +618,7 @@ return view.extend({
 		const customHome = data.home_info?.hasOverview && data.home_info.path && data.home_info.path !== 'admin/status/overview';
 		return E('div', { 'class': 'cbi-map cb-update' }, [
 			E('h2', {}, tr('Carbon Theme Settings')),
-			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), widthSection(data)]),
+			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), widthSection(data)]),
 			group(tr('Customize'), [dashboardSection(data), simpleMenuSection(data)]),
 			group(tr('Updates'), [updates.main, updates.notes, mirrorSection(data), updates.log])
 		]);

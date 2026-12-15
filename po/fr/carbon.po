@@ -143,6 +143,18 @@ msgstr "Retour"
 msgid "Backup & Upgrade"
 msgstr "Sauvegarde et mise à niveau"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper"
+msgstr "Fond d'écran Bing du jour"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper enabled."
+msgstr "Fond d'écran Bing du jour activé."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing wallpaper refreshed."
+msgstr "Fond d'écran Bing actualisé."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Busy"
 msgstr "Chargée"
@@ -250,13 +262,33 @@ msgstr "Largeur du contenu"
 msgid "Core monitoring"
 msgstr "Suivi principal"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
+msgstr "Impossible de télécharger le fond d'écran Bing. Vérifiez internet, le DNS et l'heure du routeur ; nouvel essai automatique."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "CPU"
 msgstr "CPU"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Current login background"
+msgstr "Arrière-plan de connexion actuel"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Current logo"
 msgstr "Logo actuel"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom image"
+msgstr "Image personnalisée"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background removed."
+msgstr "Arrière-plan personnalisé supprimé."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background saved."
+msgstr "Arrière-plan personnalisé enregistré."
 
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
@@ -289,6 +321,7 @@ msgid "Dashboard layout"
 msgstr "Disposition du tableau de bord"
 
 #: htdocs/luci-static/carbon/carbon.js
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Default"
 msgstr "Par défaut"
 
@@ -473,6 +506,10 @@ msgstr "Disposition du tableau de bord invalide."
 msgid "Invalid homepage setting."
 msgstr "Réglage de page d’accueil non valide."
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Invalid login background setting."
+msgstr "Réglage d'arrière-plan invalide."
+
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Invalid simple menu configuration."
@@ -529,6 +566,14 @@ msgstr "Charge moyenne"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Log out"
 msgstr "Se déconnecter"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background"
+msgstr "Arrière-plan de connexion"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background saved."
+msgstr "Arrière-plan enregistré."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -730,6 +775,10 @@ msgid "Reboot"
 msgstr "Redémarrer"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Refresh now"
+msgstr "Actualiser"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "Métadonnées de version ou version du paquet invalides. Rien n’a été installé."
 
@@ -748,6 +797,10 @@ msgstr "Recharger la page"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Remove"
 msgstr "Supprimer"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Remove custom image"
+msgstr "Supprimer l'image personnalisée"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Resources"
@@ -803,6 +856,10 @@ msgstr "Afficher l’état détaillé"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Show less"
 msgstr "Afficher moins"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Shown behind the login card. Default keeps the current gradient. A custom image (PNG, JPEG, WebP or GIF up to 8 MB) is kept across upgrades. Bing daily wallpaper downloads the Bing image of the day and refreshes it automatically."
+msgstr "Affiché derrière la carte de connexion. Par défaut, le dégradé actuel est conservé. Une image personnalisée (PNG, JPEG, WebP ou GIF jusqu'à 8 Mo) est conservée après les mises à jour. Le fond Bing du jour télécharge l'image du jour et s'actualise automatiquement."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
@@ -886,6 +943,10 @@ msgid "The installed version does not match the release. Check the installation 
 msgstr "La version installée ne correspond pas à la publication. Consultez le journal d’installation."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "The login background image must be at most 8 MB."
+msgstr "L'image d'arrière-plan ne doit pas dépasser 8 Mo."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "The logo must be at most 256 KB."
 msgstr "Le logo ne doit pas dépasser 256 Ko."
 
@@ -912,6 +973,10 @@ msgstr "Le fichier envoyé n’est pas parvenu au routeur. Réessayez."
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "Ce SVG contient des scripts, des gestionnaires d’événements, des liens ou des documents intégrés et a été refusé. Enregistrez-le en SVG simple ou en PNG."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Today's Bing wallpaper: %s"
+msgstr "Fond Bing du jour : %s"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Traffic interface"
@@ -943,6 +1008,10 @@ msgid "Unmanaged"
 msgstr "Non géré"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Unsupported file. Use a PNG, JPEG, WebP or GIF image."
+msgstr "Fichier non pris en charge. Utilisez une image PNG, JPEG, WebP ou GIF."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image."
 msgstr "Fichier non pris en charge. Utilisez une image PNG, JPEG, WebP, GIF ou SVG."
 
@@ -966,6 +1035,14 @@ msgstr "Mises à jour"
 #: htdocs/luci-static/carbon/topology.js
 msgid "Upload"
 msgstr "Envoi"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload an image to use it as the login background."
+msgstr "Téléversez une image à utiliser comme arrière-plan."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload image…"
+msgstr "Téléverser une image…"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Upload logo…"

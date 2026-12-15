@@ -143,6 +143,18 @@ msgstr "Geri"
 msgid "Backup & Upgrade"
 msgstr "Yedekleme ve yükseltme"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper"
+msgstr "Bing günlük duvar kağıdı"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing daily wallpaper enabled."
+msgstr "Bing günlük duvar kağıdı etkinleştirildi."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Bing wallpaper refreshed."
+msgstr "Bing duvar kağıdı yenilendi."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Busy"
 msgstr "Yoğun"
@@ -250,13 +262,33 @@ msgstr "İçerik genişliği"
 msgid "Core monitoring"
 msgstr "Temel izleme"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
+msgstr "Bing duvar kağıdı indirilemedi. İnterneti, DNS'i ve yönlendirici saatini kontrol edin; otomatik olarak yeniden denenecek."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "CPU"
 msgstr "CPU"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Current login background"
+msgstr "Geçerli giriş arka planı"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Current logo"
 msgstr "Geçerli logo"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom image"
+msgstr "Özel görüntü"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background removed."
+msgstr "Özel giriş arka planı kaldırıldı."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Custom login background saved."
+msgstr "Özel giriş arka planı kaydedildi."
 
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
@@ -289,6 +321,7 @@ msgid "Dashboard layout"
 msgstr "Pano düzeni"
 
 #: htdocs/luci-static/carbon/carbon.js
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Default"
 msgstr "Varsayılan"
 
@@ -473,6 +506,10 @@ msgstr "Geçersiz pano düzeni."
 msgid "Invalid homepage setting."
 msgstr "Geçersiz ana sayfa ayarı."
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Invalid login background setting."
+msgstr "Geçersiz giriş arka planı ayarı."
+
 #: htdocs/luci-static/carbon/carbon.js
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Invalid simple menu configuration."
@@ -529,6 +566,14 @@ msgstr "Ortalama yük"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Log out"
 msgstr "Oturumu kapat"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background"
+msgstr "Giriş arka planı"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login background saved."
+msgstr "Giriş arka planı kaydedildi."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -730,6 +775,10 @@ msgid "Reboot"
 msgstr "Yeniden başlat"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Refresh now"
+msgstr "Şimdi yenile"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "Sürüm bilgileri veya paket sürümü geçersiz. Hiçbir şey kurulmadı."
 
@@ -748,6 +797,10 @@ msgstr "Sayfayı yeniden yükle"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Remove"
 msgstr "Kaldır"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Remove custom image"
+msgstr "Özel görüntüyü kaldır"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Resources"
@@ -803,6 +856,10 @@ msgstr "Ayrıntılı durumu göster"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Show less"
 msgstr "Daha az göster"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Shown behind the login card. Default keeps the current gradient. A custom image (PNG, JPEG, WebP or GIF up to 8 MB) is kept across upgrades. Bing daily wallpaper downloads the Bing image of the day and refreshes it automatically."
+msgstr "Giriş kartının arkasında gösterilir. Varsayılan, geçerli degradeyi korur. Özel görüntü (en fazla 8 MB PNG, JPEG, WebP veya GIF) yükseltmelerde korunur. Bing günlük duvar kağıdı günün görüntüsünü indirir ve otomatik yenilenir."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
@@ -886,6 +943,10 @@ msgid "The installed version does not match the release. Check the installation 
 msgstr "Kurulu sürüm yayımlanan sürümle eşleşmiyor. Kurulum günlüğünü denetleyin."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "The login background image must be at most 8 MB."
+msgstr "Giriş arka planı görüntüsü en fazla 8 MB olmalıdır."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "The logo must be at most 256 KB."
 msgstr "Logo en fazla 256 KB olmalıdır."
 
@@ -912,6 +973,10 @@ msgstr "Yüklenen dosya yönlendiriciye ulaşmadı. Tekrar deneyin."
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "Bu SVG betik, olay işleyicisi, bağlantı veya gömülü belge içerdiği için reddedildi. Düz SVG veya PNG olarak kaydedin."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Today's Bing wallpaper: %s"
+msgstr "Bugünün Bing duvar kağıdı: %s"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Traffic interface"
@@ -943,6 +1008,10 @@ msgid "Unmanaged"
 msgstr "Yönetilmiyor"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Unsupported file. Use a PNG, JPEG, WebP or GIF image."
+msgstr "Desteklenmeyen dosya. PNG, JPEG, WebP veya GIF görüntü kullanın."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image."
 msgstr "Desteklenmeyen dosya. PNG, JPEG, WebP, GIF veya SVG görsel kullanın."
 
@@ -966,6 +1035,14 @@ msgstr "Güncellemeler"
 #: htdocs/luci-static/carbon/topology.js
 msgid "Upload"
 msgstr "Yükleme"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload an image to use it as the login background."
+msgstr "Giriş arka planı olarak kullanmak için görüntü yükleyin."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Upload image…"
+msgstr "Görüntü yükle…"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Upload logo…"
