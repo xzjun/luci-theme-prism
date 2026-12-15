@@ -47,13 +47,57 @@ log() { logger -t prism-ap-report "$*" 2>/dev/null; echo "prism-ap-report: $*" >
 # source (present on stock ImmortalWrt/OpenWrt APs); ubus iwinfo is
 # the fallback when iw is missing.
 collect_iw() {
-	for dev in /sys/class/net/*/phy80211; do
-		iface=${dev#/sys/class/net/}; iface=${iface%/phy80211}
-		info=$(iw dev "$iface" info 2>/dev/null) || continue
-		case "$info" in *'type AP'*) ;; *) continue ;; esac
-		ssid=$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*ssid //p' | head -n 1)
-		freq=$(printf '%s\n' "$info" |
-			sed -n 's/.*(\([0-9][0-9]*\) MHz).*/\1/p' | head -n 1)
+	# Enumerate interfaces from `iw dev` itself, NOT from sysfs
+	# phy80211 links: Qualcomm wl-driver APs (RedMi AX6S wl0-ap0 /
+	# wl1-ap0) have no such link, so a sysfs glob matches nothing,
+	# the payload stays empty and the report fails despite stations
+	# being associated. `iw dev` also carries ssid/channel/type, so
+	# `iw dev <iface> info` is only a fallback for missing fields.
+	iw dev 2>/dev/null | awk '
+		$1 == "Interface" {
+			iface = $2; order[++n] = iface
+			type[iface] = ""; ssid[iface] = ""; freq[iface] = ""
+			next
+		}
+		iface == "" { next }
+		$1 == "ssid" {
+			line = $0
+			sub(/^[[:space:]]*ssid /, "", line)
+			gsub(/\t/, " ", line)
+			ssid[iface] = line
+			next
+		}
+		$1 == "type" { type[iface] = $2; next }
+		$1 == "channel" {
+			if (match($0, /\([0-9]+ MHz\)/))
+				freq[iface] = substr($0, RSTART + 1, RLENGTH - 6)
+			next
+		}
+		END {
+			for (i = 1; i <= n; i++) {
+				f = order[i]
+				printf "%s\t%s\t%s\t%s\n", \
+					f, type[f], freq[f], ssid[f]
+			}
+		}' | while IFS= read -r line; do
+		iface=$(printf '%s' "$line" | cut -f1)
+		type=$(printf '%s' "$line" | cut -f2)
+		freq=$(printf '%s' "$line" | cut -f3)
+		ssid=$(printf '%s' "$line" | cut -f4)
+		[ -n "$iface" ] || continue
+		if [ -z "$type" ] || [ -z "$ssid" ] || [ -z "$freq" ]; then
+			info=$(iw dev "$iface" info 2>/dev/null)
+			if [ -n "$info" ]; then
+				[ -n "$type" ] || type=$(printf '%s\n' "$info" |
+					sed -n 's/^[[:space:]]*type //p' | head -n 1)
+				[ -n "$ssid" ] || ssid=$(printf '%s\n' "$info" |
+					sed -n 's/^[[:space:]]*ssid //p' | head -n 1)
+				[ -n "$freq" ] || freq=$(printf '%s\n' "$info" |
+					sed -n 's/.*(\([0-9][0-9]*\) MHz).*/\1/p' |
+					head -n 1)
+			fi
+		fi
+		[ "$type" = AP ] || continue
 		band=''
 		case "$freq" in
 			''|*[!0-9]*) ;;
@@ -63,16 +107,20 @@ collect_iw() {
 			   elif [ "$freq" -ge 2400 ]; then band=2g
 			   fi ;;
 		esac
+		# Flush on the next Station line / END, not on
+		# "connected time:": wl-driver dumps may omit that line.
 		iw dev "$iface" station dump 2>/dev/null | awk \
 			-v ssid="$ssid" -v band="$band" '
-			/^Station / { mac = tolower($2); sig = "" }
-			/signal avg:/ { sig = $3 }
-			/signal:/ && sig == "" { sig = $2 }
-			/connected time:/ {
+			function flush() {
 				if (mac != "")
-					printf "%s\t%s\t%s\t%s\n", mac, ssid, band, sig
+					printf "%s\t%s\t%s\t%s\n", \
+						mac, ssid, band, sig
 				mac = ""
-			}'
+			}
+			/^Station / { flush(); mac = tolower($2); sig = ""; next }
+			/signal avg:/ { sig = $3; next }
+			/signal:/ { if (sig == "") sig = $2; next }
+			END { flush() }'
 	done
 }
 
@@ -115,7 +163,11 @@ collect_ubus() {
 
 collect() {
 	if command -v iw >/dev/null 2>&1; then
-		collect_iw
+		out=$(collect_iw)
+		# iw present but yielded nothing (odd driver output):
+		# try the ubus source before reporting an empty list.
+		[ -n "$out" ] || out=$(collect_ubus 2>/dev/null)
+		printf '%s\n' "$out"
 	else
 		collect_ubus
 	fi | awk -F'\t' '
@@ -133,7 +185,11 @@ report_once() {
 	url="http://$ROUTER/cgi-bin/prism-ap-report?ap=$AP_NAME"
 	payload=$(collect)
 	# An empty payload is a valid report ("no stations right now"):
-	# it clears this AP's previous list on the router.
+	# it clears this AP's previous list on the router. Always send
+	# at least a newline: BusyBox wget/uclient-fetch omit the
+	# Content-Length header for an empty --post-data, which strict
+	# CGI receivers reject as a malformed request (400).
+	nl=$(printf '\nX'); payload="$payload${nl%X}"
 	if command -v curl >/dev/null 2>&1; then
 		printf '%s' "$payload" | curl -fsS --connect-timeout 3 \
 			--max-time 5 -H "Authorization: Bearer $TOKEN" \

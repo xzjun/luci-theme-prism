@@ -98,8 +98,12 @@ chmod +x /etc/init.d/prism-ap-report
   的请求头传给 CGI，自定义头到不了接收端。主题升级后在 AP 上
   重新下载脚本（第 2 步的 `wget` + `chmod +x`，配置不用改），
   再跑 `prism-ap-report once && echo OK`。
-- **数据来源**：脚本优先用 `iw dev <接口> station dump`，
-  没有 `iw` 时退到 `ubus call iwinfo assoclist`。
-  只上报 MAC / SSID / 频段 / 信号，不上报流量内容。
+- **数据来源**：脚本优先用 `iw dev` 枚举接口（兼容高通 wl
+  驱动的 `wl0-ap0` / `wl1-ap0`，这类接口没有 sysfs phy80211
+  链接）再 `iw dev <接口> station dump`，`iw` 采不到时退到
+  `ubus call iwinfo assoclist`。没有无线站时上报空名单（清空
+  旧名单），接收端接受无 `Content-Length` 的空 body——
+  BusyBox wget 对空 `--post-data` 不带该头，旧版接收端会
+  因此回 400。只上报 MAC / SSID / 频段 / 信号，不上报流量内容。
 - 软路由自己带 Wi-Fi 时不需要这个功能，仪表盘直接读本机
   assoclist；两者同时存在时本机数据优先。

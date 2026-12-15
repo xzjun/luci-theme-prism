@@ -58,8 +58,13 @@ ap=$(printf '%s' "$QUERY_STRING" |
 	sed -n 's/.*\(^\|&\)ap=\([A-Za-z0-9_-]\{1,32\}\).*/\2/p')
 [ -n "$ap" ] || reply '400 Bad Request' 'missing ap name'
 
+# A missing Content-Length means an empty body, not a bad request:
+# BusyBox wget/uclient-fetch omit the header for empty --post-data,
+# and an empty report is valid (it clears the AP's list). Only a
+# present-but-non-numeric length is malformed.
 case "$CONTENT_LENGTH" in
-	''|*[!0-9]*) reply '400 Bad Request' 'bad length' ;;
+	'') CONTENT_LENGTH=0 ;;
+	*[!0-9]*) reply '400 Bad Request' 'bad length' ;;
 esac
 [ "$CONTENT_LENGTH" -le "$max_bytes" ] ||
 	reply '413 Payload Too Large' 'too large'

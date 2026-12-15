@@ -1003,4 +1003,89 @@ test('ap-report CGI requires the token and validates every line', () => {
 	], 'macs normalised, junk and duplicates dropped');
 	assert.match(run({ HTTP_X_PRISM_TOKEN: 'testtoken0123456789abcdef' }, body),
 		/200 OK/, 'legacy X-Prism-Token still accepted where forwarded');
+	/* BusyBox wget omits Content-Length for an empty --post-data;
+	 * an empty report (clear the list) must not 400. */
+	assert.match(run({ HTTP_AUTHORIZATION:
+		'Bearer testtoken0123456789abcdef', CONTENT_LENGTH: '' }, ''),
+		/200 OK/, 'empty body without Content-Length accepted');
+	assert.equal(fs.readFileSync(path.join(reportDir, 'xiaomi-ap.tsv'),
+		'utf8').trim().split('\n').length, 1,
+		'empty report clears the station list');
+	assert.match(run({ HTTP_AUTHORIZATION:
+		'Bearer testtoken0123456789abcdef', CONTENT_LENGTH: 'junk' }, ''),
+		/400 Bad Request/, 'non-numeric Content-Length still rejected');
+});
+
+test('ap-report script collects stations from Qualcomm wl interfaces', () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-ap-wl-'));
+	const bin = path.join(dir, 'bin');
+	fs.mkdirSync(bin);
+	/* RedMi AX6S shape: wl0-ap0/wl1-ap0, no sysfs phy80211 link,
+	 * station dump without "connected time:", `iw dev <iface> info`
+	 * unsupported. Enumeration must come from `iw dev` itself. */
+	fs.writeFileSync(path.join(bin, 'iw'), `#!/bin/sh
+case "$*" in
+dev)
+	cat <<'EOF'
+phy#1
+	Interface wl1-ap0
+		ifindex 9
+		ssid RedMi_5G
+		type AP
+		channel 149 (5745 MHz), width: 80 MHz, center1: 5775 MHz
+phy#0
+	Interface wl0-ap0
+		ifindex 8
+		ssid RedMi
+		type AP
+		channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz
+EOF
+	;;
+'dev wl1-ap0 station dump')
+	cat <<'EOF'
+Station 22:A7:20:7C:07:20 (on wl1-ap0)
+	authorized:	yes
+	signal:		-31 [-39, -34] dBm
+	signal avg:	-29 [-38, -31] dBm
+	tx bitrate:	866.7 MBit/s
+EOF
+	;;
+'dev wl0-ap0 station dump')
+	cat <<'EOF'
+Station AA:BB:CC:DD:EE:01 (on wl0-ap0)
+	signal:		-60 dBm
+EOF
+	;;
+*) exit 1 ;;
+esac
+`, { mode: 0o755 });
+	/* Capture whichever sender the script picks (curl is first). */
+	for (const tool of ['curl', 'uclient-fetch', 'wget'])
+		fs.writeFileSync(path.join(bin, tool),
+			'#!/bin/sh\ncat > "$CAPTURE_BODY"\n' +
+			'printf \'%s\\n\' "$@" > "$CAPTURE_ARGS"\nexit 0\n',
+			{ mode: 0o755 });
+	const conf = path.join(dir, 'prism-ap-report.conf');
+	fs.writeFileSync(conf, 'ROUTER=192.168.100.1\n' +
+		'TOKEN=testtoken0123456789abcdef\nAP_NAME=xiaomi-ap\n');
+	const captureBody = path.join(dir, 'body');
+	const captureArgs = path.join(dir, 'args');
+	execFileSync(SH, [path.join(ROOT,
+		'htdocs/luci-static/prism/ap-report.sh'), 'once'], {
+		encoding: 'utf8',
+		env: { ...process.env, PATH: bin + ':' + process.env.PATH,
+			PRISM_AP_REPORT_CONF: conf,
+			CAPTURE_BODY: captureBody, CAPTURE_ARGS: captureArgs }
+	});
+	const sent = fs.readFileSync(captureBody, 'utf8') +
+		fs.readFileSync(captureArgs, 'utf8');
+	assert.match(sent, /22:a7:20:7c:07:20\tRedMi_5G\t5g\t-29/,
+		'5 GHz wl station collected with ssid/band/signal-avg');
+	assert.match(sent, /aa:bb:cc:dd:ee:01\tRedMi\t2g\t-60/,
+		'2.4 GHz wl station collected');
+	assert.match(sent, /Authorization: Bearer testtoken0123456789abcdef/);
+	const apScript = fs.readFileSync(path.join(ROOT,
+		'htdocs/luci-static/prism/ap-report.sh'), 'utf8');
+	assert.doesNotMatch(apScript, /\/sys\/class\/net\/\*\/phy80211/,
+		'interface enumeration must not depend on sysfs phy80211');
 });
