@@ -71,7 +71,8 @@ refresh_luci() {
 	[ -n "$ROOT" ] && return 0
 	rm -f /tmp/luci-indexcache* 2>/dev/null || true
 	rm -rf /tmp/luci-modulecache 2>/dev/null || true
-	[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd reload >/dev/null 2>&1 || true
+	chmod 755 "$ROOT/usr/libexec/rpcd/luci.carbon_update" 2>/dev/null || true
+	[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd restart >/dev/null 2>&1 || true
 }
 
 manager() {

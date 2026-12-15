@@ -1,6 +1,9 @@
 #!/bin/sh
 # Register the Carbon theme and make it the default on first install.
 
+# The rpcd backend must be executable; packaging can drop the bit.
+chmod 755 /usr/libexec/rpcd/luci.carbon_update 2>/dev/null || true
+
 changed=0
 
 if ! uci -q get luci.themes.Carbon >/dev/null 2>&1; then
