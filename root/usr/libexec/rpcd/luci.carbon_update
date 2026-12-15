@@ -261,7 +261,7 @@ install_release() {
 		echo "Downloading from $source: $from"
 		write_status downloading
 		rm -f "$package"
-		download "$from" "$package" 90 || { echo "Download from $source failed"; failure=network; continue; }
+		download "$from" "$package" 90 || { echo "Download from $source failed"; [ "$failure" = checksum ] || failure=network; continue; }
 		write_status verifying
 		if [ "$(wc -c < "$package")" = "$size" ] && [ "$(sha256sum "$package" | awk '{print $1}')" = "$digest" ]; then
 			failure=''

@@ -1053,6 +1053,18 @@ test('install_release tries mirror -> GitHub Releases -> GitHub Pages fallback a
 			'https://xzjun.github.io/luci-theme-carbon/updates/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk'
 		]);
 	} finally { env.cleanup(); }
+
+	// 4. Corrupt copies then prism-source network failures: the deterministic
+	// checksum error stays sticky and is not overwritten by network.
+	env = releaseFallbackEnv({ manager: 'opkg' });
+	try {
+		env.touch('github-pkg-corrupt');
+		env.touch('pages-pkg-corrupt');
+		const out = env.run(installSnippet(`tar() { printf 'Package: luci-theme-carbon\\nVersion: 1.2.0-r1\\n'; }`).replace('&& echo INSTALLED', '|| echo "FAIL:$failure"'));
+		assert.match(out, /Size or SHA-256 mismatch from github/);
+		assert.match(out, /Downloading from pages-prism:/);
+		assert.match(out, /FAIL:checksum/);
+	} finally { env.cleanup(); }
 });
 
 test('homepage preference defaults off, persists both states, rejects invalid input and rolls back a failed save', () => {
