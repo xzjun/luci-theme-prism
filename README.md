@@ -1,7 +1,7 @@
 
 <div align="center">
 
-<img src="htdocs/luci-static/prism/logo.svg" width="72" height="72" alt="Prism">
+<img src=".github/logo.png" width="72" height="72" alt="Prism">
 
 # luci-theme-prism
 
