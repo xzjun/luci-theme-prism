@@ -196,7 +196,7 @@
 		{% if (carbon_custom): %}
 		<link rel="icon" href="{{ carbon_logo }}">
 		{% else %}
-		<link rel="icon" href="{{ carbon_logo }}" type="image/svg+xml">
+		<link rel="icon" href="{{ carbon_logo }}" type="image/png">
 		{% endif %}
 		<link rel="apple-touch-icon" href="{{ carbon_logo }}">
 		{% if (page?.css): %}

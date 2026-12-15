@@ -977,6 +977,22 @@ test('check_release prefers GitHub API and falls back to GitHub Pages on rate-li
 	} finally { env.cleanup(); }
 });
 
+test('parse_release accepts prism-named assets for the rename transition', () => {
+	const env = releaseFallbackEnv({ manager: 'apk' });
+	try {
+		const file = path.join(env.dir, 'prism-release.json');
+		fs.writeFileSync(file, JSON.stringify({
+			tag_name: 'v1.3.0', draft: false, prerelease: false, body: 'Prism',
+			assets: [
+				{ name: 'luci-theme-prism-1.3.0-r1.apk', size: env.pkgBytes.length, digest: 'sha256:' + env.pkgHash },
+				{ name: 'luci-theme-prism_1.3.0-r1_all.ipk', size: env.pkgBytes.length, digest: 'sha256:' + env.pkgHash }
+			]
+		}));
+		const out = env.run(`parse_release "${file}" && echo "$filename $target"`);
+		assert.match(out, /luci-theme-prism-1\.3\.0-r1\.apk 1\.3\.0-r1/);
+	} finally { env.cleanup(); }
+});
+
 test('install_release tries mirror -> GitHub Releases -> GitHub Pages fallback across failures and checksum mismatches', () => {
 	// Helper snippet that exercises install_release download/checksum loop up to package verification.
 	const installSnippet = (verifyStub) => `

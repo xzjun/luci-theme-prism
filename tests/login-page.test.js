@@ -354,11 +354,11 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	assert.ok(login.indexOf("getElementById('cb-lg-capsule')") < login.indexOf('try { setupRefraction(); }'));
 });
 
-test('version is 1.2.13-r5 everywhere', () => {
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.13$/m);
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=5$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.13-r5');
-	assert.ok(fs.existsSync('docs/releases/v1.2.13.md'));
+test('version is 1.2.14-r1 everywhere', () => {
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.14$/m);
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=1$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.14-r1');
+	assert.ok(fs.existsSync('docs/releases/v1.2.14.md'));
 });
 
 test('sidebar/dashboard subtitle: model, else CPU/arch, never DMI placeholder', () => {

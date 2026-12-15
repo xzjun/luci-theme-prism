@@ -11,8 +11,14 @@
 umask 077
 state_dir=/tmp/carbon-update
 key_dir=/usr/share/carbon/keys
+# Prism rename transition: the carbon names stay primary so pre-rename
+# installs keep working (GitHub redirects the renamed repository API and
+# release downloads; Pages does not redirect, hence the prism Pages
+# fallback). Asset and installed-package checks accept both names.
 repository=xzjun/luci-theme-carbon
+repository_prism=xzjun/luci-theme-prism
 pages=https://xzjun.github.io/luci-theme-carbon/updates
+pages_prism=https://xzjun.github.io/luci-theme-prism/updates
 package_name=luci-theme-carbon
 logo_dir=/www/luci-static/carbon/custom
 logo_upload=/tmp/carbon-logo.upload
@@ -62,10 +68,18 @@ installed() {
 	manager=''; current=''; managed=0
 	if command -v apk >/dev/null 2>&1 && [ -f /etc/apk/world ]; then
 		manager=apk
-		current=$(apk --repositories-file /dev/null --no-network list --installed "$package_name" 2>/dev/null | sed -n 's/^luci-theme-carbon-\([^ ]*\) .*/\1/p' | head -n 1)
+		for _pkg in luci-theme-prism luci-theme-carbon; do
+			current=$(apk --repositories-file /dev/null --no-network list --installed "$_pkg" 2>/dev/null | sed -n "s/^$_pkg-\([^ ]*\) .*/\1/p" | head -n 1)
+			if valid_installed_version "$current"; then package_name=$_pkg; break; fi
+			current=''
+		done
 	elif command -v opkg >/dev/null 2>&1; then
 		manager=opkg
-		current=$(opkg_call status "$package_name" 2>/dev/null | awk '/^Version: / {v=$2} /^Status: .* installed$/ {ok=1} END {if(ok) print v}')
+		for _pkg in luci-theme-prism luci-theme-carbon; do
+			current=$(opkg_call status "$_pkg" 2>/dev/null | awk '/^Version: / {v=$2} /^Status: .* installed$/ {ok=1} END {if(ok) print v}')
+			if valid_installed_version "$current"; then package_name=$_pkg; break; fi
+			current=''
+		done
 	fi
 	if valid_installed_version "$current"; then managed=1
 	else current=$(cat /usr/share/carbon/version 2>/dev/null); fi
@@ -80,7 +94,7 @@ newer() {
 }
 tools_ready() {
 	for tool in curl flock sha256sum; do command -v "$tool" >/dev/null 2>&1 || return 1; done
-	[ "$manager" != apk ] || [ -s "$key_dir/carbon-apk.pem" ]
+	[ "$manager" != apk ] || [ -s "$key_dir/carbon-apk.pem" ] || [ -s "$key_dir/prism-apk.pem" ]
 }
 apk_repos_file() {
 	_index="$key_dir/carbon-empty.adb"
@@ -160,6 +174,8 @@ save_preferences() {
 restore_preferences() {
 	[ "${settings_saved:-0}" = 1 ] || return 0
 	# Older package removal hooks can reset the active theme during an upgrade.
+	# Prism rename: a carbon mediaurlbase follows the package to prism.
+	case "${filename:-}" in luci-theme-prism*) [ "$saved_theme" = /luci-static/carbon ] && saved_theme=/luci-static/prism ;; esac
 	if [ "$had_theme" = 1 ]; then uci set "luci.main.mediaurlbase=$saved_theme"
 	else uci -q delete luci.main.mediaurlbase || :; fi
 	if [ "$had_language" = 1 ]; then uci set "luci.main.lang=$saved_language"
@@ -180,8 +196,8 @@ parse_release() {
 		name=''; digest=''; size=''
 		json_get_vars name digest size
 		case "$manager" in
-			apk) pattern="^luci-theme-carbon-${version}-r[0-9]+\\.apk$" ;;
-			opkg) pattern="^luci-theme-carbon_${version}-r[0-9]+_all\\.ipk$" ;;
+			apk) pattern="^luci-theme-(carbon|prism)-${version}-r[0-9]+\\.apk$" ;;
+			opkg) pattern="^luci-theme-(carbon|prism)_${version}-r[0-9]+_all\\.ipk$" ;;
 		esac
 		if printf '%s\n' "$name" | grep -Eq "$pattern"; then
 			[ "$found" = 0 ] || return 1
@@ -192,21 +208,23 @@ parse_release() {
 	done
 	[ "$found" = 1 ] && printf '%s\n' "$hash" | grep -Eq '^[a-f0-9]{64}$' &&
 	printf '%s\n' "$bytes" | grep -Eq '^[0-9]{1,7}$' && [ "$bytes" -gt 0 ] && [ "$bytes" -le 4194304 ] || return 1
-	target=$(printf '%s' "$filename" | sed -e 's/^luci-theme-carbon[-_]//' -e 's/_all\.ipk$//' -e 's/\.apk$//')
+	target=$(printf '%s' "$filename" | sed -e 's/^luci-theme-\(carbon\|prism\)[-_]//' -e 's/_all\.ipk$//' -e 's/\.apk$//')
 	valid_version "$target" || return 1
 }
 check_release() {
 	rm -f "$state_dir/release.json"
 	case "$manager" in apk|opkg) ;; *) failure=manual_install; return 1 ;; esac
 	failure=network
-	for source in github pages; do
+	for source in github pages github-prism pages-prism; do
 		case "$source" in
 			github) from="https://api.github.com/repos/$repository/releases/latest" ;;
 			pages) from="$pages/latest.json" ;;
+			github-prism) from="https://api.github.com/repos/$repository_prism/releases/latest" ;;
+			pages-prism) from="$pages_prism/latest.json" ;;
 		esac
 		echo "Checking release from $source: $from"
 		rm -f "$job/release.json"
-		download "$from" "$job/release.json" 15 || { echo "Release check from $source failed"; failure=network; continue; }
+		download "$from" "$job/release.json" 15 || { echo "Release check from $source failed"; [ "$failure" = metadata ] || failure=network; continue; }
 		if parse_release "$job/release.json"; then
 			failure=''
 			break
@@ -228,14 +246,17 @@ install_release() {
 	package="$job/$filename"
 	url="https://github.com/$repository/releases/download/$tag/$filename"
 	mirror_prefix
-	# Mirror first when configured, then GitHub Releases, then official Pages fallback.
+	# Mirror first when configured, then GitHub Releases, then official Pages
+	# fallback; prism-named sources follow for the rename transition.
 	# Each copy must match the checked release size and SHA-256.
 	failure=network
-	for source in ${mirror:+mirror} github pages; do
+	for source in ${mirror:+mirror} github pages github-prism pages-prism; do
 		case "$source" in
 			mirror) from="$mirror$url" ;;
 			github) from=$url ;;
 			pages) from="$pages/$tag/$filename" ;;
+			github-prism) from="https://github.com/$repository_prism/releases/download/$tag/$filename" ;;
+			pages-prism) from="$pages_prism/$tag/$filename" ;;
 		esac
 		echo "Downloading from $source: $from"
 		write_status downloading
@@ -261,7 +282,11 @@ install_release() {
 			actual=$(awk '/^Package:/ {n=$2} /^Version:/ {v=$2} END {print n " " v}' "$job/control")
 			;;
 	esac
-	[ "$actual" = "$package_name $target" ] || { failure=metadata; return 1; }
+	case "$filename" in
+		luci-theme-prism*) expected_name=luci-theme-prism ;;
+		*) expected_name=luci-theme-carbon ;;
+	esac
+	[ "$actual" = "$expected_name $target" ] || { failure=metadata; return 1; }
 	# Recheck immediately before mutation; the native manager also owns its DB lock.
 	installed; newer || { failure=stale; return 1; }
 	save_preferences

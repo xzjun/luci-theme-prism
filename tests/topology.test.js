@@ -1844,13 +1844,13 @@ test('TopologyPanel updates DOM in-place without rebuilding skeleton, uses .cb-t
 	assert.equal(panel.statusEl.className, 'cb-pill sm off');
 
 	// Custom brand logo uses <img> instead of C.logo()
-	const customEnv = createEnv({ customLogoSrc: '/luci-static/carbon/custom-logo.png' });
+	const customEnv = createEnv({ customLogoSrc: '/luci-static/carbon/custom-logo.svg' });
 	const customPanel = new customEnv.C.TopologyPanel();
 	customPanel.render(samplePanelModel(customEnv.C.topologyModel, { extraWan: false, tunnel: false }));
 	const logoWrap = oneByClass(customPanel.el, 'cb-topo-logo');
 	assert.ok(logoWrap.classList.contains('custom'));
 	assert.equal(logoWrap.children[0].tagName, 'IMG');
-	assert.equal(logoWrap.children[0].getAttribute('src'), '/luci-static/carbon/custom-logo.png');
+	assert.equal(logoWrap.children[0].getAttribute('src'), '/luci-static/carbon/custom-logo.svg');
 
 	panel.destroy();
 	customPanel.destroy();
@@ -2135,7 +2135,7 @@ test('TopologyPanel validates custom brand logo src and syncs logo in-place with
 	// Empty src falls back to C.logo()
 	assert.equal(snapLogo.classList.contains('custom'), false);
 	assert.equal(snapLogo.children.length, 0);
-	assert.ok(snapLogo.innerHTML.includes('<svg'), 'empty custom logo src falls back to C.logo()');
+	assert.ok(snapLogo.innerHTML.includes('logo.svg'), 'empty custom logo src falls back to C.logo()');
 
 	// Unsafe schemes fall back to C.logo() without rebuilding skeleton
 	for (const badSrc of [
@@ -2152,12 +2152,12 @@ test('TopologyPanel validates custom brand logo src and syncs logo in-place with
 		assert.strictEqual(panel.nodes.router, snapRouter, 'logo sync does not rebuild skeleton');
 		assert.equal(snapLogo.classList.contains('custom'), false, `rejects unsafe custom logo: ${badSrc}`);
 		assert.equal(snapLogo.children.length, 0);
-		assert.ok(snapLogo.innerHTML.includes('<svg'));
+		assert.ok(snapLogo.innerHTML.includes('logo.svg'));
 	}
 
 	// Safe custom URLs & safe data:image/* URIs switch in-place without skeleton rebuild
 	for (const goodSrc of [
-		'/luci-static/carbon/custom-logo.png',
+		'/luci-static/carbon/custom-logo.svg',
 		'/luci-static/carbon/custom-logo-2.webp?v=2',
 		'data:image/png;base64,iVBORw0KGgo=',
 		'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>'
@@ -2177,7 +2177,7 @@ test('TopologyPanel validates custom brand logo src and syncs logo in-place with
 	assert.strictEqual(panel.nodes.router, snapRouter);
 	assert.equal(snapLogo.classList.contains('custom'), false);
 	assert.equal(snapLogo.children.length, 0);
-	assert.ok(snapLogo.innerHTML.includes('<svg'));
+	assert.ok(snapLogo.innerHTML.includes('logo.svg'));
 	panel.destroy();
 });
 
