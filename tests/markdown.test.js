@@ -35,7 +35,7 @@ test('rejects script, data, file and encoded unsafe URLs in links and images', (
 
 test('opens safe links separately and resolves relative paths away from the router', () => {
 	const html = markdown.render('[Docs](docs/apk-install.md) [Web](https://example.com/?a=1&b=2) [Mail](mailto:test@example.com)');
-	assert.match(html, /href="https:\/\/github.com\/mrjoechen\/luci-theme-carbon\/blob\/main\/docs\/apk-install.md"/);
+	assert.match(html, /href="https:\/\/github.com\/xzjun\/luci-theme-carbon\/blob\/main\/docs\/apk-install.md"/);
 	assert.equal((html.match(/target="_blank" rel="noopener noreferrer"/g) || []).length, 3);
 	assert.match(html, /a=1&amp;b=2/);
 });

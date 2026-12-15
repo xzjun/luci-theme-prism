@@ -6,15 +6,17 @@
 
 简洁的毛玻璃风格 OpenWrt LuCI 主题，为每一个人设计。
 
+> 本仓库是 [mrjoechen/luci-theme-carbon](https://github.com/mrjoechen/luci-theme-carbon)（Apache-2.0）的 fork，新增了可自定义的登录页背景；在线更新由本 fork（xzjun/luci-theme-carbon）提供。
+
 [English](README.md) · **简体中文**
 
-[![Build](https://github.com/mrjoechen/luci-theme-carbon/actions/workflows/build.yml/badge.svg)](https://github.com/mrjoechen/luci-theme-carbon/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/mrjoechen/luci-theme-carbon)](https://github.com/mrjoechen/luci-theme-carbon/releases/latest)
-[![License](https://img.shields.io/github/license/mrjoechen/luci-theme-carbon)](LICENSE)
-[![Download](https://img.shields.io/github/downloads/mrjoechen/luci-theme-carbon/total?style=flat)](https://github.com/mrjoechen/luci-theme-carbon/releases/latest)
-[![Star](https://img.shields.io/github/stars/mrjoechen/luci-theme-carbon)](https://github.com/mrjoechen/ShowcaseApp/stargazers)
+[![Build](https://github.com/xzjun/luci-theme-carbon/actions/workflows/build.yml/badge.svg)](https://github.com/xzjun/luci-theme-carbon/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/xzjun/luci-theme-carbon)](https://github.com/xzjun/luci-theme-carbon/releases/latest)
+[![License](https://img.shields.io/github/license/xzjun/luci-theme-carbon)](LICENSE)
+[![Download](https://img.shields.io/github/downloads/xzjun/luci-theme-carbon/total?style=flat)](https://github.com/xzjun/luci-theme-carbon/releases/latest)
+[![Star](https://img.shields.io/github/stars/xzjun/luci-theme-carbon)](https://github.com/xzjun/luci-theme-carbon/stargazers)
 
-**[在线演示](https://mrjoechen.github.io/luci-theme-carbon/) · [English demo](https://mrjoechen.github.io/luci-theme-carbon/?lang=en)**
+**[在线演示](https://xzjun.github.io/luci-theme-carbon/) · [English demo](https://xzjun.github.io/luci-theme-carbon/?lang=en)**
 
 <p align="center"><img src=".github/screenshots/intro.png" alt="Carbon 桌面端与移动端预览" width="100%"></p>
 
@@ -40,6 +42,7 @@ https://github.com/user-attachments/assets/e3786af2-336f-4d6b-86bc-396e26679d6b
 - **主题与多语言**：支持浅色 / 深色 / 跟随系统切换；内置 13 种语言，左下角可直接切换已安装的 LuCI 语言。
 - **键盘与触屏友好**：支持方向键操作、抽屉焦点管理，窄栏子菜单支持点按与键盘展开。
 - **适配手机**：侧栏变为抽屉，表格自动变成卡片。
+- **登录背景**：在「系统 → Carbon 主题 → 登录背景」中可保留默认渐变、上传自定义图片，或使用 Bing 每日壁纸（由路由器拉取并缓存，每天自动轮换）。
 - **自定义 Logo**：支持上传常见图片或安全 SVG，统一替换各页面与标签页图标，升级后保留配置。
 - **网页在线升级**：在主题设置中一键检查并安装稳定版，支持 HTTPS 镜像，并校验签名与 SHA-256。
 - **通用兼容**：所有现有 LuCI 页面和插件照常使用；架构无关，所有路由器通用一个安装包。
@@ -55,20 +58,20 @@ https://github.com/user-attachments/assets/e3786af2-336f-4d6b-86bc-396e26679d6b
 
 需要 ucode 版 LuCI（23.05 及以后）。同一个 `.ipk` 包和在线升级器均适用于 OpenWrt 23.05（含无 `setsid` 的官方默认 BusyBox 与 23.05 SDK 构建包）及 24.10。
 
-所有文件都在 [Releases](https://github.com/mrjoechen/luci-theme-carbon/releases/latest) 页面。
+所有文件都在 [Releases](https://github.com/xzjun/luci-theme-carbon/releases/latest) 页面。
 
 ### 方式一：安装脚本（所有固件通用）
 
 在路由器上执行（SSH 登录后）：
 
 ```bash
-curl -fsSL -o /tmp/carbon-install.sh https://github.com/mrjoechen/luci-theme-carbon/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
+curl -fsSL -o /tmp/carbon-install.sh https://github.com/xzjun/luci-theme-carbon/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
 ```
 
 或者使用 `wget`。
 
 ```bash
-wget -O /tmp/carbon-install.sh https://github.com/mrjoechen/luci-theme-carbon/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
+wget -O /tmp/carbon-install.sh https://github.com/xzjun/luci-theme-carbon/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
 ```
 
 脚本内置当前 Release 的已签名 `.apk`、`.ipk` 和 Carbon 公钥，通过系统包管理器安装，因此在线升级可用，**无需手动导入公钥**。APK 签名用内置公钥在独立目录中校验，不修改 `/etc/apk/keys`。缺少的依赖（`curl`、`ca-bundle`、`flock`）从固件自带软件源安装。可选参数：
@@ -102,7 +105,7 @@ opkg install /tmp/luci-theme-carbon_*_all.ipk
 
 **从 v1.0.1 开始，Release 中的 APK 已签名。** 每台设备只需导入一次 `carbon-apk.pem`，后续直接通过 LuCI 上传安装或升级：
 
-1. 从 [Releases](https://github.com/mrjoechen/luci-theme-carbon/releases/latest) 下载公钥和 APK。
+1. 从 [Releases](https://github.com/xzjun/luci-theme-carbon/releases/latest) 下载公钥和 APK。
 2. 切换到专业模式，在 **系统 → 管理权 → 软件源公钥（Repo Public Keys）** 中粘贴完整公钥并添加（需固件提供此页面）。
 3. 在 **系统 → 软件包 → 上传软件包** 中上传 APK 并安装。
 

@@ -109,10 +109,10 @@ while [ "$#" -gt 0 ]; do
  shift
 done
 case "$url" in
- https://api.github.com/repos/mrjoechen/luci-theme-carbon/releases/latest) [ ! -f /tmp/github-fail ] || exit 22; cp /tmp/release.json "$out" ;;
- https://github.com/mrjoechen/luci-theme-carbon/releases/download/v*/luci-theme-carbon_*_all.ipk) [ ! -f /tmp/github-fail ] || exit 28; cp /source/.cache/opkg-update/''' + self.name + ''' "$out" ;;
- https://mrjoechen.github.io/luci-theme-carbon/updates/latest.json) cp /tmp/release.json "$out" ;;
- https://mrjoechen.github.io/luci-theme-carbon/updates/v*/luci-theme-carbon_*_all.ipk) cp /source/.cache/opkg-update/''' + self.name + ''' "$out" ;;
+ https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest) [ ! -f /tmp/github-fail ] || exit 22; cp /tmp/release.json "$out" ;;
+ https://github.com/xzjun/luci-theme-carbon/releases/download/v*/luci-theme-carbon_*_all.ipk) [ ! -f /tmp/github-fail ] || exit 28; cp /source/.cache/opkg-update/''' + self.name + ''' "$out" ;;
+ https://xzjun.github.io/luci-theme-carbon/updates/latest.json) cp /tmp/release.json "$out" ;;
+ https://xzjun.github.io/luci-theme-carbon/updates/v*/luci-theme-carbon_*_all.ipk) cp /source/.cache/opkg-update/''' + self.name + ''' "$out" ;;
  *) exit 22 ;;
 esac
 ''')
@@ -181,8 +181,8 @@ while [ "$#" -gt 0 ]; do
  shift
 done
 case "$url" in
- https://api.github.com/repos/mrjoechen/luci-theme-carbon/releases/latest) [ ! -f /tmp/github-fail ] || exit 22; cp /tmp/release.json "$out" ;;
- https://mrjoechen.github.io/luci-theme-carbon/updates/latest.json) cp /tmp/release.json "$out" ;;
+ https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest) [ ! -f /tmp/github-fail ] || exit 22; cp /tmp/release.json "$out" ;;
+ https://xzjun.github.io/luci-theme-carbon/updates/latest.json) cp /tmp/release.json "$out" ;;
  *) exit 22 ;;
 esac
 ''')

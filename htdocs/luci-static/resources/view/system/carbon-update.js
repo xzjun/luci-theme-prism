@@ -600,7 +600,7 @@ function updateSections(data) {
 		/* open while there is something new to read */
 		notes: foldRow(tr('Release notes'), !!data.can_upgrade, [
 			notes,
-			E('p', { 'class': 'cb-set-link' }, [external('https://github.com/mrjoechen/luci-theme-carbon/releases', tr('View releases on GitHub'))])
+			E('p', { 'class': 'cb-set-link' }, [external('https://github.com/xzjun/luci-theme-carbon/releases', tr('View releases on GitHub'))])
 		]),
 		log: foldRow(tr('Installation log'), false, [logs])
 	};

@@ -53,20 +53,20 @@ done
 [ ! -f /tmp/network-fail ] || { echo 'fixture network failure' >&2; exit 7; }
 [ ! -f /tmp/slow-download ] || sleep 2
 case "$url" in
-  https://mirror.test/https://github.com/mrjoechen/luci-theme-carbon/releases/download/v*/luci-theme-carbon-*.apk)
+  https://mirror.test/https://github.com/xzjun/luci-theme-carbon/releases/download/v*/luci-theme-carbon-*.apk)
     echo "$url" >> /tmp/mirror-hits
     [ ! -f /tmp/mirror-fail ] || exit 7
     if [ -f /tmp/mirror-corrupt ]; then printf corrupt > "$out"; else cp /tmp/candidate.apk "$out"; fi ;;
-  https://api.github.com/repos/mrjoechen/luci-theme-carbon/releases/latest)
+  https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest)
     [ ! -f /tmp/github-api-fail ] || { echo 'curl: (22) HTTP 403 rate limit' >&2; exit 22; }
     if [ -f /tmp/github-api-bad ]; then printf '<html>rate limited</html>' > "$out"; else cp /tmp/metadata.json "$out"; fi ;;
-  https://github.com/mrjoechen/luci-theme-carbon/releases/download/v*/luci-theme-carbon-*.apk)
+  https://github.com/xzjun/luci-theme-carbon/releases/download/v*/luci-theme-carbon-*.apk)
     [ ! -f /tmp/github-pkg-fail ] || { echo 'curl: (28) timeout' >&2; exit 28; }
     if [ -f /tmp/github-pkg-corrupt ]; then printf corrupt > "$out"; else cp /tmp/candidate.apk "$out"; fi ;;
-  https://mrjoechen.github.io/luci-theme-carbon/updates/latest.json)
+  https://xzjun.github.io/luci-theme-carbon/updates/latest.json)
     [ ! -f /tmp/pages-fail ] || exit 7
     cp /tmp/metadata.json "$out" ;;
-  https://mrjoechen.github.io/luci-theme-carbon/updates/v*/luci-theme-carbon-*.apk)
+  https://xzjun.github.io/luci-theme-carbon/updates/v*/luci-theme-carbon-*.apk)
     [ ! -f /tmp/pages-fail ] || exit 7
     cp /tmp/candidate.apk "$out" ;;
   *) echo 'Unexpected download URL' >&2; exit 22 ;;

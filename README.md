@@ -7,16 +7,18 @@
 
 A clean, glass-style LuCI theme for OpenWrt — built for everyday users.
 
+> This is a fork of [mrjoechen/luci-theme-carbon](https://github.com/mrjoechen/luci-theme-carbon) (Apache-2.0), adding a customizable login-page background. Online updates are served from this fork (xzjun/luci-theme-carbon).
+
 **English** · [简体中文](README.zh-CN.md)
 
-[![Build](https://github.com/mrjoechen/luci-theme-carbon/actions/workflows/build.yml/badge.svg)](https://github.com/mrjoechen/luci-theme-carbon/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/mrjoechen/luci-theme-carbon)](https://github.com/mrjoechen/luci-theme-carbon/releases/latest)
-[![License](https://img.shields.io/github/license/mrjoechen/luci-theme-carbon)](LICENSE)
-[![Download](https://img.shields.io/github/downloads/mrjoechen/luci-theme-carbon/total?style=flat)](https://github.com/mrjoechen/luci-theme-carbon/releases/latest)
-[![Star](https://img.shields.io/github/stars/mrjoechen/luci-theme-carbon)](https://github.com/mrjoechen/ShowcaseApp/stargazers)
+[![Build](https://github.com/xzjun/luci-theme-carbon/actions/workflows/build.yml/badge.svg)](https://github.com/xzjun/luci-theme-carbon/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/xzjun/luci-theme-carbon)](https://github.com/xzjun/luci-theme-carbon/releases/latest)
+[![License](https://img.shields.io/github/license/xzjun/luci-theme-carbon)](LICENSE)
+[![Download](https://img.shields.io/github/downloads/xzjun/luci-theme-carbon/total?style=flat)](https://github.com/xzjun/luci-theme-carbon/releases/latest)
+[![Star](https://img.shields.io/github/stars/xzjun/luci-theme-carbon)](https://github.com/xzjun/luci-theme-carbon/stargazers)
 
 
-**[Live demo](https://mrjoechen.github.io/luci-theme-carbon/) · [English demo](https://mrjoechen.github.io/luci-theme-carbon/?lang=en)**
+**[Live demo](https://xzjun.github.io/luci-theme-carbon/) · [English demo](https://xzjun.github.io/luci-theme-carbon/?lang=en)**
 
 <p align="center"><img src=".github/screenshots/intro.png" alt="Carbon desktop and mobile preview" width="100%"></p>
 
@@ -42,6 +44,7 @@ https://github.com/user-attachments/assets/e3786af2-336f-4d6b-86bc-396e26679d6b
 - **Themes & languages**: light / dark / auto mode switch and a built-in language switcher for all installed LuCI languages (13 built-in theme translations).
 - **Keyboard & touch friendly**: arrow-key controls, focus-managed phone drawer, and rail sub-menus accessible via tap or keyboard.
 - **Mobile friendly**: drawer navigation and tables that reflow into cards.
+- **Login background**: keep the default gradient, upload a custom image, or use the Bing daily wallpaper (fetched and cached on the router, refreshed daily) under **System → Carbon Theme Settings → Login background**.
 - **Custom logo**: upload common image formats or safe SVGs in theme settings to replace icons across pages and browser tabs; preserved across upgrades.
 - **Online updates**: check and install stable releases from theme settings with optional HTTPS mirrors, signature verification, and SHA-256 checks.
 - **Broad compatibility**: existing LuCI pages and plugins keep working; one architecture-independent package for every router.
@@ -57,20 +60,20 @@ https://github.com/user-attachments/assets/e3786af2-336f-4d6b-86bc-396e26679d6b
 
 Requires the ucode-based LuCI (23.05 or newer). The same `.ipk` package and online updater work on OpenWrt 23.05 (including stock 23.05 BusyBox without `setsid` and 23.05 SDK builds) and 24.10.
 
-All files are on the [Releases](https://github.com/mrjoechen/luci-theme-carbon/releases/latest) page.
+All files are on the [Releases](https://github.com/xzjun/luci-theme-carbon/releases/latest) page.
 
 ### Option 1 — install script (any firmware)
 
 Run on the router (SSH):
 
 ```bash
-curl -fsSL -o /tmp/carbon-install.sh https://github.com/mrjoechen/luci-theme-carbon/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
+curl -fsSL -o /tmp/carbon-install.sh https://github.com/xzjun/luci-theme-carbon/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
 ```
 
 Or use `wget`.
 
 ```bash
-wget -O /tmp/carbon-install.sh https://github.com/mrjoechen/luci-theme-carbon/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
+wget -O /tmp/carbon-install.sh https://github.com/xzjun/luci-theme-carbon/releases/latest/download/carbon-install.sh && sh /tmp/carbon-install.sh
 ```
 
 The script embeds the release's signed `.apk`, its `.ipk` and Carbon's public key, and installs through the system package manager — so online updates work and **no key import is needed**. The APK signature is checked with the embedded key in a private key directory; `/etc/apk/keys` is left alone. Missing dependencies (`curl`, `ca-bundle`, `flock`) come from your firmware's feeds. Options:
@@ -104,7 +107,7 @@ opkg install /tmp/luci-theme-carbon_*_all.ipk
 
 **v1.0.1 and newer Release APKs are signed.** Import `carbon-apk.pem` once per device, then install or upgrade directly in LuCI:
 
-1. Download the public key and APK from [Releases](https://github.com/mrjoechen/luci-theme-carbon/releases/latest).
+1. Download the public key and APK from [Releases](https://github.com/xzjun/luci-theme-carbon/releases/latest).
 2. In Pro mode, open **System → Administration → Repo Public Keys**, paste the full public key and click **Add key** (if your firmware provides this page).
 3. Open **System → Software → Upload Package**, upload the APK and install.
 
@@ -191,9 +194,6 @@ npx playwright install chromium && npm run test:browser
 
 See [tests/README.md](tests/README.md) for the Docker-based updater and template tests.
 
-## Star History
-
-[![Star History Chart](https://api.star-history.com/chart?repos=mrjoechen/luci-theme-carbon&type=date&legend=top-left)](https://www.star-history.com/?repos=mrjoechen%2Fluci-theme-carbon&type=date&legend=top-left)
 
 ## Notices
 

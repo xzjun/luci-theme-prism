@@ -1165,7 +1165,7 @@
 		const toolbar = document.querySelector('.cb-toolbar');
 		if (toolbar && !toolbar.querySelector('.cb-github')) {
 			toolbar.appendChild(h('a', {
-				class: 'cb-github', href: 'https://github.com/mrjoechen/luci-theme-carbon',
+				class: 'cb-github', href: 'https://github.com/xzjun/luci-theme-carbon',
 				target: '_blank', rel: 'noopener noreferrer',
 				title: t('GitHub (opens in a new tab)'), 'aria-label': t('GitHub (opens in a new tab)'),
 				html: icon('github')

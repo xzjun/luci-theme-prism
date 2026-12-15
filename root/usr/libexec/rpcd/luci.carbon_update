@@ -3,7 +3,7 @@
 # RPC callers can select a checked version, never a URL or command.
 # An optional HTTPS download mirror (uci carbon.update.mirror) only carries the
 # package bytes; release metadata, size and SHA-256 come from GitHub Releases API
-# (falling back to official GitHub Pages when GitHub is rate-limited or unreachable).
+# (falling back to this fork's GitHub Pages when GitHub is rate-limited or unreachable).
 # A custom logo is uploaded by LuCI's cgi-upload to $logo_upload (the only file
 # the ACL lets it write), validated here and published under $logo_dir, which
 # sysupgrade keeps (/lib/upgrade/keep.d/luci-theme-carbon).
@@ -11,8 +11,8 @@
 umask 077
 state_dir=/tmp/carbon-update
 key_dir=/usr/share/carbon/keys
-repository=mrjoechen/luci-theme-carbon
-pages=https://mrjoechen.github.io/luci-theme-carbon/updates
+repository=xzjun/luci-theme-carbon
+pages=https://xzjun.github.io/luci-theme-carbon/updates
 package_name=luci-theme-carbon
 logo_dir=/www/luci-static/carbon/custom
 logo_upload=/tmp/carbon-logo.upload

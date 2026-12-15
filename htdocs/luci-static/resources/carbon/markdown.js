@@ -15,7 +15,7 @@
  * survive, resolved against the project rather than the router.
  */
 
-const repository = 'https://github.com/mrjoechen/luci-theme-carbon/blob/main/';
+const repository = 'https://github.com/xzjun/luci-theme-carbon/blob/main/';
 const MAX_DEPTH = 16;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

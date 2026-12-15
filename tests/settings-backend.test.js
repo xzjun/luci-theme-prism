@@ -825,21 +825,21 @@ while [ "$#" -gt 0 ]; do
 done
 printf '%s\\n' "$url" >> "${urlLog}"
 case "$url" in
-	https://mirror.test/https://github.com/mrjoechen/luci-theme-carbon/releases/download/v1.2.0/${pkgName})
+	https://mirror.test/https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/${pkgName})
 		[ ! -f "${dir}/mirror-fail" ] || { echo 'mirror timeout' >&2; exit 28; }
 		if [ -f "${dir}/mirror-corrupt" ]; then printf corrupt > "$out"; else cp "${fixtures}/pkg.bin" "$out"; fi ;;
-	https://api.github.com/repos/mrjoechen/luci-theme-carbon/releases/latest)
+	https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest)
 		[ ! -f "${dir}/github-api-fail" ] || { echo 'HTTP 403 rate limit' >&2; exit 22; }
 		if [ -f "${dir}/github-api-bad" ]; then printf '<html>blocked</html>' > "$out"
 		elif [ -f "${dir}/github-api-prerelease" ]; then printf '{"tag_name":"v1.2.0","draft":false,"prerelease":true,"assets":[]}' > "$out"
 		else cp "${fixtures}/release.json" "$out"; fi ;;
-	https://github.com/mrjoechen/luci-theme-carbon/releases/download/v1.2.0/${pkgName})
+	https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/${pkgName})
 		[ ! -f "${dir}/github-pkg-fail" ] || { echo 'github timeout' >&2; exit 28; }
 		if [ -f "${dir}/github-pkg-corrupt" ]; then printf corrupt > "$out"; else cp "${fixtures}/pkg.bin" "$out"; fi ;;
-	https://mrjoechen.github.io/luci-theme-carbon/updates/latest.json)
+	https://xzjun.github.io/luci-theme-carbon/updates/latest.json)
 		[ ! -f "${dir}/pages-api-fail" ] || { echo 'pages error' >&2; exit 7; }
 		if [ -f "${dir}/pages-api-bad" ]; then printf 'not-json' > "$out"; else cp "${fixtures}/release.json" "$out"; fi ;;
-	https://mrjoechen.github.io/luci-theme-carbon/updates/v1.2.0/${pkgName})
+	https://xzjun.github.io/luci-theme-carbon/updates/v1.2.0/${pkgName})
 		[ ! -f "${dir}/pages-pkg-fail" ] || { echo 'pages pkg error' >&2; exit 7; }
 		if [ -f "${dir}/pages-pkg-corrupt" ]; then printf corrupt > "$out"; else cp "${fixtures}/pkg.bin" "$out"; fi ;;
 	*) echo "unexpected url: $url" >&2; exit 22 ;;
@@ -932,7 +932,7 @@ test('check_release prefers GitHub API and falls back to GitHub Pages on rate-li
 		const out = env.run('check_release && echo OK');
 		assert.match(out, /Checking release from github/);
 		assert.doesNotMatch(out, /Checking release from pages/);
-		assert.deepEqual(env.urls(), ['https://api.github.com/repos/mrjoechen/luci-theme-carbon/releases/latest']);
+		assert.deepEqual(env.urls(), ['https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest']);
 		const checked = JSON.parse(fs.readFileSync(path.join(env.stateDir, 'release.json'), 'utf8'));
 		assert.equal(checked.target, '1.2.0-r1');
 		assert.equal(checked.filename, 'luci-theme-carbon_1.2.0-r1_all.ipk');
@@ -946,8 +946,8 @@ test('check_release prefers GitHub API and falls back to GitHub Pages on rate-li
 		assert.match(out, /Release check from github failed/);
 		assert.match(out, /Checking release from pages/);
 		assert.deepEqual(env.urls(), [
-			'https://api.github.com/repos/mrjoechen/luci-theme-carbon/releases/latest',
-			'https://mrjoechen.github.io/luci-theme-carbon/updates/latest.json'
+			'https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest',
+			'https://xzjun.github.io/luci-theme-carbon/updates/latest.json'
 		]);
 		const checked = JSON.parse(fs.readFileSync(path.join(env.stateDir, 'release.json'), 'utf8'));
 		assert.equal(checked.target, '1.2.0-r1');
@@ -962,8 +962,8 @@ test('check_release prefers GitHub API and falls back to GitHub Pages on rate-li
 		assert.match(out, /Invalid release metadata from github/);
 		assert.match(out, /Checking release from pages/);
 		assert.deepEqual(env.urls(), [
-			'https://api.github.com/repos/mrjoechen/luci-theme-carbon/releases/latest',
-			'https://mrjoechen.github.io/luci-theme-carbon/updates/latest.json'
+			'https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest',
+			'https://xzjun.github.io/luci-theme-carbon/updates/latest.json'
 		]);
 	} finally { env.cleanup(); }
 
@@ -997,8 +997,8 @@ test('install_release tries mirror -> GitHub Releases -> GitHub Pages fallback a
 		assert.doesNotMatch(out, /Downloading from pages:/);
 		assert.match(out, /INSTALLED/);
 		assert.deepEqual(env.urls(), [
-			'https://api.github.com/repos/mrjoechen/luci-theme-carbon/releases/latest',
-			'https://github.com/mrjoechen/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk'
+			'https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest',
+			'https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk'
 		]);
 	} finally { env.cleanup(); }
 
@@ -1013,10 +1013,10 @@ test('install_release tries mirror -> GitHub Releases -> GitHub Pages fallback a
 		assert.match(out, /Downloading from pages:/);
 		assert.match(out, /INSTALLED/);
 		assert.deepEqual(env.urls(), [
-			'https://api.github.com/repos/mrjoechen/luci-theme-carbon/releases/latest',
-			'https://mrjoechen.github.io/luci-theme-carbon/updates/latest.json',
-			'https://github.com/mrjoechen/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk',
-			'https://mrjoechen.github.io/luci-theme-carbon/updates/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk'
+			'https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest',
+			'https://xzjun.github.io/luci-theme-carbon/updates/latest.json',
+			'https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk',
+			'https://xzjun.github.io/luci-theme-carbon/updates/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk'
 		]);
 	} finally { env.cleanup(); }
 
@@ -1031,10 +1031,10 @@ test('install_release tries mirror -> GitHub Releases -> GitHub Pages fallback a
 		assert.match(out, /Downloading from pages:/);
 		assert.match(out, /INSTALLED/);
 		assert.deepEqual(env.urls(), [
-			'https://api.github.com/repos/mrjoechen/luci-theme-carbon/releases/latest',
-			'https://mirror.test/https://github.com/mrjoechen/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk',
-			'https://github.com/mrjoechen/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk',
-			'https://mrjoechen.github.io/luci-theme-carbon/updates/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk'
+			'https://api.github.com/repos/xzjun/luci-theme-carbon/releases/latest',
+			'https://mirror.test/https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk',
+			'https://github.com/xzjun/luci-theme-carbon/releases/download/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk',
+			'https://xzjun.github.io/luci-theme-carbon/updates/v1.2.0/luci-theme-carbon_1.2.0-r1_all.ipk'
 		]);
 	} finally { env.cleanup(); }
 });

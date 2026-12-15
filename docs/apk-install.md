@@ -8,7 +8,7 @@
 
 ### 首次配置：优先通过网页导入公钥
 
-1. 从 [Release](https://github.com/mrjoechen/luci-theme-carbon/releases/latest) 下载 `carbon-apk.pem` 和 `luci-theme-carbon-*.apk`。公钥也保存在仓库的 `keys/carbon-apk.pem`。
+1. 从 [Release](https://github.com/xzjun/luci-theme-carbon/releases/latest) 下载 `carbon-apk.pem` 和 `luci-theme-carbon-*.apk`。公钥也保存在仓库的 `keys/carbon-apk.pem`。
 2. 切到 Carbon「专业」模式，在 **系统 → 管理权（Administration）→ 软件源公钥（Repo Public Keys）** 中，粘贴公钥文件的完整内容并点击「添加密钥」。有些版本也支持拖入公钥文件。此页面与 SSH 公钥页面不同。
 3. 在 **系统 → 软件包 → 上传软件包** 中上传新版 `.apk` 并安装。重复安装相同版本时，如界面提供「重新安装」选项，可勾选它。
 4. 刷新页面。首次安装更新器时，退出并重新登录 LuCI，使新增 RPC 权限生效；已有 v1.1.x 升级到 v1.1.2 或更新版本，只需刷新，无需退出。
@@ -23,7 +23,7 @@
 (
   set -eu
   key=/tmp/carbon-apk.pem
-  wget -O "$key" https://github.com/mrjoechen/luci-theme-carbon/releases/download/v1.0.1/carbon-apk.pem
+  wget -O "$key" https://github.com/xzjun/luci-theme-carbon/releases/latest/download/carbon-apk.pem
   printf '%s  %s\n' c5187568040b024559e6dddbd752c4661455b0ccfb94a66b013f05eb28ef9a0b "$key" | sha256sum -c -
   mkdir -p /etc/apk/keys
   cp "$key" /etc/apk/keys/carbon-apk.pem
@@ -52,7 +52,7 @@ The simplest route is the release's `carbon-install.sh`: it embeds the signed AP
 
 Release APKs are individually signed starting with **v1.0.1**. Import the Carbon public key once per device; subsequent installs and upgrades can use LuCI's package upload. The old v1.0.0 APK is unsigned and must be replaced with a new download.
 
-1. Download `carbon-apk.pem` and the APK from [Releases](https://github.com/mrjoechen/luci-theme-carbon/releases/latest).
+1. Download `carbon-apk.pem` and the APK from [Releases](https://github.com/xzjun/luci-theme-carbon/releases/latest).
 2. In Carbon's **Pro** mode, open **System → Administration → Repo Public Keys** if your firmware provides it. Paste the full public key and click **Add key**. This is separate from SSH authorized keys.
 3. Open **System → Software → Upload Package**, select the APK and install. Select reinstall if the interface offers it when installing the same version again.
 4. Refresh and log out/back in.
