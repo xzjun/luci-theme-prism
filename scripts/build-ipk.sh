@@ -42,7 +42,6 @@ cat > "$CTRL/control" <<EOF
 Package: $PKG
 Version: $FULLVER
 Depends: luci-base, curl, ca-bundle, flock
-Provides: luci-theme-carbon
 Source: $PKG
 SourceName: $PKG
 License: Apache-2.0

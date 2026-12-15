@@ -354,11 +354,14 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	assert.ok(login.indexOf("getElementById('cb-lg-capsule')") < login.indexOf('try { setupRefraction(); }'));
 });
 
-test('version is 1.3.0-r1 everywhere', () => {
+test('version is 1.3.0-r2 everywhere', () => {
 	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.3\.0$/m);
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=1$/m);
-	assert.equal(fs.readFileSync('root/usr/share/prism/version', 'utf8').trim(), '1.3.0-r1');
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=2$/m);
+	assert.equal(fs.readFileSync('root/usr/share/prism/version', 'utf8').trim(), '1.3.0-r2');
 	assert.ok(fs.existsSync('docs/releases/v1.3.0.md'));
+	/* provides of the old name conflicts with installed carbon on apk */
+	assert.doesNotMatch(fs.readFileSync('Makefile', 'utf8'), /^PKG_PROVIDES:=/m);
+	assert.doesNotMatch(fs.readFileSync('scripts/build-ipk.sh', 'utf8'), /^Provides:/m);
 });
 
 test('sidebar/dashboard subtitle: model, else CPU/arch, never DMI placeholder', () => {

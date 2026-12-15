@@ -8,16 +8,18 @@ include $(TOPDIR)/rules.mk
 LUCI_NAME:=luci-theme-prism
 PKG_NAME:=luci-theme-prism
 LUCI_TITLE:=Prism Theme (Apple-style, beginner friendly)
-# Rename from luci-theme-carbon: luci.mk passes PKG_PROVIDES through to
-# PROVIDES (verified in feeds/luci/luci.mk) but has no CONFLICTS/REPLACES
-# passthrough, so the updater/installer remove the old package explicitly
-# after a successful install (see luci.prism_update / installer-head.sh).
-PKG_PROVIDES:=luci-theme-carbon
+# Rename from luci-theme-carbon: do NOT provide luci-theme-carbon.
+# On apk that makes this package provide the old name at the new version,
+# which conflicts with the installed luci-theme-carbon and blocks the
+# online upgrade (unable to select packages). luci.mk also has no
+# CONFLICTS/REPLACES passthrough, so the updater/installer remove the old
+# package explicitly after a successful install (see luci.prism_update /
+# installer-head.sh).
 LUCI_DEPENDS:=+luci-base +curl +ca-bundle +flock
 LUCI_PKGARCH:=all
 
 PKG_VERSION:=1.3.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_LICENSE:=Apache-2.0
 
 # Keep modern CSS/JS intact (csstidy/jsmin do not understand
