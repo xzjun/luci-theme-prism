@@ -270,3 +270,14 @@ test('version is 1.2.12-r1 everywhere', () => {
 	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.12-r1');
 	assert.ok(fs.existsSync('docs/releases/v1.2.12.md'));
 });
+
+test('sidebar/dashboard subtitle: model, else CPU/arch, never DMI placeholder', () => {
+	assert.ok(header.includes('model_placeholder'), 'placeholder filter in template');
+	assert.ok(header.includes('default string|unknown|not specified'), 'Default string filtered');
+	assert.ok(header.includes('const device_label = model || login_arch;'));
+	assert.ok(header.includes('if (is_login || !model)'), 'arch computed for subtitle too');
+	assert.ok(header.includes('data-device-label='), 'label passed to dashboard');
+	assert.ok(header.includes('{{ entityencode(device_label) }}'), 'sidebar uses device_label');
+	assert.ok(js.includes('C.deviceLabel'), 'dashboard fallback helper');
+	assert.ok(js.includes('opts.deviceLabel || C.deviceLabel(st.board)'));
+});

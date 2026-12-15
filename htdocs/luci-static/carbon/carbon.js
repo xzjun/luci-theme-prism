@@ -22,6 +22,20 @@
 	const BASE = SRC.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
 	C.version = (/[?&]v=([0-9A-Za-z._-]+)/.exec(SRC) || [])[1] || C.version || 'dev';
 
+	/* Device subtitle: real model, else architecture. DMI placeholders
+	   ("Default string Default string", "To be filled by O.E.M.", …)
+	   count as no model. The template passes its resolved label via
+	   opts.deviceLabel (it can read /proc/cpuinfo for the CPU line);
+	   this is the fallback for preview/tests. */
+	const MODEL_PLACEHOLDER = /^(default string|unknown|not specified|not available|to be filled by o\.e\.m\.|system product name|none|n\/a)(\s+(default string|unknown|not specified|not available|to be filled by o\.e\.m\.|system product name|none|n\/a))*$/i;
+	C.deviceLabel = function (board) {
+		board = board || {};
+		const model = String(board.model || '').trim();
+		if (model && !MODEL_PLACEHOLDER.test(model)) return model;
+		const arch = String((board.release && board.release.target) || board.system || board.board_name || '').trim();
+		return MODEL_PLACEHOLDER.test(arch) ? '' : arch;
+	};
+
 	/* ------------------------------------------------------------------
 	 * Storage (never throws)
 	 * ------------------------------------------------------------------ */
@@ -3901,13 +3915,13 @@
 			function paintBoard() {
 				if (!view.hero || !st.board) return;
 				view.hero.host.textContent = st.board.hostname || 'OpenWrt';
-				view.hero.sub.textContent = [st.board.model, st.board.release && st.board.release.description].filter(Boolean).join(' · ');
+				view.hero.sub.textContent = [opts.deviceLabel || C.deviceLabel(st.board), st.board.release && st.board.release.description].filter(Boolean).join(' · ');
 			}
 
 			function paintTopology() {
 				if (!view.topology || !C.topologyModel || !st.fetched.ifs) return;
 				const model = C.topologyModel.build({
-					board: st.board, info: st.info, ifs: st.ifs, devs: st.allDevs,
+					board: st.board, deviceLabel: opts.deviceLabel || '', info: st.info, ifs: st.ifs, devs: st.allDevs,
 					wireless: st.wireless, stations: st.stations, devices: st.devices,
 					fdb: st.fdb, crowded: st.fdbCrowded, switches: st.fdbSwitches,
 					routes: st.routes, gateways: st.gateways, devRates: st.topoRates

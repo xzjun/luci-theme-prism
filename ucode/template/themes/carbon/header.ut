@@ -12,7 +12,12 @@
 
 	const boardinfo = ubus.call('system', 'board') ?? {};
 	const hostname = striptags(boardinfo.hostname ?? 'OpenWrt');
-	const model = striptags(boardinfo.model ?? '');
+	/* DMI placeholders ("Default string Default string" on x86 boxes
+	   without a real product name) are not a device model. */
+	const model_raw = trim(striptags(boardinfo.model ?? ''));
+	const model_placeholder = match(lc(model_raw),
+		/^(default string|unknown|not specified|not available|to be filled by o[.]e[.]m[.]|system product name|none|n[/]a)( +(default string|unknown|not specified|not available|to be filled by o[.]e[.]m[.]|system product name|none|n[/]a))*$/);
+	const model = model_placeholder ? '' : model_raw;
 	const page = dispatched ?? node;
 
 	/* `duser` is only defined when LuCI renders the login (sysauth) page.
@@ -111,7 +116,7 @@
 	   DISTRIB_ARCH, then the board target/system strings. */
 	const login_lang = match(lc(dispatcher.lang ?? 'en'), /^zh/) ? 'zh' : 'en';
 	let login_arch = '';
-	if (is_login) {
+	if (is_login || !model) {
 		let cpu_model = '', cpu_threads = 0, cpu_cores = 0, cpu_siblings = 0;
 		for (let line in split(readfile('/proc/cpuinfo') ?? '', '\n')) {
 			const colon = index(line, ':');
@@ -149,6 +154,10 @@
 				login_arch = '';
 		}
 	}
+
+	/* Sidebar/dashboard subtitle: real device model when known,
+	   otherwise the architecture line (CPU model + cores/threads). */
+	const device_label = model || login_arch;
 
 	/* Theme string catalogue for the active LuCI language, if bundled. */
 	const carbon_lang = replace(lc(dispatcher.lang ?? 'en'), '_', '-');
@@ -241,14 +250,14 @@
 					</div>
 				</div>
 	{% elif (!blank_page): %}
-		<div class="cb-app" data-default-home="{{ default_home ? '1' : '0' }}"{% if (dashboard_attr): %} data-dashboard="{{ entityencode(dashboard_attr, true) }}"{% endif %}{% if (simple_menu_attr): %} data-simple-menu="{{ entityencode(simple_menu_attr, true) }}"{% endif %}>
+		<div class="cb-app" data-default-home="{{ default_home ? '1' : '0' }}"{% if (device_label): %} data-device-label="{{ entityencode(device_label, true) }}"{% endif %}{% if (dashboard_attr): %} data-dashboard="{{ entityencode(dashboard_attr, true) }}"{% endif %}{% if (simple_menu_attr): %} data-simple-menu="{{ entityencode(simple_menu_attr, true) }}"{% endif %}>
 			<aside class="cb-sidebar" id="cb-sidebar">
 				<button type="button" class="cb-collapse" id="cb-collapse" aria-label="Collapse sidebar"></button>
 				<a class="cb-brand" href="{{ dispatcher.build_url('admin', 'status', 'overview') }}">
 					<img class="cb-brand-logo" src="{{ carbon_logo }}" alt=""{{ carbon_custom ? ' data-custom' : '' }}>
 					<span class="cb-brand-text">
 						<strong>{{ hostname }}</strong>
-						{% if (model): %}<small>{{ model }}</small>{% endif %}
+						{% if (device_label): %}<small>{{ entityencode(device_label) }}</small>{% endif %}
 					</span>
 				</a>
 				<div class="cb-mode" id="cb-mode"></div>

@@ -444,6 +444,16 @@ test('topologyModel detects AP / side-router mode and resolves upstream bridge p
 	assert.equal(model.router.online, true);
 	assert.equal(model.router.ip, '192.168.1.2');
 	assert.equal(model.router.model, 'Xiaomi AX3600', 'generic Qualcomm reference model falls back to board_name');
+	const placeholder = plain(M.build({
+		board: { hostname: 'ImmortalWrt', model: 'Default string Default string', board_name: 'generic', release: { target: 'x86/64' } },
+		deviceLabel: 'Intel(R) N150 x 4C 4T', info: { uptime: 10 }, ifs: [], devs: {}
+	}));
+	assert.equal(placeholder.router.model, 'Intel(R) N150 x 4C 4T', 'DMI placeholder shows CPU/arch label in topology node');
+	const placeholderNoLabel = plain(M.build({
+		board: { hostname: 'ImmortalWrt', model: 'Default string', release: { target: 'x86/64' } },
+		info: { uptime: 10 }, ifs: [], devs: {}
+	}));
+	assert.equal(placeholderNoLabel.router.model, 'x86/64', 'placeholder without label falls back to arch target');
 	assert.equal(model.uplinks.length, 1);
 	assert.equal(model.uplinks[0].iface, 'lan');
 	assert.equal(model.uplinks[0].port, 'lan1', 'upstream bridge member identified via gateway MAC in FDB');

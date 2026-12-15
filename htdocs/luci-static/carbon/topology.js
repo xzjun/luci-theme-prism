@@ -68,13 +68,15 @@
 		return null;
 	}
 
-	function deviceModel(board) {
+	function deviceModel(board, fallbackLabel) {
 		board = obj(board);
-		const model = String(board.model || '').trim();
+		const raw = String(board.model || '').trim();
+		const model = /^(default string|unknown|not specified|not available|to be filled by o\.e\.m\.|system product name|none|n\/a)(\s+(default string|unknown|not specified|not available|to be filled by o\.e\.m\.|system product name|none|n\/a))*$/i.test(raw) ? '' : raw;
+		if (!model && fallbackLabel) return String(fallbackLabel);
 		const m = /^([^,]+),(.+)$/.exec(String(board.board_name || ''));
 		if (m && (!model || /Qualcomm Technologies|\bRDP\d|reference board|\bEVB\b|\bRFB\b/i.test(model)))
 			return m[1].charAt(0).toUpperCase() + m[1].slice(1) + ' ' + m[2].toUpperCase();
-		return model || String(board.board_name || '');
+		return model || String((board.release && board.release.target) || board.system || board.board_name || '');
 	}
 
 	function isWirelessDev(name, dev, knownNames) {
@@ -842,7 +844,7 @@
 
 		const router = {
 			hostname: board.hostname || 'OpenWrt',
-			model: deviceModel(board),
+			model: deviceModel(board, input.deviceLabel),
 			ip: mode === 'router' ? (lanIp || mainIp || null) : (mainIp || lanIp || null),
 			uptime: finite(info.uptime) ? info.uptime : null,
 			online

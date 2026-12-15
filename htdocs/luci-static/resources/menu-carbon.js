@@ -391,6 +391,7 @@ return baseclass.extend({
 				devices: link('network/dhcp')
 			},
 			dashboardAttr: (app && app.dataset && app.dataset.dashboard) || '',
+			deviceLabel: (app && app.dataset && app.dataset.deviceLabel) || '',
 			saveLayout: (layout) => {
 				const s = C.dashboardLayout.serialize(layout);
 				return callSetDashboard('set', s.hero, s.topology, s.sections, s.monitor, s.tiles, s.details).then((res) => {

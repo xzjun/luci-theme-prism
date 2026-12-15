@@ -48,6 +48,16 @@ test('version comes from the ?v= parameter the theme header adds', () => {
 	assert.equal(load({ src: '/x/carbon.js?v=<script>' }).version, 'dev');
 });
 
+test('deviceLabel: real model wins, DMI placeholders fall back to architecture', () => {
+	const C = load();
+	assert.equal(C.deviceLabel({ model: 'Xiaomi Redmi Router AX6000' }), 'Xiaomi Redmi Router AX6000');
+	assert.equal(C.deviceLabel({ model: 'Default string Default string', release: { target: 'x86/64' } }), 'x86/64');
+	assert.equal(C.deviceLabel({ model: 'To be filled by O.E.M.', system: 'Intel(R) N150' }), 'Intel(R) N150');
+	assert.equal(C.deviceLabel({ model: 'Unknown' }), '');
+	assert.equal(C.deviceLabel({ model: '', board_name: 'xiaomi,ax3600' }), 'xiaomi,ax3600');
+	assert.equal(C.deviceLabel(null), '');
+});
+
 test('the theme remembers the initial entry before a firmware view rewrites the URL', () => {
 	const location = { pathname: '/cgi-bin/luci/' };
 	const C = load({ location });
