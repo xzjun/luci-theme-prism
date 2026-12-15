@@ -225,7 +225,7 @@
 				<div class="cb-lg-avatar"><div class="cb-lg-avatar-inner"><img class="cb-login-logo" src="{{ carbon_logo }}" alt=""{{ carbon_custom ? ' data-custom' : '' }}></div></div>
 				<div class="cb-lg-host">
 					<h1>{{ hostname }}</h1>
-					{% if (login_arch): %}<p class="cb-lg-arch" id="cb-lg-arch" data-arch="{{ entityencode(login_arch, true) }}">{{ login_lang == 'zh' ? '架构：' : 'Arch: ' }}{{ entityencode(login_arch) }}</p>{% endif %}
+					{% if (login_arch): %}<p class="cb-lg-arch" id="cb-lg-arch" data-arch="{{ entityencode(login_arch, true) }}">{{ entityencode(login_arch) }}</p>{% endif %}
 				</div>
 				<div class="cb-lg-infobar cb-lg-js-only" id="cb-lg-infobar">
 					<div class="cb-lg-infobar-left">

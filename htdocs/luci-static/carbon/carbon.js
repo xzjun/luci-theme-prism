@@ -5545,7 +5545,7 @@
 	 * ------------------------------------------------------------------ */
 	const LOGIN_I18N = {
 		zh: {
-			arch: '架构：', firmware: '固件版本：',
+			firmware: '固件版本：',
 			account: '用户名（默认 root）', password: '管理员密码',
 			signIn: '登录', signingIn: '正在登录...',
 			auto: '自动（跟随系统）', light: '浅色模式', dark: '深色模式',
@@ -5554,7 +5554,7 @@
 			local: '本地', clearSky: '晴朗', cloudy: '多云', rain: '小雨', snow: '小雪'
 		},
 		en: {
-			arch: 'Arch: ', firmware: 'Firmware: ',
+			firmware: 'Firmware: ',
 			account: 'Username (default: root)', password: 'Administrator Password',
 			signIn: 'Sign In', signingIn: 'Signing in...',
 			auto: 'Auto (System)', light: 'Light Mode', dark: 'Dark Mode',
@@ -5940,7 +5940,7 @@
 					btn.classList.toggle('active', btn.getAttribute('data-lg-lang') === lang));
 			}
 			const arch = el('cb-lg-arch');
-			if (arch) arch.textContent = L().arch + arch.getAttribute('data-arch');
+			if (arch) arch.textContent = arch.getAttribute('data-arch');
 			const fw = el('cb-lg-firmware');
 			if (fw) fw.textContent = L().firmware + fw.getAttribute('data-firmware');
 			if (userInput) userInput.placeholder = L().account;

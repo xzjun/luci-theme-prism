@@ -969,12 +969,16 @@ body.cb-login {
 	--lg-field-scale: calc(.4 + .6 * var(--lg-card-opacity));
 	--lg-seg-scale: calc(.35 + .65 * var(--lg-card-opacity));
 	--lg-border-scale: calc(.5 + .5 * var(--lg-card-opacity));
-	/* Strong text halo at low opacity (preview look), easing off as
-	   the card fills in. */
-	--lg-text-shadow: 0 1px 14px rgba(255, 255, 255, calc(.25 + .67 * (1 - var(--lg-high)))), 0 0 2px rgba(255, 255, 255, calc(.2 + .65 * (1 - var(--lg-high))));
+	/* Multi-layer white halo (approved text-clarity preview): busy
+	   photo detail showing through the clear card made light-mode
+	   text look fuzzy, so primary/secondary/input text each get a
+	   stacked halo and secondary colours deepen. */
+	--lg-text-shadow: 0 1px 14px rgba(255, 255, 255, .95), 0 0 3px rgba(255, 255, 255, .95), 0 0 10px rgba(255, 255, 255, .9), 0 1px 2px rgba(255, 255, 255, .9);
+	--lg-text-shadow-2: 0 1px 12px rgba(255, 255, 255, .95), 0 0 3px rgba(255, 255, 255, .95), 0 0 8px rgba(255, 255, 255, .9);
+	--lg-input-shadow: 0 1px 10px rgba(255, 255, 255, .9), 0 0 3px rgba(255, 255, 255, .9);
 	--lg-text: #060911;
-	--lg-text-2: #0f172a;
-	--lg-text-3: #1e293b;
+	--lg-text-2: #020617;
+	--lg-text-3: #0f172a;
 	--lg-card-bg: linear-gradient(155deg,
 		rgba(255, 255, 255, calc(.34 * var(--lg-low) + .48 * var(--lg-high))),
 		rgba(255, 255, 255, calc(.28 * var(--lg-low) + .40 * var(--lg-high))) 50%,
@@ -989,9 +993,12 @@ body.cb-login {
 		rgba(255, 255, 255, .92), rgba(255, 255, 255, .35) 40%,
 		rgba(255, 255, 255, .3) 65%, rgba(255, 255, 255, .85));
 	--lg-glare: rgba(255, 255, 255, calc(.26 * var(--lg-low)));
-	/* Backdrop: blur .35px / saturate 150% / contrast 108% at the
-	   preview point, blur up to 24px at opacity 1, none at 0. */
-	--lg-blur: calc(.35px * var(--lg-low) + 23.65px * var(--lg-high));
+	/* Backdrop: light blur 2.5px / saturate 150% / contrast 108% at
+	   the preview point (2.5px tames busy photo detail behind the
+	   text without fogging), blur up to 24px at opacity 1, none at
+	   0. Dark keeps the clearer .35px preview blur below. */
+	--lg-blur: calc(2.5px * var(--lg-low) + 21.5px * var(--lg-high));
+	--lg-lens-blur: calc(2.5px * var(--lg-low) + 21.5px * var(--lg-high));
 	--lg-saturate: calc(100% + 50% * var(--lg-low) + 35% * var(--lg-high));
 	--lg-contrast: calc(100% + 8% * var(--lg-low));
 	--lg-field-bg: rgba(255, 255, 255, calc(.06 + .24 * var(--lg-low) + .15 * var(--lg-high)));
@@ -1038,6 +1045,10 @@ html.dark body.cb-login {
 	--lg-field-scale: calc(.75 + .25 * var(--lg-card-opacity));
 	--lg-seg-scale: calc(.6 + .4 * var(--lg-card-opacity));
 	--lg-text-shadow: 0 1px 14px rgba(0, 0, 0, calc(.3 + .55 * (1 - var(--lg-high)))), 0 0 2px rgba(0, 0, 0, calc(.25 + .5 * (1 - var(--lg-high))));
+	--lg-text-shadow-2: var(--lg-text-shadow);
+	--lg-input-shadow: var(--lg-text-shadow);
+	--lg-blur: calc(.35px * var(--lg-low) + 23.65px * var(--lg-high));
+	--lg-lens-blur: calc(.6px * var(--lg-low) + 23.4px * var(--lg-high));
 	--lg-text: #ffffff;
 	--lg-text-2: rgba(248, 250, 252, .95);
 	--lg-text-3: rgba(241, 245, 249, .88);
@@ -1201,7 +1212,7 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	   ultra-clear lens. Chromium gets real edge refraction when JS
 	   adds .cb-lg-refract-on after generating the displacement map;
 	   without JS this fallback alone still renders the glass card. */
-	-webkit-backdrop-filter: blur(calc(.6px * var(--lg-low) + 23.4px * var(--lg-high))) saturate(calc(100% + 65% * var(--lg-low) + 20% * var(--lg-high))) contrast(calc(100% + 6% * var(--lg-low)));
+	-webkit-backdrop-filter: blur(var(--lg-lens-blur)) saturate(calc(100% + 65% * var(--lg-low) + 20% * var(--lg-high))) contrast(calc(100% + 6% * var(--lg-low)));
 	backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) contrast(var(--lg-contrast));
 	transition:
 		background .55s cubic-bezier(.22, 1, .36, 1),
@@ -1365,7 +1376,7 @@ html.dark .cb-lg-avatar {
 }
 .cb-lg-arch {
 	margin: 4px 0 0;
-	text-shadow: var(--lg-text-shadow);
+	text-shadow: var(--lg-text-shadow-2);
 	font-family: var(--cb-mono);
 	font-size: 12px;
 	font-weight: 500;
@@ -1392,6 +1403,7 @@ html.dark .cb-lg-avatar {
 .cb-lg-infobar-left { min-width: 0; text-align: left; }
 .cb-lg-clock-row { display: flex; align-items: baseline; gap: 6px; }
 .cb-lg-clock {
+	text-shadow: var(--lg-text-shadow);
 	font-family: var(--cb-mono);
 	font-size: 15.5px;
 	font-weight: 700;
@@ -1399,7 +1411,7 @@ html.dark .cb-lg-avatar {
 	line-height: 1;
 	color: var(--lg-text);
 }
-.cb-lg-weekday { font-size: 11px; font-weight: 500; color: var(--lg-text); }
+.cb-lg-weekday { font-size: 11px; font-weight: 500; color: var(--lg-text); text-shadow: var(--lg-text-shadow-2); }
 .cb-lg-date-row {
 	display: flex;
 	align-items: center;
@@ -1407,6 +1419,7 @@ html.dark .cb-lg-avatar {
 	margin-top: 4px;
 	font-size: 10.5px;
 	color: var(--lg-text);
+	text-shadow: var(--lg-text-shadow-2);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -1442,6 +1455,7 @@ html.dark .cb-lg-weather-icon.cb-lg-w-snow { color: #67e8f9; }
 html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 .cb-lg-weather-text { display: flex; flex-direction: column; text-align: right; line-height: 1.25; }
 .cb-lg-weather-temp {
+	text-shadow: var(--lg-text-shadow);
 	font-family: var(--cb-mono);
 	font-size: 13px;
 	font-weight: 700;
@@ -1455,6 +1469,7 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	margin-top: 2px;
 	font-size: 10px;
 	color: var(--lg-text);
+	text-shadow: var(--lg-text-shadow-2);
 	white-space: nowrap;
 }
 .cb-lg-weather-desc svg { width: 10px; height: 10px; flex-shrink: 0; opacity: .8; }
@@ -1502,6 +1517,7 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	background: var(--lg-field-bg);
 	box-shadow: var(--lg-field-shadow);
 	color: var(--lg-text);
+	text-shadow: var(--lg-input-shadow);
 	font-size: 14px;
 }
 .cb-login-card .cbi-value-field input:focus {
@@ -1536,7 +1552,7 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	background: transparent;
 	box-shadow: none;
 	color: var(--lg-text);
-	text-shadow: var(--lg-text-shadow);
+	text-shadow: var(--lg-input-shadow);
 	font-size: 14px;
 	font-weight: 500;
 	outline: 0;
@@ -1731,7 +1747,7 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 html.dark .cb-lg-lang-btn svg { box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 0 0 1px rgba(255, 255, 255, .2); }
 .cb-lg-by {
 	margin: 10px 0 0;
-	text-shadow: var(--lg-text-shadow);
+	text-shadow: var(--lg-text-shadow-2);
 	font-size: 11px;
 	letter-spacing: .025em;
 	color: var(--lg-text-3);
@@ -1748,7 +1764,7 @@ html.dark .cb-lg-lang-btn svg { box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 0 0 1
 	font-size: 11px;
 	color: var(--lg-text-3);
 	text-align: center;
-	text-shadow: var(--lg-text-shadow);
+	text-shadow: var(--lg-text-shadow-2);
 }
 .cb-login-foot svg {
 	display: inline-block;
@@ -1759,6 +1775,16 @@ html.dark .cb-lg-lang-btn svg { box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 0 0 1
 	opacity: .8;
 }
 .cb-login-foot span { overflow-wrap: anywhere; }
+
+/* Light-mode secondary text sits heavier over photos (preview);
+   dark mode keeps its existing weights. */
+html:not(.dark) .cb-lg-arch,
+html:not(.dark) .cb-lg-date-row,
+html:not(.dark) .cb-lg-weather-desc,
+html:not(.dark) .cb-lg-by,
+html:not(.dark) .cb-login-foot { font-weight: 600; }
+html:not(.dark) .cb-lg-date-row,
+html:not(.dark) .cb-lg-weather-desc { color: #020617; }
 
 /* Card position setting (System → Carbon Theme Settings → Appearance).
    Left mode stretches the card into a near-full-height side panel with

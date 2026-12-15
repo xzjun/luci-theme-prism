@@ -58,11 +58,12 @@ test('no external CDN or web font anywhere on the login page', () => {
 
 test('glass card metrics match the design', () => {
 	assert.match(css, /border-radius: 32px/);
-	/* ultra-clear preview point (~0.2): blur .35px, saturate 150%,
-	   contrast 108%; Safari lens blur .6px / saturate 165% / 106% */
-	assert.match(css, /--lg-blur: calc\(\.35px \* var\(--lg-low\) \+ 23\.65px \* var\(--lg-high\)\);/);
+	/* preview point (~0.2): light blur 2.5px (text clarity over busy
+	   photos), dark keeps .35px; saturate 150%, contrast 108% */
+	assert.match(css, /--lg-blur: calc\(2\.5px \* var\(--lg-low\) \+ 21\.5px \* var\(--lg-high\)\);/);
+	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?--lg-blur: calc\(\.35px \* var\(--lg-low\) \+ 23\.65px \* var\(--lg-high\)\);/);
 	assert.match(css, /--lg-saturate: calc\(100% \+ 50% \* var\(--lg-low\) \+ 35% \* var\(--lg-high\)\);/);
-	assert.match(css, /-webkit-backdrop-filter: blur\(calc\(\.6px \* var\(--lg-low\)/);
+	assert.match(css, /-webkit-backdrop-filter: blur\(var\(--lg-lens-blur\)\)/);
 	assert.match(css, /\.cb-login-card\.cb-lg-refract-on \{\s*backdrop-filter: url\(#liquidGlassFilter\) blur\(var\(--lg-blur\)\) saturate\(var\(--lg-saturate\)\) contrast\(var\(--lg-contrast\)\);/);
 	assert.match(css, /html\.dark body\.cb-login/);
 	assert.match(css, /@keyframes cb-lg-silk/);
@@ -200,7 +201,7 @@ test('liquid-glass edge refraction: SVG displacement, no rainbow ring', () => {
 	assert.ok(!js.includes('cb-lg-refraction'));
 	/* refraction applies to the card backdrop itself, only once JS
 	   has generated the map; base card keeps the Safari CSS lens */
-	assert.match(css, /\.cb-login-card \{[\s\S]*?-webkit-backdrop-filter: blur\(calc\(\.6px/);
+	assert.match(css, /\.cb-login-card \{[\s\S]*?-webkit-backdrop-filter: blur\(var\(--lg-lens-blur\)\)/);
 	const login = js.slice(js.indexOf('initLoginPage'));
 	assert.ok(login.includes("CSS.supports('backdrop-filter', 'url(#liquidGlassFilter)')"));
 	assert.ok(login.includes("card.classList.add('cb-lg-refract-on')"));
@@ -228,8 +229,25 @@ test('liquid-glass edge refraction: SVG displacement, no rainbow ring', () => {
 	assert.match(css, /\.cb-login-wrap\.cb-lg-shake \{ animation: cb-lg-shake/);
 });
 
-test('version is 1.2.11-r1 everywhere', () => {
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.11$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.11-r1');
-	assert.ok(fs.existsSync('docs/releases/v1.2.11.md'));
+test('light text clarity halo and bare CPU line', () => {
+	/* multi-layer white halo, deepened secondary text (light only) */
+	assert.match(css, /--lg-text-shadow: 0 1px 14px rgba\(255, 255, 255, \.95\), 0 0 3px rgba\(255, 255, 255, \.95\), 0 0 10px rgba\(255, 255, 255, \.9\), 0 1px 2px rgba\(255, 255, 255, \.9\);/);
+	assert.match(css, /--lg-text-shadow-2: 0 1px 12px rgba\(255, 255, 255, \.95\), 0 0 3px rgba\(255, 255, 255, \.95\), 0 0 8px rgba\(255, 255, 255, \.9\);/);
+	assert.match(css, /--lg-input-shadow: 0 1px 10px rgba\(255, 255, 255, \.9\), 0 0 3px rgba\(255, 255, 255, \.9\);/);
+	assert.match(css, /--lg-text-2: #020617;/);
+	assert.match(css, /--lg-text-3: #0f172a;/);
+	assert.match(css, /html:not\(\.dark\) \.cb-lg-arch,[\s\S]*?font-weight: 600;/);
+	/* dark halo unchanged */
+	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?--lg-text-shadow: 0 1px 14px rgba\(0, 0, 0,/);
+	/* CPU line shows the value bare, no Arch prefix in either lang */
+	assert.ok(!header.includes('架构：') && !header.includes('Arch: '));
+	assert.ok(header.includes('data-arch="{{ entityencode(login_arch, true) }}">{{ entityencode(login_arch) }}'));
+	assert.ok(!js.includes('L().arch'));
+	assert.ok(js.includes("arch.textContent = arch.getAttribute('data-arch')"));
+});
+
+test('version is 1.2.12-r1 everywhere', () => {
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.12$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.12-r1');
+	assert.ok(fs.existsSync('docs/releases/v1.2.12.md'));
 });
