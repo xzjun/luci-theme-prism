@@ -958,61 +958,69 @@ body.cb-login {
 	   wallpaper; fields and segment controls keep a floor factor so
 	   they stay readable and tappable at 0. */
 	--lg-card-opacity: 1;
+	/* Opacity mapping: 0 = fully transparent, ~0.2 = the approved
+	   ultra-clear liquid-glass preview, 1 = a fuller frosted card
+	   (blur capped at 24px, less than the old 42px). --lg-low ramps
+	   0->1 over slider 0..0.2, --lg-high ramps 0->1 over 0.2..1;
+	   alphas/blur interpolate between the two looks. Edge refraction
+	   itself is NOT scaled, so it survives at opacity 0. */
+	--lg-low: clamp(0, calc(var(--lg-card-opacity) * 5), 1);
+	--lg-high: clamp(0, calc((var(--lg-card-opacity) - .2) * 1.25), 1);
 	--lg-field-scale: calc(.4 + .6 * var(--lg-card-opacity));
 	--lg-seg-scale: calc(.35 + .65 * var(--lg-card-opacity));
 	--lg-border-scale: calc(.5 + .5 * var(--lg-card-opacity));
-	--lg-text-shadow: 0 1px 14px rgba(255, 255, 255, calc((1 - var(--lg-card-opacity)) * .55));
-	--lg-text: #111827;
-	--lg-text-2: #5b6475;
-	--lg-text-3: #848d9e;
-	--lg-card-bg: linear-gradient(165deg, rgba(255, 255, 255, calc(.82 * var(--lg-card-opacity))), rgba(255, 255, 255, calc(.68 * var(--lg-card-opacity))));
+	/* Strong text halo at low opacity (preview look), easing off as
+	   the card fills in. */
+	--lg-text-shadow: 0 1px 14px rgba(255, 255, 255, calc(.25 + .67 * (1 - var(--lg-high)))), 0 0 2px rgba(255, 255, 255, calc(.2 + .65 * (1 - var(--lg-high))));
+	--lg-text: #060911;
+	--lg-text-2: #0f172a;
+	--lg-text-3: #1e293b;
+	--lg-card-bg: linear-gradient(155deg,
+		rgba(255, 255, 255, calc(.114 * var(--lg-low) + .706 * var(--lg-high))),
+		rgba(255, 255, 255, calc(.092 * var(--lg-low) + .588 * var(--lg-high))) 50%,
+		rgba(255, 255, 255, calc(.109 * var(--lg-low) + .571 * var(--lg-high))));
 	--lg-card-shadow:
-		0 28px 65px -12px rgba(31, 45, 90, calc(.16 * var(--lg-card-opacity))),
-		0 8px 24px -6px rgba(31, 45, 90, calc(.08 * var(--lg-card-opacity))),
-		inset 0 1.5px 1.5px rgba(255, 255, 255, calc(.95 * var(--lg-card-opacity))),
-		inset 0 -1px 1px rgba(255, 255, 255, calc(.45 * var(--lg-card-opacity)));
-	--lg-card-edge: linear-gradient(145deg, rgba(255, 255, 255, calc(.98 * var(--lg-card-opacity))), rgba(255, 255, 255, calc(.45 * var(--lg-card-opacity))) 50%, rgba(210, 224, 255, calc(.85 * var(--lg-card-opacity))));
-	--lg-glare: rgba(255, 255, 255, calc(.22 * var(--lg-card-opacity)));
-	/* Edge refraction ring: deliberately NOT scaled down with card
-	   opacity — the thicker the glass looks, the more transparent the
-	   card is (reference shots are near-fully transparent with a
-	   strong bent edge). Strength grows as opacity drops. */
-	--lg-refract-strength: calc(.4 + .6 * (1 - var(--lg-card-opacity)));
-	--lg-refract-ring: conic-gradient(from 215deg,
-		rgba(255, 255, 255, .6), rgba(186, 230, 253, .22) 18%,
-		rgba(255, 255, 255, .06) 38%, rgba(245, 208, 254, .18) 55%,
-		rgba(255, 255, 255, .5) 72%, rgba(191, 219, 254, .25) 88%,
-		rgba(255, 255, 255, .6));
-	--lg-refract-shadow:
-		inset 0 0 0 1px rgba(255, 255, 255, .65),
-		inset 0 2px 7px rgba(255, 255, 255, .55),
-		inset 0 -2px 7px rgba(96, 165, 250, .35),
-		inset 2px 0 7px rgba(251, 113, 133, .13),
-		inset -2px 0 7px rgba(56, 189, 248, .17),
-		inset 0 0 20px rgba(255, 255, 255, .22);
-	--lg-field-bg: rgba(255, 255, 255, calc(.72 * var(--lg-field-scale)));
-	--lg-field-bg-focus: rgba(255, 255, 255, calc(.96 * var(--lg-field-scale)));
-	--lg-field-border: rgba(15, 23, 42, calc(.08 * var(--lg-border-scale)));
-	--lg-field-shadow: inset 0 1px 2px rgba(15, 23, 42, .03);
-	--lg-field-focus-border: rgba(0, 122, 255, .65);
-	--lg-field-focus-ring: 0 0 0 3.5px rgba(0, 122, 255, .16);
-	--lg-placeholder: #8e96a4;
-	--lg-sep: rgba(15, 23, 42, calc(.06 * var(--lg-card-opacity)));
-	--lg-seg-bg: rgba(226, 232, 240, calc(.85 * var(--lg-seg-scale)));
-	--lg-seg-border: rgba(255, 255, 255, calc(.9 * var(--lg-border-scale)));
-	--lg-seg-shadow: inset 0 1px 2px rgba(15, 23, 42, .06);
-	--lg-thumb-bg: rgba(255, 255, 255, var(--lg-seg-scale));
-	--lg-thumb-shadow: 0 2px 6px rgba(15, 23, 42, .12), 0 1px 2px rgba(15, 23, 42, .06);
-	--lg-seg-text: #64748b;
+		0 24px 60px -12px rgba(15, 23, 42, .2),
+		0 6px 18px -6px rgba(15, 23, 42, .06),
+		inset 0 1px 1px rgba(255, 255, 255, .85);
+	/* 0.75px hairline gradient edge from the preview; kept at full
+	   strength at every opacity so the glass rim stays defined. */
+	--lg-card-edge: linear-gradient(145deg,
+		rgba(255, 255, 255, .92), rgba(255, 255, 255, .35) 40%,
+		rgba(255, 255, 255, .3) 65%, rgba(255, 255, 255, .85));
+	--lg-glare: rgba(255, 255, 255, calc(.26 * var(--lg-low)));
+	/* Backdrop: blur .35px / saturate 150% / contrast 108% at the
+	   preview point, blur up to 24px at opacity 1, none at 0. */
+	--lg-blur: calc(.35px * var(--lg-low) + 23.65px * var(--lg-high));
+	--lg-saturate: calc(100% + 50% * var(--lg-low) + 35% * var(--lg-high));
+	--lg-contrast: calc(100% + 8% * var(--lg-low));
+	--lg-field-bg: rgba(255, 255, 255, calc(.06 + .067 * var(--lg-low) + .323 * var(--lg-high)));
+	--lg-field-bg-focus: rgba(255, 255, 255, calc(.14 + .14 * var(--lg-low) + .42 * var(--lg-high)));
+	--lg-field-border: rgba(255, 255, 255, calc(.65 * var(--lg-border-scale) + .2 * var(--lg-high)));
+	--lg-field-shadow: 0 2px 8px rgba(15, 23, 42, .03), inset 0 .5px 1px rgba(255, 255, 255, .72);
+	--lg-field-focus-border: rgba(255, 255, 255, .95);
+	--lg-field-focus-ring: 0 0 0 3px rgba(255, 255, 255, .28);
+	--lg-placeholder: rgba(15, 23, 42, .65);
+	--lg-sep: rgba(0, 0, 0, calc(.08 * var(--lg-low)));
+	--lg-seg-bg: rgba(255, 255, 255, calc(.16 * var(--lg-seg-scale) + .3 * var(--lg-high)));
+	--lg-seg-border: rgba(255, 255, 255, calc(.85 * var(--lg-border-scale)));
+	--lg-seg-shadow: inset 0 1px 2px rgba(15, 23, 42, .04);
+	--lg-thumb-bg: rgba(255, 255, 255, calc(.92 * var(--lg-seg-scale)));
+	--lg-thumb-shadow: 0 2px 6px rgba(15, 23, 42, .14), 0 1px 2px rgba(15, 23, 42, .06);
+	--lg-seg-text: #475569;
 	--lg-seg-text-active: #0f172a;
-	--lg-lang-bg: rgba(15, 23, 42, calc(.06 * var(--lg-seg-scale)));
-	--lg-lang-border: rgba(15, 23, 42, calc(.05 * var(--lg-border-scale)));
-	--lg-lang-thumb-shadow: 0 2px 8px rgba(15, 23, 42, .12);
-	--lg-btn-bg: linear-gradient(180deg, #1684ff, #006ee6);
-	--lg-btn-bg-hover: linear-gradient(180deg, #248eff, #0077fa);
-	--lg-btn-border: rgba(255, 255, 255, .35);
-	--lg-btn-shadow: 0 10px 22px -6px rgba(0, 114, 245, .45), inset 0 1px 1px rgba(255, 255, 255, .45);
-	--lg-btn-shadow-hover: 0 14px 26px -6px rgba(0, 114, 245, .55), inset 0 1px 1px rgba(255, 255, 255, .55);
+	--lg-lang-bg: rgba(255, 255, 255, calc(.16 * var(--lg-seg-scale) + .3 * var(--lg-high)));
+	--lg-lang-border: rgba(255, 255, 255, calc(.85 * var(--lg-border-scale)));
+	--lg-lang-thumb-shadow: 0 2px 8px rgba(15, 23, 42, .12), 0 1px 2px rgba(15, 23, 42, .06);
+	--lg-lang-text: #1e293b;
+	--lg-lang-text-active: #060911;
+	/* Translucent glass submit (preview), not solid blue. */
+	--lg-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, .56), rgba(255, 255, 255, .28));
+	--lg-btn-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .42));
+	--lg-btn-border: rgba(255, 255, 255, .92);
+	--lg-btn-color: #060911;
+	--lg-btn-shadow: 0 8px 20px -6px rgba(15, 23, 42, .16), inset 0 1px 1.5px rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(255, 255, 255, .45);
+	--lg-btn-shadow-hover: 0 12px 24px -6px rgba(15, 23, 42, .22), inset 0 1px 2px rgba(255, 255, 255, 1);
 	--lg-error: #f43f5e;
 	color-scheme: light;
 	display: flex;
@@ -1029,53 +1037,47 @@ html.dark body.cb-login {
 	/* Dark field/segment alphas start low, so their floors sit higher. */
 	--lg-field-scale: calc(.75 + .25 * var(--lg-card-opacity));
 	--lg-seg-scale: calc(.6 + .4 * var(--lg-card-opacity));
-	--lg-text-shadow: 0 1px 14px rgba(0, 0, 0, calc((1 - var(--lg-card-opacity)) * .6));
-	--lg-text: #f8fafc;
-	--lg-text-2: rgba(226, 232, 240, .72);
-	--lg-text-3: rgba(203, 213, 225, .56);
-	--lg-card-bg: linear-gradient(165deg, rgba(30, 38, 66, calc(.54 * var(--lg-card-opacity))), rgba(19, 24, 44, calc(.48 * var(--lg-card-opacity))));
+	--lg-text-shadow: 0 1px 14px rgba(0, 0, 0, calc(.3 + .55 * (1 - var(--lg-high)))), 0 0 2px rgba(0, 0, 0, calc(.25 + .5 * (1 - var(--lg-high))));
+	--lg-text: #ffffff;
+	--lg-text-2: rgba(248, 250, 252, .95);
+	--lg-text-3: rgba(241, 245, 249, .88);
+	--lg-card-bg: linear-gradient(155deg,
+		rgba(8, 12, 24, calc(.222 * var(--lg-low) + .318 * var(--lg-high))),
+		rgba(5, 8, 18, calc(.154 * var(--lg-low) + .326 * var(--lg-high))) 50%,
+		rgba(10, 14, 28, calc(.199 * var(--lg-low) + .281 * var(--lg-high))));
 	--lg-card-shadow:
-		0 32px 75px -10px rgba(0, 0, 0, calc(.68 * var(--lg-card-opacity))),
-		0 0 42px rgba(105, 130, 255, calc(.12 * var(--lg-card-opacity))),
-		inset 0 1.5px 1.5px rgba(255, 255, 255, calc(.24 * var(--lg-card-opacity))),
-		inset 0 -1px 1px rgba(145, 168, 255, calc(.14 * var(--lg-card-opacity)));
-	--lg-card-edge: linear-gradient(135deg, rgba(175, 215, 255, calc(.62 * var(--lg-card-opacity))), rgba(255, 255, 255, calc(.14 * var(--lg-card-opacity))) 36%, rgba(190, 155, 255, calc(.36 * var(--lg-card-opacity))) 72%, rgba(235, 175, 255, calc(.65 * var(--lg-card-opacity))));
-	--lg-glare: rgba(185, 210, 255, calc(.14 * var(--lg-card-opacity)));
-	--lg-refract-ring: conic-gradient(from 215deg,
-		rgba(224, 242, 254, .55), rgba(125, 211, 252, .22) 18%,
-		rgba(255, 255, 255, .04) 38%, rgba(216, 180, 254, .2) 55%,
-		rgba(255, 255, 255, .45) 72%, rgba(165, 180, 252, .25) 88%,
-		rgba(224, 242, 254, .55));
-	--lg-refract-shadow:
-		inset 0 0 0 1px rgba(224, 242, 254, .55),
-		inset 0 2px 7px rgba(186, 230, 253, .45),
-		inset 0 -2px 7px rgba(99, 102, 241, .45),
-		inset 2px 0 7px rgba(244, 114, 182, .14),
-		inset -2px 0 7px rgba(56, 189, 248, .19),
-		inset 0 0 20px rgba(147, 197, 253, .18);
-	--lg-field-bg: rgba(255, 255, 255, calc(.07 * var(--lg-field-scale)));
-	--lg-field-bg-focus: rgba(255, 255, 255, calc(.11 * var(--lg-field-scale)));
-	--lg-field-border: rgba(255, 255, 255, calc(.15 * var(--lg-border-scale)));
-	--lg-field-shadow: inset 0 1px 1px rgba(255, 255, 255, .08);
-	--lg-field-focus-border: rgba(155, 195, 255, .65);
-	--lg-field-focus-ring: 0 0 0 3.5px rgba(130, 175, 255, .22);
-	--lg-placeholder: rgba(226, 232, 240, .56);
-	--lg-sep: rgba(255, 255, 255, calc(.1 * var(--lg-card-opacity)));
-	--lg-seg-bg: rgba(255, 255, 255, calc(.09 * var(--lg-seg-scale)));
-	--lg-seg-border: rgba(255, 255, 255, calc(.14 * var(--lg-border-scale)));
-	--lg-seg-shadow: inset 0 1px 2px rgba(0, 0, 0, .3);
-	--lg-thumb-bg: rgba(255, 255, 255, calc(.18 * var(--lg-seg-scale)));
-	--lg-thumb-shadow: 0 2px 8px rgba(0, 0, 0, .35), inset 0 1px 1px rgba(255, 255, 255, .25);
-	--lg-seg-text: rgba(226, 232, 240, .55);
+		0 30px 72px -10px rgba(0, 0, 0, .58),
+		inset 0 1px 1px rgba(255, 255, 255, .42);
+	--lg-card-edge: linear-gradient(145deg,
+		rgba(255, 255, 255, .58), rgba(255, 255, 255, .18) 40%,
+		rgba(255, 255, 255, .15) 65%, rgba(255, 255, 255, .48));
+	--lg-glare: rgba(185, 210, 255, calc(.16 * var(--lg-low)));
+	--lg-field-bg: rgba(6, 10, 20, calc(.08 + .082 * var(--lg-low) + .238 * var(--lg-high)));
+	--lg-field-bg-focus: rgba(10, 15, 30, calc(.16 + .2 * var(--lg-low) + .24 * var(--lg-high)));
+	--lg-field-border: rgba(255, 255, 255, calc(.2 * var(--lg-border-scale) + .1 * var(--lg-high)));
+	--lg-field-shadow: 0 4px 12px rgba(0, 0, 0, .16), inset 0 .5px 1px rgba(255, 255, 255, .18);
+	--lg-field-focus-border: rgba(165, 205, 255, .75);
+	--lg-field-focus-ring: 0 0 0 3px rgba(130, 175, 255, .2);
+	--lg-placeholder: rgba(226, 232, 240, .62);
+	--lg-sep: rgba(255, 255, 255, calc(.14 * var(--lg-low)));
+	--lg-seg-bg: rgba(6, 10, 20, calc(.28 * var(--lg-seg-scale) + .22 * var(--lg-high)));
+	--lg-seg-border: rgba(255, 255, 255, calc(.26 * var(--lg-border-scale)));
+	--lg-seg-shadow: inset 0 1px 2px rgba(0, 0, 0, .25);
+	--lg-thumb-bg: rgba(255, 255, 255, calc(.22 * var(--lg-seg-scale)));
+	--lg-thumb-shadow: 0 2px 8px rgba(0, 0, 0, .35), inset 0 1px 1px rgba(255, 255, 255, .28);
+	--lg-seg-text: rgba(226, 232, 240, .65);
 	--lg-seg-text-active: #fff;
-	--lg-lang-bg: rgba(255, 255, 255, calc(.07 * var(--lg-seg-scale)));
-	--lg-lang-border: rgba(255, 255, 255, calc(.14 * var(--lg-border-scale)));
-	--lg-lang-thumb-shadow: 0 2px 10px rgba(0, 0, 0, .32), inset 0 1px 1px rgba(255, 255, 255, .25);
-	--lg-btn-bg: linear-gradient(135deg, rgba(140, 195, 255, .32), rgba(115, 135, 235, .24) 50%, rgba(195, 145, 245, .32));
-	--lg-btn-bg-hover: linear-gradient(135deg, rgba(165, 210, 255, .42), rgba(135, 155, 250, .32) 50%, rgba(215, 165, 255, .42));
+	--lg-lang-bg: rgba(6, 10, 20, calc(.28 * var(--lg-seg-scale) + .22 * var(--lg-high)));
+	--lg-lang-border: rgba(255, 255, 255, calc(.26 * var(--lg-border-scale)));
+	--lg-lang-thumb-shadow: 0 2px 10px rgba(0, 0, 0, .32), inset 0 1px 1px rgba(255, 255, 255, .28);
+	--lg-lang-text: rgba(226, 232, 240, .72);
+	--lg-lang-text-active: #fff;
+	--lg-btn-bg: linear-gradient(135deg, rgba(140, 195, 255, .28), rgba(115, 135, 235, .22) 50%, rgba(195, 145, 245, .28));
+	--lg-btn-bg-hover: linear-gradient(135deg, rgba(165, 210, 255, .4), rgba(135, 155, 250, .3) 50%, rgba(215, 165, 255, .4));
 	--lg-btn-border: rgba(205, 225, 255, .48);
-	--lg-btn-shadow: 0 10px 28px -6px rgba(105, 130, 255, .35), inset 0 1px 1.5px rgba(255, 255, 255, .45);
-	--lg-btn-shadow-hover: 0 14px 32px -6px rgba(135, 160, 255, .48), inset 0 1px 2px rgba(255, 255, 255, .65);
+	--lg-btn-color: #fff;
+	--lg-btn-shadow: 0 10px 28px -6px rgba(15, 23, 42, .42), inset 0 1px 1.5px rgba(255, 255, 255, .42);
+	--lg-btn-shadow-hover: 0 14px 32px -6px rgba(135, 160, 255, .45), inset 0 1px 2px rgba(255, 255, 255, .62);
 	--lg-error: #fb7185;
 	color-scheme: dark;
 	background: #070b18;
@@ -1176,9 +1178,8 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	z-index: 3;
 	width: 100%;
 	max-width: 392px;
-	/* Tilt/shake transform the wrap, not the card, so the sibling
-	   refraction layer (Chromium backdrop displacement) stays glued
-	   to the card edge while it moves. */
+	/* Tilt/shake transform the wrap, not the card, so the card's
+	   backdrop refraction stays glued to its edge while it moves. */
 	transition: transform .2s ease-out;
 }
 .cb-login-card {
@@ -1190,62 +1191,31 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	border-radius: 32px;
 	background: var(--lg-card-bg);
 	box-shadow: var(--lg-card-shadow);
-	-webkit-backdrop-filter: blur(calc(42px * var(--lg-card-opacity))) saturate(calc(100% + 85% * var(--lg-card-opacity)));
-	backdrop-filter: blur(calc(42px * var(--lg-card-opacity))) saturate(calc(100% + 85% * var(--lg-card-opacity)));
+	/* Safari/iOS fallback (no backdrop-filter: url() support):
+	   ultra-clear lens. Chromium gets real edge refraction when JS
+	   adds .cb-lg-refract-on after generating the displacement map;
+	   without JS this fallback alone still renders the glass card. */
+	-webkit-backdrop-filter: blur(calc(.6px * var(--lg-low) + 23.4px * var(--lg-high))) saturate(calc(100% + 65% * var(--lg-low) + 20% * var(--lg-high))) contrast(calc(100% + 6% * var(--lg-low)));
+	backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) contrast(var(--lg-contrast));
 	transition:
 		background .55s cubic-bezier(.22, 1, .36, 1),
 		box-shadow .55s cubic-bezier(.22, 1, .36, 1);
+}
+/* Real thick-glass edge refraction (Chromium, JS-enhanced): the
+   SVG filter bends the backdrop in the outer 32px bevel band only
+   (R/G/B scales 56/54/52 for a whisper of chromatic fringe); the
+   centre stays undistorted. Applied at every card opacity,
+   including 0. */
+.cb-login-card.cb-lg-refract-on {
+	backdrop-filter: url(#liquidGlassFilter) blur(var(--lg-blur)) saturate(var(--lg-saturate)) contrast(var(--lg-contrast));
 }
 .cb-login-card::before {
 	content: "";
 	position: absolute;
 	inset: 0;
 	border-radius: 32px;
-	padding: 1.5px;
+	padding: .75px;
 	background: var(--lg-card-edge);
-	-webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-	-webkit-mask-composite: xor;
-	mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-	mask-composite: exclude;
-	pointer-events: none;
-}
-/* Thick-glass edge refraction, CSS layer (every browser, incl.
-   Safari/iOS which cannot do backdrop-filter: url()): a chromatic
-   conic ring masked to the outer ~16px, blurred so it reads as bent
-   light with red/blue fringing, plus inset highlight/shade lines.
-   Chromium additionally gets a real SVG-displacement layer
-   (.cb-lg-refraction, added by JS) on top of this. */
-.cb-login-card::after {
-	content: "";
-	position: absolute;
-	inset: -4px;
-	z-index: 1;
-	border-radius: 36px;
-	padding: 20px;
-	background: var(--lg-refract-ring);
-	box-shadow: var(--lg-refract-shadow);
-	opacity: var(--lg-refract-strength);
-	filter: blur(6px) saturate(1.35);
-	-webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-	-webkit-mask-composite: xor;
-	mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-	mask-composite: exclude;
-	pointer-events: none;
-}
-/* Real edge refraction (Chromium only, element injected by JS):
-   sibling of the card — a child could not sample the wallpaper,
-   the card's own backdrop-filter makes it a backdrop root. Masked
-   to the outer 18px so the centre is never distorted; the SVG
-   displacement map bends the backdrop outward like a bevel and
-   splits R/G/B scales for chromatic aberration. */
-.cb-lg-refraction {
-	position: absolute;
-	inset: 0;
-	z-index: 2;
-	border-radius: 32px;
-	padding: 18px;
-	box-sizing: border-box;
-	clip-path: inset(0 round 32px);
 	-webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
 	-webkit-mask-composite: xor;
 	mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -1284,12 +1254,12 @@ body.cb-lg-enhanced .cb-lg-js-only { visibility: visible; }
 	width: 96px;
 	height: 32px;
 	padding: 3px;
-	border: 1px solid var(--lg-seg-border);
+	border: .75px solid var(--lg-seg-border);
 	border-radius: 9999px;
 	background: var(--lg-seg-bg);
 	box-shadow: var(--lg-seg-shadow);
-	-webkit-backdrop-filter: blur(18px);
-	backdrop-filter: blur(18px);
+	-webkit-backdrop-filter: blur(6px);
+	backdrop-filter: blur(6px);
 	/* Clip the sliding thumb to the pill: on iOS Safari the elastic
 	   overshoot (and button tap painting) otherwise leaks a square
 	   grey rectangle past the rounded edge mid-animation. */
@@ -1304,7 +1274,7 @@ body.cb-lg-enhanced .cb-lg-js-only { visibility: visible; }
 	left: 3px;
 	width: 30px;
 	height: 24px;
-	border-radius: 9px;
+	border-radius: 9999px;
 	background: var(--lg-thumb-bg);
 	box-shadow: var(--lg-thumb-shadow);
 	/* Gentler overshoot than the design draft: 1.45 pushed the thumb
@@ -1407,7 +1377,7 @@ html.dark .cb-lg-avatar {
 	width: 100%;
 	margin-bottom: 16px;
 	padding: 10px 14px;
-	border: 1px solid var(--lg-field-border);
+	border: .75px solid var(--lg-field-border);
 	border-radius: 16px;
 	background: var(--lg-field-bg);
 	box-shadow: var(--lg-field-shadow);
@@ -1442,7 +1412,7 @@ html.dark .cb-lg-avatar {
 	gap: 8px;
 	flex-shrink: 0;
 	padding-left: 10px;
-	border-left: 1px solid var(--lg-field-border);
+	border-left: 1px solid var(--lg-sep);
 }
 .cb-lg-weather.cb-lg-weather-on { display: flex; }
 .cb-lg-weather-icon {
@@ -1540,7 +1510,7 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 .cb-lg-fields { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 .cb-lg-input-wrap {
 	position: relative;
-	border: 1px solid var(--lg-field-border);
+	border: .75px solid var(--lg-field-border);
 	border-radius: 16px;
 	background: var(--lg-field-bg);
 	box-shadow: var(--lg-field-shadow);
@@ -1560,8 +1530,9 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	background: transparent;
 	box-shadow: none;
 	color: var(--lg-text);
+	text-shadow: var(--lg-text-shadow);
 	font-size: 14px;
-	font-weight: 450;
+	font-weight: 500;
 	outline: 0;
 	transition: color .3s ease;
 }
@@ -1647,11 +1618,12 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	height: auto;
 	margin: 0;
 	padding: 13px 20px;
-	border: 1px solid var(--lg-btn-border);
+	border: .75px solid var(--lg-btn-border);
 	border-radius: 16px;
 	background: var(--lg-btn-bg);
 	box-shadow: var(--lg-btn-shadow);
-	color: #fff;
+	color: var(--lg-btn-color);
+	text-shadow: var(--lg-text-shadow);
 	font-size: 15px;
 	font-weight: 600;
 	letter-spacing: .01em;
@@ -1663,7 +1635,7 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	transform: translateY(-1px);
 	background: var(--lg-btn-bg-hover);
 	box-shadow: var(--lg-btn-shadow-hover);
-	color: #fff;
+	color: var(--lg-btn-color);
 	text-decoration: none;
 }
 .cb-login-card .cb-lg-submit:active { transform: scale(.985); }
@@ -1679,10 +1651,10 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	position: relative;
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	width: 216px;
+	width: 214px;
 	height: 38px;
-	padding: 3px;
-	border: 1px solid var(--lg-lang-border);
+	padding: 3.5px;
+	border: .75px solid var(--lg-lang-border);
 	border-radius: 9999px;
 	background: var(--lg-lang-bg);
 	overflow: hidden;
@@ -1692,10 +1664,10 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 }
 .cb-lg-lang-thumb {
 	position: absolute;
-	top: 3px;
-	left: 3px;
-	width: calc(50% - 3px);
-	height: calc(100% - 6px);
+	top: 3.5px;
+	left: 3.5px;
+	width: calc(50% - 3.5px);
+	height: calc(100% - 7px);
 	border-radius: 9999px;
 	background: var(--lg-thumb-bg);
 	box-shadow: var(--lg-lang-thumb-shadow);
@@ -1719,10 +1691,10 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	border: 0;
 	border-radius: 9999px;
 	background: transparent;
-	color: var(--lg-seg-text);
+	color: var(--lg-lang-text);
 	font: inherit;
 	font-size: 13px;
-	font-weight: 600;
+	font-weight: 500;
 	cursor: pointer;
 	-webkit-appearance: none;
 	appearance: none;
@@ -1730,7 +1702,7 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	outline: none;
 	transition: color .3s ease;
 }
-.cb-lg-lang-btn.active { color: var(--lg-seg-text-active); }
+.cb-lg-lang-btn.active { color: var(--lg-lang-text-active); font-weight: 600; }
 .cb-lg-lang-btn svg {
 	width: 16px;
 	height: 16px;

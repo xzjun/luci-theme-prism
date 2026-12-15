@@ -53,7 +53,12 @@ test('no external CDN or web font anywhere on the login page', () => {
 
 test('glass card metrics match the design', () => {
 	assert.match(css, /border-radius: 32px/);
-	assert.match(css, /backdrop-filter: blur\(calc\(42px \* var\(--lg-card-opacity\)\)\) saturate\(calc\(100% \+ 85% \* var\(--lg-card-opacity\)\)\)/);
+	/* ultra-clear preview point (~0.2): blur .35px, saturate 150%,
+	   contrast 108%; Safari lens blur .6px / saturate 165% / 106% */
+	assert.match(css, /--lg-blur: calc\(\.35px \* var\(--lg-low\) \+ 23\.65px \* var\(--lg-high\)\);/);
+	assert.match(css, /--lg-saturate: calc\(100% \+ 50% \* var\(--lg-low\) \+ 35% \* var\(--lg-high\)\);/);
+	assert.match(css, /-webkit-backdrop-filter: blur\(calc\(\.6px \* var\(--lg-low\)/);
+	assert.match(css, /\.cb-login-card\.cb-lg-refract-on \{\s*backdrop-filter: url\(#liquidGlassFilter\) blur\(var\(--lg-blur\)\) saturate\(var\(--lg-saturate\)\) contrast\(var\(--lg-contrast\)\);/);
 	assert.match(css, /html\.dark body\.cb-login/);
 	assert.match(css, /@keyframes cb-lg-silk/);
 	assert.match(css, /prefers-reduced-motion/);
@@ -137,45 +142,64 @@ test('login card opacity setting scales the glass, fields keep a floor', () => {
 	assert.ok(header.includes('bg_lines[8]'));
 	assert.ok(header.includes('style="--lg-card-opacity:{{ login_opacity }}"'));
 	assert.ok(header.includes('/^(0(\\.[0-9]{1,2})?|1(\\.0{1,2})?)$/'), 'opacity whitelist regex');
-	/* CSS: default 1 (current look), card alphas scale with the variable */
+	/* CSS: slider mapping 0 = transparent, ~0.2 = ultra-clear
+	   preview alphas, 1 = fuller frost (blur capped below old 42px) */
 	assert.match(css, /--lg-card-opacity: 1;/);
-	assert.match(css, /--lg-card-bg: linear-gradient\(165deg, rgba\(255, 255, 255, calc\(\.82 \* var\(--lg-card-opacity\)\)\)/);
-	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?--lg-card-bg: linear-gradient\(165deg, rgba\(30, 38, 66, calc\(\.54 \* var\(--lg-card-opacity\)\)\)/);
-	assert.match(css, /--lg-card-edge: linear-gradient\(145deg, rgba\(255, 255, 255, calc\(\.98 \* var\(--lg-card-opacity\)\)\)/);
-	/* fields/segments keep a readability floor instead of going invisible */
-	assert.match(css, /--lg-field-scale: calc\(\.4 \+ \.6 \* var\(--lg-card-opacity\)\);/);
-	assert.match(css, /--lg-field-bg: rgba\(255, 255, 255, calc\(\.72 \* var\(--lg-field-scale\)\)\);/);
-	assert.match(css, /--lg-seg-scale: calc\(\.35 \+ \.65 \* var\(--lg-card-opacity\)\);/);
+	assert.match(css, /--lg-low: clamp\(0, calc\(var\(--lg-card-opacity\) \* 5\), 1\);/);
+	assert.match(css, /--lg-high: clamp\(0, calc\(\(var\(--lg-card-opacity\) - \.2\) \* 1\.25\), 1\);/);
+	assert.match(css, /rgba\(255, 255, 255, calc\(\.114 \* var\(--lg-low\) \+ \.706 \* var\(--lg-high\)\)\)/);
+	assert.match(css, /rgba\(255, 255, 255, calc\(\.092 \* var\(--lg-low\)/);
+	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?rgba\(8, 12, 24, calc\(\.222 \* var\(--lg-low\)/);
+	assert.match(css, /rgba\(5, 8, 18, calc\(\.154 \* var\(--lg-low\)/);
+	/* 0.75px hairline edge at full strength at every opacity */
+	assert.match(css, /--lg-card-edge: linear-gradient\(145deg,\s*rgba\(255, 255, 255, \.92\), rgba\(255, 255, 255, \.35\) 40%/);
+	assert.match(css, /\.cb-login-card::before \{[\s\S]*?padding: \.75px;/);
+	/* controls: preview alphas .127 light / .162 dark at ~0.2,
+	   readability floor at 0 */
+	assert.match(css, /--lg-field-bg: rgba\(255, 255, 255, calc\(\.06 \+ \.067 \* var\(--lg-low\)/);
+	assert.match(css, /--lg-field-bg: rgba\(6, 10, 20, calc\(\.08 \+ \.082 \* var\(--lg-low\)/);
+	/* translucent glass submit, dark text in light mode */
+	assert.match(css, /--lg-btn-bg: linear-gradient\(180deg, rgba\(255, 255, 255, \.56\), rgba\(255, 255, 255, \.28\)\);/);
+	assert.match(css, /--lg-btn-color: #060911;/);
 });
 
-test('thick-glass edge refraction: CSS ring everywhere, SVG displacement on Chromium', () => {
-	/* CSS fallback ring (Safari/iOS): chromatic conic gradient masked
-	   to the edge band, strength grows as card opacity drops so the
-	   rim stays visible at opacity 0 */
-	assert.match(css, /--lg-refract-strength: calc\(\.4 \+ \.6 \* \(1 - var\(--lg-card-opacity\)\)\);/);
-	assert.match(css, /--lg-refract-ring: conic-gradient\(from 215deg/);
-	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?--lg-refract-ring: conic-gradient/);
-	assert.match(css, /\.cb-login-card::after \{[\s\S]*?background: var\(--lg-refract-ring\);[\s\S]*?opacity: var\(--lg-refract-strength\);[\s\S]*?mask-composite: exclude;/);
-	assert.match(css, /--lg-refract-shadow:[\s\S]*?inset 2px 0 7px rgba\(251, 113, 133/);
-	/* Chromium layer: sibling overlay masked to the outer 18px */
-	assert.match(css, /\.cb-lg-refraction \{[\s\S]*?padding: 18px;[\s\S]*?clip-path: inset\(0 round 32px\);[\s\S]*?pointer-events: none;/);
-	/* JS: feature-detected, locally generated displacement map,
-	   per-channel scales for chromatic aberration, resize-aware */
+test('liquid-glass edge refraction: SVG displacement, no rainbow ring', () => {
+	/* v1.2.9 chromatic conic ring is gone everywhere */
+	assert.ok(!css.includes('conic-gradient'), 'no conic dispersion ring');
+	assert.ok(!css.includes('cb-lg-refraction'), 'no sibling overlay layer');
+	assert.ok(!js.includes('cb-lg-refraction'));
+	/* refraction applies to the card backdrop itself, only once JS
+	   has generated the map; base card keeps the Safari CSS lens */
+	assert.match(css, /\.cb-login-card \{[\s\S]*?-webkit-backdrop-filter: blur\(calc\(\.6px/);
 	const login = js.slice(js.indexOf('initLoginPage'));
-	assert.ok(login.includes("CSS.supports('backdrop-filter', 'url(#cb-lg-refract)')"));
-	assert.ok(login.includes('feDisplacementMap') && login.includes('feColorMatrix'));
-	assert.ok(login.includes("layer.className = 'cb-lg-refraction'"));
-	assert.ok(login.includes('wrap.appendChild(layer)'), 'sibling of card, not child');
+	assert.ok(login.includes("CSS.supports('backdrop-filter', 'url(#liquidGlassFilter)')"));
+	assert.ok(login.includes("card.classList.add('cb-lg-refract-on')"));
+	/* approved preview filter: gaussian 1.0, R/G/B 56/54/52,
+	   edgeMode duplicate, colour-matrix channel split */
+	assert.ok(login.includes('stdDeviation="1.0"'));
+	for (const scale of [56, 54, 52])
+		assert.ok(login.includes("chan('" + ['red', 'green', 'blue'][[56, 54, 52].indexOf(scale)] + "', " + scale + ','),
+			'displacement scale ' + scale);
+	assert.ok(login.includes('edgeMode="duplicate"'));
+	assert.ok(login.includes('feColorMatrix') && login.includes('feDisplacementMap'));
+	/* SDF normal map: 32px bevel, pow(t,1.4), full normal at rim,
+	   2x supersampling, regenerated on load + resize */
+	assert.ok(login.includes('const radius = 32 * dpr, bevel = 32 * dpr;'));
+	assert.ok(login.includes('const t = sd <= 0 ? 1 : 1 - sd / bevel;'));
+	assert.ok(login.includes('Math.pow(t, 1.4)'));
+	assert.ok(login.includes("c.toDataURL('image/png')"), 'map generated locally, no external asset');
+	assert.ok(login.includes("window.addEventListener('load', render)"));
 	assert.ok(login.includes('ResizeObserver'));
-	assert.ok(login.includes('c.toDataURL()'), 'map generated locally, no external asset');
-	/* tilt/shake move the wrap so the refraction layer follows */
+	/* engines that lie about support lose the class again */
+	assert.ok(login.includes("card.classList.remove('cb-lg-refract-on')"));
+	/* tilt/shake move the wrap so card refraction follows */
 	assert.ok(login.includes('wrap.style.transform'));
 	assert.ok(login.includes("wrap.classList.add('cb-lg-shake')"));
 	assert.match(css, /\.cb-login-wrap\.cb-lg-shake \{ animation: cb-lg-shake/);
 });
 
-test('version is 1.2.9-r1 everywhere', () => {
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.9$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.9-r1');
-	assert.ok(fs.existsSync('docs/releases/v1.2.9.md'));
+test('version is 1.2.10-r1 everywhere', () => {
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.10$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.10-r1');
+	assert.ok(fs.existsSync('docs/releases/v1.2.10.md'));
 });
