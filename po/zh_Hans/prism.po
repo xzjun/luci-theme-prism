@@ -129,10 +129,6 @@ msgid "Added"
 msgstr "已添加"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals."
-msgstr "按主机聚合 OpenClash 连接；分类由主机名推断。速率为连接总量采样差分。"
-
-#: htdocs/luci-static/prism/dashboard.js
 msgid "Aggregated from OpenClash connections"
 msgstr "OpenClash 连接聚合"
 
@@ -746,10 +742,6 @@ msgstr "简洁菜单配置无效。"
 msgid "Invalid update request."
 msgstr "更新请求无效。"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "IP-only connections"
-msgstr "仅 IP 连接"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
 msgstr "IPK 更新通过 HTTPS 下载，并核对发布文件的 SHA-256 和大小。"
@@ -1081,6 +1073,10 @@ msgid "Open the external NAT test in a new window"
 msgstr "在新窗口打开外部 NAT 测试"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash connections contain no recognised application traffic."
+msgstr "OpenClash 连接中没有可识别的应用流量。"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash controller authentication failed; check the dashboard secret."
 msgstr "OpenClash 控制器认证失败，请检查管理页面密钥。"
 
@@ -1091,10 +1087,6 @@ msgstr "OpenClash 控制器无响应，请确认 OpenClash 正在运行。"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash is disabled; enable it to identify applications."
 msgstr "OpenClash 未启用，启用后才能识别应用。"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "OpenClash reported no live connections with a host name."
-msgstr "OpenClash 当前没有带主机名的活跃连接。"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash reported no live connections."
@@ -1218,6 +1210,10 @@ msgstr "设备使用了随机 MAC 地址，无法通过 MAC 识别品牌"
 #: htdocs/luci-static/prism/prism.js
 msgid "Reboot"
 msgstr "重启"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Recognised applications only, aggregated by host from OpenClash connections; system, CDN, advertising and IP-only traffic is filtered out. Rates are sampled from connection totals."
+msgstr "只统计可识别的应用，按主机聚合 OpenClash 连接；系统、CDN、广告和仅 IP 流量已过滤。速率为连接总量采样差分。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Refresh now"

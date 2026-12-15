@@ -1173,16 +1173,6 @@
 	 * this theme does not bundle) there is no honest source and the card
 	 * says so instead of inventing applications. Category is a keyword
 	 * heuristic over the host name and is labelled as inferred. */
-	var APP_CATEGORY = [
-		['media', /youtube|googlevideo|netflix|bilibili|iqiyi|youku|tencentvideo|v\.qq|douyin|tiktok|twitch|spotify|music|video|cdn\S*(mp4|m3u8)|hls|live/i],
-		['game', /steam|epicgames|battle\.net|blizzard|riot|leagueoflegends|roblox|minecraft|playstation|xbox|nintendo|game|download|torrent|aria2|115\.com|aliyundrive|baidupcs/i],
-		['social', /weixin|wechat|qq\.com|telegram|whatsapp|facebook|instagram|twitter|discord|slack|zoom|teams|feishu|dingtalk|icloud|drive\.google|dropbox|onedrive/i]
-	];
-	function classifyApp(host) {
-		for (var i = 0; i < APP_CATEGORY.length; i++)
-			if (APP_CATEGORY[i][1].test(host || '')) return APP_CATEGORY[i][0];
-		return 'other';
-	}
 	function appCategoryLabel(key) {
 		if (key === 'media') return t('Streaming media');
 		if (key === 'game') return t('Games / downloads');
@@ -1195,11 +1185,27 @@
 	 * and shown with the app name and a real brand glyph icon (monogram fallback),
 	 * never as a bare domain. Order matters: specific rules first
 	 * (Tencent Video / WeChat before generic QQ, YouTube before
-	 * Google). Unknown hosts group by registrable domain and show its
-	 * capitalised name. [key, name, category, colour, monogram, host] */
+	 * Google). Only recognised applications become tiles: IP-only
+	 * connections, unknown hosts and system / CDN / advertising
+	 * infrastructure (Windows Update, Edge components, gvt2, …)
+	 * are filtered out instead of standing in as fake apps.
+	 * [key, name, category, colour, monogram, host, fg?] — fg is the
+	 * glyph/monogram colour for light brand backgrounds (Snapchat…). */
 	var APP_RULES = [
 		['youtube', 'YouTube', 'media', '#ff0033', '\u25b6', /(^|\.)(youtube\.com|youtube-nocookie\.com|googlevideo\.com|ytimg\.com|youtu\.be)$/],
-		['netflix', 'Netflix', 'media', '#e50914', 'N', /(^|\.)(netflix\.com|nflxvideo\.net|nflximg\.net|nflxext\.com)$/],
+		['netflix', 'Netflix', 'media', '#e50914', 'N', /(^|\.)(netflix\.com|nflxvideo\.net|nflximg\.net|nflxext\.com|nflxso\.net)$/],
+		['appletv', 'Apple TV+', 'media', '#000000', '', /(^|\.)(tv\.apple\.com|appletv\.apple\.com)$/],
+		['applemusic', 'Apple Music', 'media', '#fa2d48', '', /(^|\.)music\.apple\.com$/],
+		['max', 'Max', 'media', '#002be7', 'M', /(^|\.)(max\.com|hbomax\.com|hbo\.com)$/],
+		['paramountplus', 'Paramount+', 'media', '#0064ff', 'P+', /(^|\.)(paramountplus\.com|paramount\.com)$/],
+		['crunchyroll', 'Crunchyroll', 'media', '#f47521', 'C', /(^|\.)(crunchyroll\.com|vrv\.co)$/],
+		['hulu', 'Hulu', 'media', '#0b7a55', 'H', /(^|\.)(hulu\.com|huluim\.com)$/],
+		['disneyplus', 'Disney+', 'media', '#113ccf', 'D+', /(^|\.)(disneyplus\.com|disney-plus\.net|dssott\.com)$/],
+		['primevideo', 'Prime Video', 'media', '#00a8e1', 'PV', /(^|\.)(primevideo\.com|aiv-cdn\.net|pv-cdn\.net)$/],
+		['peacock', 'Peacock', 'media', '#000000', 'P', /(^|\.)peacocktv\.com$/],
+		['vimeo', 'Vimeo', 'media', '#1ab7ea', 'V', /(^|\.)(vimeo\.com|vimeocdn\.com)$/],
+		['soundcloud', 'SoundCloud', 'media', '#ff5500', 'S', /(^|\.)(soundcloud\.com|sndcdn\.com)$/],
+		['telustvplus', 'Telus TV+', 'media', '#4b286d', 'T', /(^|\.)telustvplus\.com$/],
 		['bilibili', '\u54d4\u54e9\u54d4\u54e9', 'media', '#00a1d6', '\u54d4', /(^|\.)(bilibili\.com|bilivideo\.com|hdslb\.com|biliapi\.net)$/],
 		['douyin', '\u6296\u97f3', 'media', '#161823', '\u6296', /(^|\.)(douyin\.com|douyinvod\.com|douyinpic\.com|snssdk\.com)$/],
 		['tiktok', 'TikTok', 'media', '#161823', 'T', /(^|\.)(tiktok\.com|tiktokcdn\.com|tiktokv\.com|musical\.ly)$/],
@@ -1209,68 +1215,194 @@
 		['spotify', 'Spotify', 'media', '#1db954', 'S', /(^|\.)(spotify\.com|scdn\.co|spotifycdn\.com)$/],
 		['neteasemusic', '\u7f51\u6613\u4e91\u97f3\u4e50', 'media', '#d33a31', '\u4e91', /(^|\.)(music\.163\.com|music\.126\.net|netease\.com)$/],
 		['twitch', 'Twitch', 'media', '#9146ff', 'T', /(^|\.)(twitch\.tv|ttvnw\.net|jtvnw\.net)$/],
-		['steam', 'Steam', 'game', '#1b2838', 'S', /(^|\.)(steampowered\.com|steamcontent\.com|steamstatic\.com|steamcommunity\.com|steamcdn-a\.akamaihd\.net)$/],
+		['huya', '\u864e\u7259', 'media', '#ff8c00', '\u864e', /(^|\.)(huya\.com|msstatic\.com)$/],
+		['douyu', '\u6597\u9c7c', 'media', '#ff5d23', '\u6597', /(^|\.)(douyu\.com|douyucdn\.cn)$/],
+		['kuaishou', '\u5feb\u624b', 'media', '#ff4906', '\u5feb', /(^|\.)(kuaishou\.com|kwimgs\.com|gifshow\.com)$/],
+		['qqmusic', 'QQ\u97f3\u4e50', 'media', '#31c27c', 'Q', /(^|\.)(y\.qq\.com|qqmusic\.qq\.com|stream\.qqmusic\.qq\.com)$/],
+		['kugou', '\u9177\u72d7\u97f3\u4e50', 'media', '#2ca2f9', '\u9177', /(^|\.)kugou\.com$/],
+		['kuwo', '\u9177\u6211\u97f3\u4e50', 'media', '#f5a623', '\u9177', /(^|\.)kuwo\.cn$/],
+		['plex', 'Plex', 'media', '#e5a00d', 'P', /(^|\.)(plex\.tv|plex\.direct)$/],
+		['jellyfin', 'Jellyfin', 'media', '#00a4dc', 'J', /(^|\.)jellyfin\.org$/],
+		['emby', 'Emby', 'media', '#52b54b', 'E', /(^|\.)emby\.media$/],
+		['kodi', 'Kodi', 'media', '#17b2e7', 'K', /(^|\.)kodi\.tv$/],
+		['obs', 'OBS Studio', 'media', '#302e31', 'O', /(^|\.)obsproject\.com$/],
+		['steam', 'Steam', 'game', '#1b2838', 'S', /(^|\.)(steampowered\.com|steamcontent\.com|steamstatic\.com|steamcommunity\.com|steamcdn-a\.akamaihd\.net|steamserver\.net|steamusercontent\.com)$/],
+		['fortnite', 'Fortnite', 'game', '#9d4dff', 'F', /(^|\.)fortnite\.com$/],
 		['epic', 'Epic Games', 'game', '#2f2f2f', 'E', /(^|\.)(epicgames\.com|unrealengine\.com)$/],
 		['blizzard', 'Battle.net', 'game', '#00aeff', 'B', /(^|\.)(battle\.net|blizzard\.com|blzstatic\.com)$/],
-		['riot', 'Riot Games', 'game', '#d32936', 'R', /(^|\.)(riotgames\.com|leagueoflegends\.com|valorant\.com)$/],
-		['playstation', 'PlayStation', 'game', '#0070d1', 'PS', /(^|\.)(playstation\.com|playstation\.net|sonyentertainmentnetwork\.com)$/],
-		['xbox', 'Xbox', 'game', '#107c10', 'X', /(^|\.)(xbox\.com|xboxlive\.com)$/],
-		['nintendo', 'Nintendo', 'game', '#e60012', 'N', /(^|\.)(nintendo\.com|nintendo\.net)$/],
-		['wechat', '\u5fae\u4fe1', 'social', '#07c160', '\u5fae', /(^|\.)(weixin\.qq\.com|wechat\.com|servicewechat\.com|wx\.qq\.com|weixin\.com)$/],
-		['qq', 'QQ', 'social', '#12b7f5', 'Q', /(^|\.)(qq\.com|qpic\.cn|gtimg\.cn|tencent\.com|myqcloud\.com)$/],
+		['valorant', 'VALORANT', 'game', '#ff4655', 'V', /(^|\.)(valorant\.com|playvalorant\.com)$/],
+		['riot', 'Riot Games', 'game', '#d32936', 'R', /(^|\.)(riotgames\.com|leagueoflegends\.com)$/],
+		['dota2', 'Dota 2', 'game', '#b71c1c', 'D', /(^|\.)dota2\.com$/],
+		['playstation', 'PlayStation', 'game', '#0070d1', 'PS', /(^|\.)(playstation\.com|playstation\.net|sonyentertainmentnetwork\.com|playstationnetwork\.com)$/],
+		['xbox', 'Xbox', 'game', '#107c10', 'X', /(^|\.)(xbox\.com|xboxlive\.com|xboxservices\.com)$/],
+		['nintendo', 'Nintendo', 'game', '#e60012', 'N', /(^|\.)(nintendo\.com|nintendo\.net|nintendo\.co\.jp|nintendowifi\.net)$/],
+		['roblox', 'Roblox', 'game', '#393b3d', 'R', /(^|\.)(roblox\.com|rbxcdn\.com)$/],
+		['minecraft', 'Minecraft', 'game', '#5b8731', 'M', /(^|\.)(minecraft\.net|mojang\.com|minecraftservices\.com)$/],
+		['ea', 'EA', 'game', '#ff4747', 'EA', /(^|\.)(ea\.com|origin\.com|easports\.com)$/],
+		['ubisoft', 'Ubisoft', 'game', '#1d1d1d', 'U', /(^|\.)(ubisoft\.com|ubi\.com|ubisoftconnect\.com)$/],
+		['gog', 'GOG.com', 'game', '#86328a', 'G', /(^|\.)(gog\.com|gog-statics\.com)$/],
+		['mihoyo', '\u7c73\u54c8\u6e38', 'game', '#4ea4dc', '\u7c73', /(^|\.)(mihoyo\.com|hoyoverse\.com|hoyolab\.com|yuanshen\.com)$/],
+		['qbittorrent', 'qBittorrent', 'game', '#2f67ba', 'q', /(^|\.)qbittorrent\.org$/],
+		['transmission', 'Transmission', 'game', '#d70008', 'T', /(^|\.)transmissionbt\.com$/],
+		['xunlei', '\u8fc5\u96f7', 'game', '#1a9fff', '\u8fc5', /(^|\.)(xunlei\.com|sandai\.net)$/],
+		['baidunetdisk', '\u767e\u5ea6\u7f51\u76d8', 'game', '#06a7ff', '\u7f51', /(^|\.)pan\.baidu\.com$/],
+		['aliyundrive', '\u963f\u91cc\u4e91\u76d8', 'game', '#637dff', '\u963f', /(^|\.)(aliyundrive\.com|alipan\.com)$/],
+		['115', '115\u7f51\u76d8', 'game', '#2b7de9', '115', /(^|\.)115\.com$/],
+		['wechat', '\u5fae\u4fe1', 'social', '#07c160', '\u5fae', /(^|\.)(weixin\.qq\.com|wechat\.com|servicewechat\.com|wx\.qq\.com|weixin\.com|wx\.qlogo\.cn|mmbiz\.qpic\.cn)$/],
+		['qq', 'QQ', 'social', '#12b7f5', 'Q', /(^|\.)(qq\.com|qpic\.cn|gtimg\.cn|tencent\.com|myqcloud\.com|qlogo\.cn|idqqimg\.com)$/],
 		['telegram', 'Telegram', 'social', '#229ed9', '\u2708', /(^|\.)(telegram\.org|telegram\.me|t\.me|cdn-telegram\.org|telesco\.pe)$/],
 		['whatsapp', 'WhatsApp', 'social', '#25d366', 'W', /(^|\.)(whatsapp\.com|whatsapp\.net)$/],
-		['facebook', 'Facebook', 'social', '#1877f2', 'f', /(^|\.)(facebook\.com|fbcdn\.net|meta\.com)$/],
+		['messenger', 'Messenger', 'social', '#00b2ff', 'M', /(^|\.)messenger\.com$/],
+		['facebook', 'Facebook', 'social', '#1877f2', 'f', /(^|\.)(facebook\.com|fbcdn\.net|meta\.com|fb\.com)$/],
 		['instagram', 'Instagram', 'social', '#e1306c', 'IG', /(^|\.)(instagram\.com|cdninstagram\.com)$/],
-		['twitter', 'X / Twitter', 'social', '#000000', 'X', /(^|\.)(twitter\.com|x\.com|twimg\.com)$/],
+		['threads', 'Threads', 'social', '#000000', '@', /(^|\.)(threads\.net|threads\.com)$/],
+		['twitter', 'X / Twitter', 'social', '#000000', 'X', /(^|\.)(twitter\.com|x\.com|twimg\.com|t\.co)$/],
+		['weibo', '\u5fae\u535a', 'social', '#e6162d', '\u5fae', /(^|\.)(weibo\.com|weibo\.cn|sinaimg\.cn)$/],
+		['zhihu', '\u77e5\u4e4e', 'social', '#0084ff', '\u77e5', /(^|\.)(zhihu\.com|zhimg\.com)$/],
+		['xiaohongshu', '\u5c0f\u7ea2\u4e66', 'social', '#ff2442', '\u5c0f', /(^|\.)(xiaohongshu\.com|xhscdn\.com|rednote\.com)$/],
+		['reddit', 'Reddit', 'social', '#ff4500', 'R', /(^|\.)(reddit\.com|redd\.it|redditmedia\.com|redditstatic\.com)$/],
+		['pinterest', 'Pinterest', 'social', '#bd081c', 'P', /(^|\.)(pinterest\.com|pinimg\.com)$/],
+		['linkedin', 'LinkedIn', 'social', '#0a66c2', 'in', /(^|\.)(linkedin\.com|licdn\.com)$/],
+		['snapchat', 'Snapchat', 'social', '#fffc00', 'S', /(^|\.)(snapchat\.com|sc-cdn\.net)$/, '#000000'],
+		['line', 'LINE', 'social', '#06c755', 'L', /(^|\.)(line\.me|line-apps\.com)$/],
+		['signal', 'Signal', 'social', '#3a76f0', 'S', /(^|\.)signal\.org$/],
+		['skype', 'Skype', 'social', '#00aff0', 'S', /(^|\.)(skype\.com|skypeassets\.com)$/],
+		['kakaotalk', 'KakaoTalk', 'social', '#ffcd00', 'K', /(^|\.)(kakao\.com|kakaocdn\.net)$/, '#3c1e1e'],
+		['viber', 'Viber', 'social', '#7360f2', 'V', /(^|\.)viber\.com$/],
+		['mastodon', 'Mastodon', 'social', '#6364ff', 'M', /(^|\.)(mastodon\.social|mastodon\.online)$/],
+		['bluesky', 'Bluesky', 'social', '#0285ff', 'B', /(^|\.)(bsky\.app|bsky\.social)$/],
+		['wikipedia', 'Wikipedia', 'other', '#ffffff', 'W', /(^|\.)(wikipedia\.org|wikimedia\.org)$/, '#000000'],
 		['discord', 'Discord', 'social', '#5865f2', 'D', /(^|\.)(discord\.com|discordapp\.com|discord\.gg|discordcdn\.com)$/],
 		['feishu', '\u98de\u4e66', 'social', '#3370ff', '\u98de', /(^|\.)(feishu\.cn|larksuite\.com|larkoffice\.com)$/],
 		['dingtalk', '\u9489\u9489', 'social', '#0089ff', '\u9489', /(^|\.)(dingtalk\.com|dingtalkapps\.com)$/],
 		['zoom', 'Zoom', 'social', '#2d8cff', 'Z', /(^|\.)(zoom\.us|zoom\.com)$/],
 		['slack', 'Slack', 'social', '#611f69', 'S', /(^|\.)(slack\.com|slack-edge\.com)$/],
-		['github', 'GitHub', 'other', '#24292f', 'GH', /(^|\.)(github\.com|githubusercontent\.com|githubassets\.com|github\.io)$/],
+		['github', 'GitHub', 'other', '#24292f', 'GH', /(^|\.)(github\.com|githubusercontent\.com|githubassets\.com|github\.io|github\.dev|githubapp\.com)$/],
+		['gitlab', 'GitLab', 'other', '#fc6d26', 'G', /(^|\.)(gitlab\.com|gitlab\.io)$/],
+		['bitbucket', 'Bitbucket', 'other', '#0052cc', 'B', /(^|\.)bitbucket\.org$/],
 		['openai', 'ChatGPT / OpenAI', 'other', '#10a37f', 'AI', /(^|\.)(openai\.com|chatgpt\.com|oaistatic\.com|oaiusercontent\.com)$/],
 		['claude', 'Claude', 'other', '#d97757', 'C', /(^|\.)(anthropic\.com|claude\.ai|claude\.com)$/],
-		['apple', 'Apple / iCloud', 'social', '#555555', '', /(^|\.)(apple\.com|icloud\.com|mzstatic\.com|apple-dns\.net)$/],
-		['google', 'Google', 'other', '#4285f4', 'G', /(^|\.)(google\.com|googleapis\.com|gstatic\.com|googleusercontent\.com|gmail\.com|googlemail\.com)$/],
-		['microsoft', 'Microsoft', 'other', '#00a4ef', 'M', /(^|\.)(microsoft\.com|windowsupdate\.com|office\.com|office365\.com|live\.com|outlook\.com|bing\.com|msn\.com|onedrive\.com|sharepoint\.com)$/],
-		['amazon', 'Amazon / AWS', 'other', '#ff9900', 'a', /(^|\.)(amazon\.com|amazonaws\.com|cloudfront\.net)$/],
-		['cloudflare', 'Cloudflare', 'other', '#f38020', 'CF', /(^|\.)(cloudflare\.com|cloudflare-dns\.com)$/],
-		['baidu', '\u767e\u5ea6', 'other', '#2932e1', '\u767e', /(^|\.)(baidu\.com|bdstatic\.com|baidupcs\.com)$/],
-		['alibaba', '\u963f\u91cc\u5df4\u5df4', 'other', '#ff6a00', '\u963f', /(^|\.)(taobao\.com|tmall\.com|alicdn\.com|aliyun\.com|aliyuncs\.com|alipay\.com|1688\.com)$/],
-		['jd', '\u4eac\u4e1c', 'other', '#e1251b', '\u4eac', /(^|\.)(jd\.com|jdcdn\.com|360buyimg\.com)$/],
-		['xiaomi', '\u5c0f\u7c73', 'other', '#ff6900', '\u5c0f', /(^|\.)(xiaomi\.com|mi\.com|mijia\.com|miwifi\.com)$/],
-		['huawei', '\u534e\u4e3a', 'other', '#cf0a2c', '\u534e', /(^|\.)(huawei\.com|dbankcloud\.com|hicloud\.com)$/],
+		['perplexity', 'Perplexity', 'other', '#20808d', 'P', /(^|\.)perplexity\.ai$/],
+		['apple', 'Apple / iCloud', 'social', '#555555', '', /(^|\.)(apple\.com|apple\.com\.cn|icloud\.com|icloud\.com\.cn|mzstatic\.com|aaplimg\.com)$/],
+		/* Google app/search/mail properties fold into one tile
+		 * (country domains google.com.hk / google.cn … included);
+		 * ads, analytics and component-update hosts are filtered
+		 * as noise below, never a second grey "Google" */
+		['google', 'Google', 'other', '#4285f4', 'G', /(^|\.)(google\.[a-z]{2,3}(\.[a-z]{2})?|googleapis\.com|gstatic\.com|googleusercontent\.com|gmail\.com|googlemail\.com|ggpht\.com)$/],
+		['microsoft', 'Microsoft 365', 'other', '#0078d4', 'M', /(^|\.)(microsoftonline\.com|microsoft365\.com|office\.com|office365\.com|live\.com|outlook\.com|bing\.com|msn\.com|onedrive\.com|sharepoint\.com|visualstudio\.com|azure\.com)$/],
+		['amazon', 'Amazon', 'other', '#ff9900', 'a', /(^|\.)(amazon\.[a-z]{2,3}(\.[a-z]{2})?|media-amazon\.com|ssl-images-amazon\.com)$/],
+		['cloudflare', 'Cloudflare', 'other', '#f38020', 'CF', /(^|\.)(cloudflare\.com|cloudflare-dns\.com|cloudflareinsights\.com|cloudflareresources\.com|workers\.dev|pages\.dev|r2\.dev)$/],
+		['baidu', '\u767e\u5ea6', 'other', '#2932e1', '\u767e', /(^|\.)(baidu\.com|baidu\.cn|bdstatic\.com|baidupcs\.com|bdimg\.com|bcebos\.com|baidubce\.com)$/],
+		['sogou', '\u641c\u72d7', 'other', '#ff5a00', '\u641c', /(^|\.)(sogou\.com|sogoucdn\.com)$/],
+		['duckduckgo', 'DuckDuckGo', 'other', '#de5833', 'D', /(^|\.)duckduckgo\.com$/],
+		['alipay', '\u652f\u4ed8\u5b9d', 'other', '#1677ff', '\u652f', /(^|\.)(alipay\.com|alipayobjects\.com)$/],
+		['taobao', '\u6dd8\u5b9d / \u5929\u732b', 'other', '#ff5000', '\u6dd8', /(^|\.)(taobao\.com|tmall\.com|alicdn\.com)$/],
+		['alibaba', '\u963f\u91cc\u5df4\u5df4', 'other', '#ff6a00', '\u963f', /(^|\.)(alibaba\.com|aliyun\.com|aliyuncs\.com|1688\.com)$/],
+		['jd', '\u4eac\u4e1c', 'other', '#e1251b', '\u4eac', /(^|\.)(jd\.com|jd\.hk|jdcdn\.com|360buyimg\.com|jcloud\.com)$/],
+		['bytedance', '\u5b57\u8282\u8df3\u52a8', 'other', '#325ab4', '\u5b57', /(^|\.)(bytedance\.com|bytecdn\.cn|pstatp\.com|toutiao\.com|zjcdn\.com)$/],
+		['xiaomi', '\u5c0f\u7c73', 'other', '#ff6900', '\u5c0f', /(^|\.)(xiaomi\.com|xiaomi\.net|mi\.com|mijia\.com|miwifi\.com|mi-img\.com|miui\.com)$/],
+		['huawei', '\u534e\u4e3a', 'other', '#cf0a2c', '\u534e', /(^|\.)(huawei\.com|huawei\.com\.cn|dbankcloud\.com|hicloud\.com|harmonyos\.com)$/],
+		['samsung', 'Samsung', 'other', '#1428a0', 'S', /(^|\.)(samsung\.com|samsungcloud\.com|samsungapps\.com)$/],
+		['oppo', 'OPPO', 'other', '#2d683d', 'O', /(^|\.)(oppo\.com|oppomobile\.com|heytap\.com|heytapmobile\.com)$/],
+		['vivo', 'vivo', 'other', '#415fff', 'v', /(^|\.)(vivo\.com|vivo\.com\.cn|vivoglobal\.com)$/],
+		['honor', 'Honor', 'other', '#000000', 'H', /(^|\.)(honor\.com|hihonor\.com)$/],
+		['oneplus', 'OnePlus', 'other', '#f5010c', '1+', /(^|\.)(oneplus\.com|oneplus\.cn)$/],
+		['meizu', '\u9b45\u65cf', 'other', '#ff4132', '\u9b45', /(^|\.)meizu\.com$/],
+		['lenovo', 'Lenovo', 'other', '#e2231a', 'L', /(^|\.)(lenovo\.com|lenovomm\.com)$/],
+		['dell', 'Dell', 'other', '#007db8', 'D', /(^|\.)(dell\.com|dellcdn\.com)$/],
+		['hp', 'HP', 'other', '#0096d6', 'HP', /(^|\.)(hp\.com|hpcdn\.com)$/],
+		['asus', 'ASUS', 'other', '#00539b', 'A', /(^|\.)(asus\.com|asuswebstorage\.com)$/],
+		['sony', 'Sony', 'other', '#000000', 'S', /(^|\.)(sony\.com|sony\.net)$/],
+		['lg', 'LG', 'other', '#a50034', 'LG', /(^|\.)(lg\.com|lge\.com)$/],
+		['nvidia', 'NVIDIA', 'other', '#76b900', 'N', /(^|\.)(nvidia\.com|geforce\.com)$/, '#000000'],
+		['intel', 'Intel', 'other', '#0068b5', 'i', /(^|\.)intel\.com$/],
+		['amd', 'AMD', 'other', '#ed1c24', 'A', /(^|\.)amd\.com$/],
+		['nokia', 'Nokia', 'other', '#124191', 'N', /(^|\.)nokia\.com$/],
+		['motorola', 'Motorola', 'other', '#5c92fa', 'M', /(^|\.)(motorola\.com|motorola\.com\.cn)$/],
+		['razer', 'Razer', 'other', '#00ff00', 'R', /(^|\.)(razer\.com|razerzone\.com)$/, '#000000'],
+		['msi', 'MSI', 'other', '#e60012', 'M', /(^|\.)msi\.com$/],
+		['tesla', 'Tesla', 'other', '#cc0000', 'T', /(^|\.)(tesla\.com|teslamotors\.com)$/],
 		['docker', 'Docker Hub', 'other', '#2496ed', 'D', /(^|\.)(docker\.com|docker\.io)$/],
-		['dropbox', 'Dropbox', 'social', '#0061ff', 'D', /(^|\.)(dropbox\.com|dropboxusercontent\.com)$/]
+		['dropbox', 'Dropbox', 'social', '#0061ff', 'D', /(^|\.)(dropbox\.com|dropboxusercontent\.com|dropboxapi\.com)$/],
+		['box', 'Box', 'social', '#0061d5', 'B', /(^|\.)(box\.com|boxcdn\.net)$/],
+		['mega', 'MEGA', 'social', '#d9272e', 'M', /(^|\.)(mega\.nz|mega\.co\.nz)$/],
+		['notion', 'Notion', 'other', '#000000', 'N', /(^|\.)(notion\.so|notion\.com|notion-static\.com)$/],
+		['figma', 'Figma', 'other', '#1e1e1e', 'F', /(^|\.)figma\.com$/],
+		['atlassian', 'Atlassian', 'other', '#0052cc', 'A', /(^|\.)(atlassian\.com|atlassian\.net)$/],
+		['trello', 'Trello', 'other', '#0052cc', 'T', /(^|\.)(trello\.com|trellocdn\.com)$/],
+		['salesforce', 'Salesforce', 'other', '#00a1e0', 'S', /(^|\.)(salesforce\.com|force\.com)$/],
+		['sap', 'SAP', 'other', '#0a6ed1', 'SAP', /(^|\.)sap\.com$/],
+		['adobe', 'Adobe', 'other', '#ed1c24', 'A', /(^|\.)(adobe\.com|adobe\.io|typekit\.net)$/],
+		['paypal', 'PayPal', 'other', '#003087', 'P', /(^|\.)(paypal\.com|paypalobjects\.com)$/],
+		['stripe', 'Stripe', 'other', '#635bff', 'S', /(^|\.)(stripe\.com|stripe\.network)$/],
+		['ebay', 'eBay', 'other', '#e53238', 'e', /(^|\.)(ebay\.com|ebayimg\.com|ebaystatic\.com)$/],
+		['aliexpress', 'AliExpress', 'other', '#e62e04', 'A', /(^|\.)(aliexpress\.com|aliexpress-media\.com)$/],
+		['shopify', 'Shopify', 'other', '#5e8e3e', 'S', /(^|\.)(shopify\.com|shopifycdn\.com|myshopify\.com)$/],
+		['airbnb', 'Airbnb', 'other', '#ff5a5f', 'A', /(^|\.)(airbnb\.com|muscache\.com)$/],
+		['booking', 'Booking.com', 'other', '#003580', 'B', /(^|\.)(booking\.com|bstatic\.com)$/],
+		['uber', 'Uber', 'other', '#000000', 'U', /(^|\.)(uber\.com|uber-cdn\.com)$/],
+		['firefox', 'Firefox', 'other', '#ff7139', 'F', /(^|\.)(mozilla\.org|mozilla\.com|firefox\.com)$/],
+		['brave', 'Brave', 'other', '#fb542b', 'B', /(^|\.)brave\.com$/],
+		['opera', 'Opera', 'other', '#ff1b2d', 'O', /(^|\.)(opera\.com|operacdn\.com)$/],
+		['npm', 'npm', 'other', '#cb3837', 'npm', /(^|\.)(npmjs\.com|npmjs\.org)$/],
+		['pypi', 'PyPI', 'other', '#3775a9', 'Py', /(^|\.)(pypi\.org|pythonhosted\.org)$/],
+		['stackoverflow', 'Stack Overflow', 'other', '#f58025', 'S', /(^|\.)(stackoverflow\.com|stackexchange\.com|sstatic\.net)$/],
+		['kubernetes', 'Kubernetes', 'other', '#326ce5', 'K', /(^|\.)kubernetes\.io$/],
+		['grafana', 'Grafana', 'other', '#f46800', 'G', /(^|\.)(grafana\.com|grafana\.net)$/],
+		['prometheus', 'Prometheus', 'other', '#e6522c', 'P', /(^|\.)prometheus\.io$/],
+		['sentry', 'Sentry', 'other', '#362d59', 'S', /(^|\.)sentry\.io$/],
+		['datadog', 'Datadog', 'other', '#632ca6', 'D', /(^|\.)(datadoghq\.com|datadoghq\.eu)$/],
+		['jenkins', 'Jenkins', 'other', '#d24939', 'J', /(^|\.)jenkins\.io$/],
+		['mongodb', 'MongoDB', 'other', '#47a248', 'M', /(^|\.)(mongodb\.com|mongodb\.net)$/],
+		['redis', 'Redis', 'other', '#ff4438', 'R', /(^|\.)(redis\.io|redis\.com)$/],
+		['elastic', 'Elastic', 'other', '#005571', 'E', /(^|\.)(elastic\.co|elasticsearch\.com)$/],
+		['vercel', 'Vercel', 'other', '#000000', 'V', /(^|\.)(vercel\.com|vercel\.app|vercel-storage\.com)$/],
+		['netlify', 'Netlify', 'other', '#00c7b7', 'N', /(^|\.)(netlify\.com|netlify\.app)$/, '#0e1e25'],
+		['supabase', 'Supabase', 'other', '#3fcf8e', 'S', /(^|\.)(supabase\.com|supabase\.co)$/, '#1c1c1c'],
+		['digitalocean', 'DigitalOcean', 'other', '#0080ff', 'D', /(^|\.)(digitalocean\.com|digitaloceanspaces\.com)$/],
+		['vultr', 'Vultr', 'other', '#007bfc', 'V', /(^|\.)vultr\.com$/],
+		['hetzner', 'Hetzner', 'other', '#d50c2d', 'H', /(^|\.)(hetzner\.com|hetzner\.de|hetzner\.cloud)$/],
+		['linode', 'Linode', 'other', '#02b159', 'L', /(^|\.)(linode\.com|linodeobjects\.com)$/],
+		['ubuntu', 'Ubuntu', 'other', '#e95420', 'U', /(^|\.)(ubuntu\.com|canonical\.com)$/],
+		['debian', 'Debian', 'other', '#a81d33', 'D', /(^|\.)debian\.org$/],
+		['archlinux', 'Arch Linux', 'other', '#1793d1', 'A', /(^|\.)archlinux\.org$/],
+		['fedora', 'Fedora', 'other', '#51a2da', 'F', /(^|\.)(fedoraproject\.org|getfedora\.org)$/],
+		['openwrt', 'OpenWrt', 'other', '#00b5e2', 'O', /(^|\.)openwrt\.org$/],
+		['raspberrypi', 'Raspberry Pi', 'other', '#a22846', 'R', /(^|\.)(raspberrypi\.com|raspberrypi\.org)$/],
+		['synology', 'Synology', 'other', '#3a3a3c', 'S', /(^|\.)(synology\.com|synology\.me|quickconnect\.to)$/],
+		['qnap', 'QNAP', 'other', '#0091d2', 'Q', /(^|\.)(qnap\.com|myqnapcloud\.com)$/],
+		['tplink', 'TP-Link', 'other', '#2a9db0', 'TP', /(^|\.)(tp-link\.com|tplinkcloud\.com)$/],
+		['netgear', 'NETGEAR', 'other', '#000000', 'N', /(^|\.)netgear\.com$/],
+		['ubiquiti', 'Ubiquiti / UniFi', 'other', '#0559c9', 'U', /(^|\.)(ui\.com|ubiquiti\.com)$/],
+		['homeassistant', 'Home Assistant', 'other', '#18bcf2', 'H', /(^|\.)(home-assistant\.io|nabu\.casa)$/],
+		['proton', 'Proton', 'other', '#6d4aff', 'P', /(^|\.)(proton\.me|protonmail\.com|protonvpn\.com)$/],
+		['1password', '1Password', 'other', '#0094f5', '1', /(^|\.)(1password\.com|1password\.ca|1password\.eu)$/],
+		['bitwarden', 'Bitwarden', 'other', '#175ddc', 'B', /(^|\.)bitwarden\.com$/],
+		['nordvpn', 'NordVPN', 'other', '#4687ff', 'N', /(^|\.)nordvpn\.com$/],
+		['speedtest', 'Speedtest', 'other', '#141526', 'S', /(^|\.)(speedtest\.net|ookla\.com)$/]
 	];
+	/* Non-application traffic: OS/browser update and telemetry,
+	 * connectivity checks, certificate/time services, advertising
+	 * and analytics, and CDN/cloud infrastructure that merely
+	 * carries other apps. Matched before APP_RULES so e.g. an Edge
+	 * component host never becomes a "Microsoft" tile. */
+	var APP_NOISE = /(^|\.)(msedge\.net|microsoftedge\.com|windowsupdate\.com|windows\.com|windows\.net|msftncsi\.com|msftconnecttest\.com|delivery\.mp\.microsoft\.com|aria\.microsoft\.com|watson\.microsoft\.com|vortex\.data\.microsoft\.com|settings-win\.data\.microsoft\.com|config\.edge\.skype\.com|gvt1\.com|gvt2\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com|google-analytics\.com|googletagmanager\.com|googletagservices\.com|android\.com|chromium\.org|firebaseio\.com|firebaseapp\.com|amazonaws\.com|cloudfront\.net|azureedge\.net|cloudapp\.net|trafficmanager\.net|akamai\.net|akamaihd\.net|akamaized\.net|akamaiedge\.net|edgekey\.net|edgesuite\.net|fastly\.net|fastlylb\.net|apple-dns\.net|push\.apple\.com|captive\.apple\.com|configuration\.apple\.com|pool\.ntp\.org)$|^(ocsp|crl|pki|certs?|time|ntp|connectivitycheck|captive|telemetry|watson|vortex|browser\.pipe\.aria|settings-win)\./;
 	function identifyApp(host) {
 		var h = String(host || '').toLowerCase().replace(/:\d+$/, '')
 			.replace(/\.$/, '');
+		/* IP-only connection (no host/sniffed name): not an
+		 * application, filtered rather than shown as a tile */
+		if (!h || /^\d{1,3}(\.\d{1,3}){3}$/.test(h) ||
+			h.indexOf(':') >= 0 || APP_NOISE.test(h))
+			return null;
 		for (var i = 0; i < APP_RULES.length; i++) {
 			var r = APP_RULES[i];
 			if (r[5].test(h))
 				return { key: r[0], name: r[1], category: r[2],
-					bg: r[3], mono: r[4] || r[1].charAt(0) };
+					bg: r[3], mono: r[4] || r[1].charAt(0), fg: r[6] || '' };
 		}
-		/* IP-only connection (no host/sniffed name): one honest
-		 * aggregate tile, not one fake app per address */
-		if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.indexOf(':') >= 0)
-			return { key: 'ip-only', name: t('IP-only connections'),
-				category: 'other', bg: '#64748b', mono: 'IP' };
-		/* unknown: group by registrable domain, display its name */
-		var parts = h.split('.').filter(Boolean);
-		if (!parts.length || /^\d+$/.test(parts[0]))
-			return { key: 'host:' + h, name: t('Other'), category: 'other',
-				bg: '#64748b', mono: 'IP' };
-		var sld = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
-		if (parts.length >= 3 && parts[parts.length - 1].length === 2 &&
-			/^(com|net|org|co|ac|gov|edu)$/.test(sld))
-			sld = parts[parts.length - 3];
-		return { key: 'host:' + sld,
-			name: sld.charAt(0).toUpperCase() + sld.slice(1),
-			category: classifyApp(h), bg: '#64748b',
-			mono: sld.charAt(0).toUpperCase() };
+		/* unknown host: not a recognised application, no tile */
+		return null;
 	}
 	function normalizeApps(raw) {
 		if (!Array.isArray(raw)) return null;
@@ -1279,6 +1411,7 @@
 			if (!obj(a) || !str(a.host)) return;
 			var host = str(a.host);
 			var id = identifyApp(host);
+			if (!id) return;
 			var down = num(a.down != null ? a.down : a.download);
 			var up = num(a.up != null ? a.up : a.upload);
 			down = down >= 0 ? down : 0;
@@ -1287,7 +1420,7 @@
 			if (!app) {
 				app = byKey[id.key] = {
 					key: id.key, name: id.name, category: id.category,
-					bg: id.bg, mono: id.mono, host: host,
+					bg: id.bg, mono: id.mono, fg: id.fg || '', host: host,
 					down: 0, up: 0, connections: 0, clients: 0,
 					rule: '', outbound: '', hosts: []
 				};
@@ -2968,21 +3101,34 @@
 		}
 
 		/* Real brand glyph for a DPI app when brands.js carries one
-		 * (APP_DATA, Simple Icons); monogram fallback otherwise. */
+		 * (APP_DATA: Simple Icons, plus Font Awesome brands for the
+		 * ones Simple Icons dropped — Microsoft/Windows, Xbox,
+		 * Slack, Amazon, LinkedIn, Skype…); monogram otherwise.
+		 * Font Awesome paths carry their own viewBox in `v`. */
+		function appGlyph(a) {
+			var C = window.Carbon;
+			var g = C && a && C.APP_DATA && C.APP_DATA[a.key];
+			if (g && g.p) return g;
+			/* keys shared with the device-brand table (Apple, Google,
+			 * Samsung, Sony…) reuse that glyph instead of duplicating
+			 * the path in APP_DATA */
+			var b = C && a && C.BRAND_DATA && C.BRAND_DATA.brands &&
+				C.BRAND_DATA.brands[a.key];
+			return b && b.p ? b : null;
+		}
 		function appGlyphPath(a) {
-			var data = window.Carbon && window.Carbon.APP_DATA;
-			var g = data && a && data[a.key];
-			return g && g.p ? g.p : null;
+			var g = appGlyph(a);
+			return g ? g.p : null;
 		}
 		/* returns one node (glyph svg or monogram): callers wrap it
 		 * in a children array or pass it to setChildren directly —
 		 * returning an array here stringified to
 		 * "[object SVGSVGElement]" in the app drawer */
 		function appIconContent(a) {
-			var d = appGlyphPath(a);
-			if (!d) return h('b', { class: 'pd-app-mono', text: a.mono });
-			var svg = svgEl('svg', { class: 'pd-app-logo', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-			svg.appendChild(svgEl('path', { d: d }));
+			var g = appGlyph(a);
+			if (!g) return h('b', { class: 'pd-app-mono', text: a.mono });
+			var svg = svgEl('svg', { class: 'pd-app-logo', viewBox: g.v || '0 0 24 24', 'aria-hidden': 'true' });
+			svg.appendChild(svgEl('path', { d: g.p }));
 			return svg;
 		}
 		function brandAvatar(c) {
@@ -3299,7 +3445,7 @@
 			if (emptySub) emptySub.textContent = apps
 				? (apps.length ? ''
 					: oc && oc.connectionCount > 0
-						? t('OpenClash reported no live connections with a host name.')
+						? t('OpenClash connections contain no recognised application traffic.')
 						: t('OpenClash reported no live connections.'))
 				: oc && oc.error === 'disabled'
 					? t('OpenClash is disabled; enable it to identify applications.')
@@ -3311,7 +3457,7 @@
 							? t('OpenClash controller is unreachable; check that OpenClash is running.')
 							: t('Needs OpenClash connection data (or a DPI engine such as ndpi/netifyd). Nothing is estimated.');
 			appNote.textContent = apps
-				? t('Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals.')
+				? t('Recognised applications only, aggregated by host from OpenClash connections; system, CDN, advertising and IP-only traffic is filtered out. Rates are sampled from connection totals.')
 				: '';
 			var maxTotal = filtered.reduce(function (m, a) {
 				return Math.max(m, a.down + a.up);
@@ -3342,6 +3488,7 @@
 					var appIcon = h('span', { class: 'pd-app-icon pd-app-brand' },
 						[appIconContent(a)]);
 					appIcon.style.background = a.bg;
+					appIcon.style.color = a.fg || '#fff';
 					setChildren(tileEl,
 						h('div', { class: 'pd-app-head' }, [
 							appIcon,
@@ -3555,7 +3702,7 @@
 			setChildren(drawerIcon, appIconContent(a));
 			drawerIcon.className = 'pd-drawer-icon pd-app-brand';
 			drawerIcon.style.background = a.bg;
-			drawerIcon.style.color = '#fff';
+			drawerIcon.style.color = a.fg || '#fff';
 			var rate = state.appRates[a.key];
 			var tabs = h('div', { class: 'pd-group-bar pd-app-drawer-tabs', role: 'tablist' },
 				[['detail', t('Details')], ['qos', 'QoS']].map(function (pair) {
@@ -3872,7 +4019,6 @@
 			normalizeNeighbors: normalizeNeighbors,
 			normalizeApStations: normalizeApStations,
 			normalizeApps: normalizeApps,
-			classifyApp: classifyApp,
 			normalizeUsb: normalizeUsb,
 			normalizeUsbPorts: normalizeUsbPorts,
 			identifyApp: identifyApp,

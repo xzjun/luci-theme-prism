@@ -23,8 +23,13 @@ test('menu registers admin/status/prism-dashboard without overriding status/over
 	assert.ok(entry, 'menu json must contain admin/status/prism-dashboard');
 	assert.ok(!('admin/prism' in menu) && !('admin/prism/dashboard' in menu),
 		'no standalone Prism category');
-	assert.ok(entry.order < 1,
-		'dashboard is first in Status, above Overview (order 1)');
+	assert.ok(Number.isInteger(entry.order) && entry.order < 1,
+		'dashboard is first in Status, above Overview (order 1); ' +
+		'LuCI dispatcher only accepts integer orders — a fractional ' +
+		'order is dropped and the entry sinks to the bottom');
+	const menuJs = read('htdocs/luci-static/resources/menu-prism.js');
+	assert.match(menuJs, /prism-dashboard[\s\S]{0,200}unshift/,
+		'sidebar pins the dashboard first in Status regardless of menu cache');
 	assert.ok(entry.title, 'dashboard menu entry needs a title');
 	assert.equal(entry.action && entry.action.type, 'view');
 	assert.match(String(entry.action.path || ''), /dashboard/);
@@ -377,7 +382,7 @@ test('dashboard.js carries no fabricated NAT-type copy; DPI is honest about its 
 	   inferred categories, and an explicit no-source state. */
 	assert.doesNotMatch(source, /锥形|对称型|对称\s*NAT|full[-\s]?cone|restricted\s+cone|symmetric\s+nat/i,
 		'no fabricated NAT type results');
-	assert.match(source, /Aggregated by host from OpenClash connections/,
+	assert.match(source, /Recognised applications only, aggregated by host from OpenClash connections/,
 		'DPI card names its real data source');
 	assert.match(source, /No application traffic source/,
 		'DPI card has an explicit no-source state');
@@ -452,6 +457,20 @@ test('DPI hosts aggregate into named apps with icons, never bare domains', () =>
 	for (const key of ['steam', 'github', 'telegram', 'youtube', 'wechat'])
 		assert.match(brandsJs, new RegExp('"' + key + '":\\{"p":"M'),
 			key + ' has a real glyph path in APP_DATA');
+	/* glyph paths are the full upstream paths, never precision-
+	   trimmed: compact path data packs numbers like ".125.004"
+	   with no separator, and a regex rounding pass reads that as
+	   one number, amputating Steam/GitHub/WeChat/Telegram */
+	const appData = JSON.parse(brandsJs.match(/C\.APP_DATA = (\{.*\});/)[1]);
+	assert.ok(appData.steam.p.includes('.125.004.188.006'),
+		'Steam glyph keeps its packed decimal coordinates intact');
+	assert.ok(appData.wechat.p.includes('.969.44.969.982'),
+		'WeChat glyph keeps its packed decimal coordinates intact');
+	assert.ok(appData.github.p.length > 700 && appData.telegram.p.length > 600 &&
+		appData.steam.p.length > 900 && appData.wechat.p.length > 1200,
+		'glyph paths are full-length, not trimmed fragments');
+	assert.doesNotMatch(read('scripts/gen-brands.py'), /round_path/,
+		'gen-brands must not precision-trim glyph paths');
 	assert.match(read('htdocs/luci-static/prism/dashboard.js'), /appGlyphPath/, 'dashboard renders DPI glyphs');
 	assert.match(read('htdocs/luci-static/prism/dashboard.js'), /pd-app-logo/, 'DPI glyph svg class');
 	assert.equal(apps.find((a) => a.key === 'wechat').hosts.length, 2);
@@ -459,6 +478,74 @@ test('DPI hosts aggregate into named apps with icons, never bare domains', () =>
 	assert.match(source, /pd-app-brand/, 'app tiles render the brand icon');
 	assert.doesNotMatch(source, /'pd-app-name', text: a\.host/,
 		'app tile title is the app name, not the bare domain');
+});
+
+test('DPI: only recognised apps, system/CDN/IP noise filtered, glyphs official', () => {
+	const vm = require('node:vm');
+	const sandbox = { window: {}, document: {} };
+	vm.runInNewContext(read('htdocs/luci-static/prism/dashboard.js'), sandbox);
+	const internals = sandbox.window.PrismDashboard._internals;
+	const apps = internals.normalizeApps([
+		{ host: 'www.google.com', down: 100, up: 1, connections: 1, clients: 1 },
+		{ host: 'www.google.com.hk', down: 50, up: 1, connections: 1, clients: 1 },
+		{ host: 'www.google.cn', down: 40, up: 1, connections: 1, clients: 1 },
+		{ host: 'googleads.g.doubleclick.net', down: 30, up: 1, connections: 1, clients: 1 },
+		{ host: 'www.googletagmanager.com', down: 20, up: 1, connections: 1, clients: 1 },
+		{ host: 'ctldl.windowsupdate.com', down: 90, up: 1, connections: 1, clients: 1 },
+		{ host: 'settings-win.data.microsoft.com', down: 10, up: 1, connections: 1, clients: 1 },
+		{ host: 'blob.core.windows.net', down: 5, up: 1, connections: 1, clients: 1 },
+		{ host: 'outlook.office.com', down: 60, up: 1, connections: 1, clients: 1 },
+		{ host: 'onedrive.live.com', down: 40, up: 1, connections: 1, clients: 1 },
+		{ host: 'msedge.b.tlu.dl.delivery.mp.microsoft.com', down: 99, up: 1, connections: 1, clients: 1 },
+		{ host: 'assets.msedge.net', down: 98, up: 1, connections: 1, clients: 1 },
+		{ host: 'r3---sn-abc.gvt2.com', down: 97, up: 1, connections: 1, clients: 1 },
+		{ host: '203.0.113.9', down: 96, up: 1, connections: 1, clients: 1 },
+		{ host: 'a123.akamaihd.net', down: 95, up: 1, connections: 1, clients: 1 },
+		{ host: 'd123.cloudfront.net', down: 94, up: 1, connections: 1, clients: 1 },
+		{ host: 'ocsp.apple.com', down: 93, up: 1, connections: 1, clients: 1 },
+		{ host: 'www.telustvplus.com', down: 80, up: 1, connections: 1, clients: 1 },
+		{ host: 'gateway.icloud.com', down: 70, up: 1, connections: 1, clients: 1 },
+		{ host: 'music.apple.com', down: 60, up: 1, connections: 1, clients: 1 },
+		{ host: 'api.snapchat.com', down: 3, up: 1, connections: 1, clients: 1 },
+		{ host: 'cdn.someunknownbrand.example.com', down: 2, up: 1, connections: 1, clients: 1 }
+	]);
+	const byKey = Object.fromEntries(apps.map((a) => [a.key, a]));
+	assert.equal(apps.filter((a) => a.name === 'Google').length, 1,
+		'no duplicate Google tile');
+	assert.equal(byKey.google.hosts.length, 3,
+		'google.com/.com.hk/.cn merge; DoubleClick/Tag Manager filtered as ads');
+	assert.equal(byKey.microsoft.name, 'Microsoft 365');
+	assert.equal(byKey.microsoft.hosts.length, 2,
+		'Office/OneDrive merge; Windows Update/system hosts filtered');
+	assert.equal(byKey.telustvplus.name, 'Telus TV+');
+	assert.equal(byKey.telustvplus.bg, '#4b286d', 'Telus purple, not grey');
+	assert.equal(byKey.applemusic.name, 'Apple Music',
+		'music.apple.com is not swallowed by the Apple rule');
+	assert.equal(byKey.snapchat.fg, '#000000',
+		'light brand background carries a dark glyph colour');
+	assert.ok(!apps.some((a) => a.key.startsWith('host:') || a.key === 'ip-only'),
+		'unknown and IP-only hosts never become app tiles');
+	assert.deepEqual(Object.keys(byKey).sort(),
+		['apple', 'applemusic', 'google', 'microsoft', 'snapchat', 'telustvplus'],
+		'only recognised applications remain (Msedge/Gvt2/Windows system/CDN/IP filtered)');
+	/* official glyphs: Font Awesome brands for the ones Simple Icons
+	   dropped, Simple Icons for the rest; shared device-brand keys
+	   reuse BRAND_DATA instead of duplicating the path */
+	const brandsJs = read('htdocs/luci-static/prism/brands.js');
+	for (const key of ['microsoft', 'xbox', 'slack', 'amazon', 'linkedin',
+		'skype', 'linode', 'akamai', 'weibo', 'xiaohongshu', 'kuaishou',
+		'roblox', 'mihoyo', 'alipay', 'taobao', 'samsung' in byKey ? 'samsung' : 'notion'])
+		assert.match(brandsJs, new RegExp('"' + key + '":\\{"p":"M'),
+			key + ' has a real glyph path');
+	assert.match(brandsJs, /"microsoft":\{"p":"M[^"]+","v":"0 0 448 512"\}/,
+		'Microsoft glyph carries its Font Awesome viewBox');
+	assert.doesNotMatch(brandsJs, /"google":\{"p":"M/,
+		'Google glyph is not duplicated in APP_DATA (BRAND_DATA reuse)');
+	const source = read('htdocs/luci-static/prism/dashboard.js');
+	assert.match(source, /BRAND_DATA\.brands/,
+		'app glyph falls back to the device-brand glyph table');
+	assert.match(source, /viewBox: g\.v \|\| '0 0 24 24'/,
+		'FA glyphs render with their own viewBox');
 });
 
 test('USB ports are numbered per version, companions folded, empty shown', () => {

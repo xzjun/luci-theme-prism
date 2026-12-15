@@ -232,7 +232,7 @@ return baseclass.extend({
 	language: language,
 
 	__init__() {
-		const version = window.Carbon && window.Carbon.version ? window.Carbon.version + ':overview-home' : null;
+		const version = window.Carbon && window.Carbon.version ? window.Carbon.version + ':dashboard-first' : null;
 		if (version && session.getLocalData('prism-menu-version') !== version) {
 			ui.menu.flushCache();
 			// LuCI's flushCache clears session data only. Its instance may already
@@ -254,18 +254,31 @@ return baseclass.extend({
 		if (!C || !root)
 			return;
 
-		const categories = ui.menu.getChildren(root).map((cat) => ({
-			name: cat.name,
-			title: _(cat.title),
-			path: root.name + '/' + cat.name,
-			url: L.url(root.name, cat.name),
-			children: ui.menu.getChildren(cat).map((ch) => ({
+		const categories = ui.menu.getChildren(root).map((cat) => {
+			const children = ui.menu.getChildren(cat).map((ch) => ({
 				name: ch.name,
 				title: C.t(_(ch.title)),
 				path: root.name + '/' + cat.name + '/' + ch.name,
 				url: L.url(root.name, cat.name, ch.name)
-			}))
-		}));
+			}));
+			/* Prism Dashboard is always first in Status, above Overview.
+			 * The menu.d entry carries order -1 (LuCI's dispatcher only
+			 * accepts integer orders — a fractional order is dropped and
+			 * the entry sinks to the bottom); pin it here too so a stale
+			 * menu cache or another package's order cannot bury it. */
+			if (cat.name === 'status') {
+				const i = children.findIndex((ch) => ch.name === 'prism-dashboard');
+				if (i > 0)
+					children.unshift(children.splice(i, 1)[0]);
+			}
+			return {
+				name: cat.name,
+				title: _(cat.title),
+				path: root.name + '/' + cat.name,
+				url: L.url(root.name, cat.name),
+				children: children
+			};
+		});
 
 		const known = {};
 		categories.forEach((c) => {

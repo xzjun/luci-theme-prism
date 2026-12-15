@@ -129,10 +129,6 @@ msgid "Added"
 msgstr "追加済み"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals."
-msgstr "OpenClash の接続をホスト別に集計。カテゴリはホスト名から推定。速度は接続合計のサンプリング差分です。"
-
-#: htdocs/luci-static/prism/dashboard.js
 msgid "Aggregated from OpenClash connections"
 msgstr "OpenClash 接続から集計"
 
@@ -746,10 +742,6 @@ msgstr "無効なシンプルメニュー設定です。"
 msgid "Invalid update request."
 msgstr "無効な更新リクエストです。"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "IP-only connections"
-msgstr "IP のみの接続"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
 msgstr "IPK の更新は HTTPS でダウンロードし、リリースの SHA-256 とファイルサイズで確認します。"
@@ -1081,6 +1073,10 @@ msgid "Open the external NAT test in a new window"
 msgstr "外部 NAT テストを新しいウィンドウで開く"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash connections contain no recognised application traffic."
+msgstr "OpenClash の接続に認識できるアプリケーションのトラフィックがありません。"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash controller authentication failed; check the dashboard secret."
 msgstr "OpenClash コントローラーの認証に失敗しました。ダッシュボードのシークレットを確認してください。"
 
@@ -1091,10 +1087,6 @@ msgstr "OpenClash コントローラーに到達できません。OpenClash が�
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash is disabled; enable it to identify applications."
 msgstr "OpenClash が無効です。アプリを識別するには有効にしてください。"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "OpenClash reported no live connections with a host name."
-msgstr "OpenClash にホスト名のあるアクティブな接続がありません。"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash reported no live connections."
@@ -1218,6 +1210,10 @@ msgstr "ランダムな MAC アドレス"
 #: htdocs/luci-static/prism/prism.js
 msgid "Reboot"
 msgstr "再起動"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Recognised applications only, aggregated by host from OpenClash connections; system, CDN, advertising and IP-only traffic is filtered out. Rates are sampled from connection totals."
+msgstr "認識できるアプリケーションのみを OpenClash 接続からホスト別に集計します。システム、CDN、広告、IP のみのトラフィックは除外されます。速度は接続合計のサンプリング差分です。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Refresh now"

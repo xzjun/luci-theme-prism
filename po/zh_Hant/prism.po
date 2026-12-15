@@ -129,10 +129,6 @@ msgid "Added"
 msgstr "已新增"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals."
-msgstr "按主機彙總 OpenClash 連線；分類由主機名推斷。速率為連線總量採樣差分。"
-
-#: htdocs/luci-static/prism/dashboard.js
 msgid "Aggregated from OpenClash connections"
 msgstr "OpenClash 連線彙總"
 
@@ -746,10 +742,6 @@ msgstr "簡易選單設定無效。"
 msgid "Invalid update request."
 msgstr "更新要求無效。"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "IP-only connections"
-msgstr "僅 IP 連接"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
 msgstr "IPK 更新透過 HTTPS 下載，並核對發布檔案的 SHA-256 與大小。"
@@ -1081,6 +1073,10 @@ msgid "Open the external NAT test in a new window"
 msgstr "在新視窗開啟外部 NAT 測試"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash connections contain no recognised application traffic."
+msgstr "OpenClash 連線中沒有可識別的應用程式流量。"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash controller authentication failed; check the dashboard secret."
 msgstr "OpenClash 控制器認證失敗，請檢查管理頁面密鑰。"
 
@@ -1091,10 +1087,6 @@ msgstr "OpenClash 控制器無回應，請確認 OpenClash 正在運行。"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash is disabled; enable it to identify applications."
 msgstr "OpenClash 未啟用，啟用後才能識別應用。"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "OpenClash reported no live connections with a host name."
-msgstr "OpenClash 目前沒有帶主機名稱的活躍連接。"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash reported no live connections."
@@ -1218,6 +1210,10 @@ msgstr "裝置使用隨機 MAC 位址，無法透過 MAC 辨識品牌"
 #: htdocs/luci-static/prism/prism.js
 msgid "Reboot"
 msgstr "重新啟動"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Recognised applications only, aggregated by host from OpenClash connections; system, CDN, advertising and IP-only traffic is filtered out. Rates are sampled from connection totals."
+msgstr "只統計可識別的應用程式，按主機彙總 OpenClash 連線；系統、CDN、廣告和僅 IP 流量已過濾。速率為連線總量取樣差分。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Refresh now"

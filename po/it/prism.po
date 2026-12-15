@@ -129,10 +129,6 @@ msgid "Added"
 msgstr "Aggiunto"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals."
-msgstr "Aggregato per host dalle connessioni OpenClash; le categorie sono dedotte dal nome host. Le velocità sono campionate dai totali di connessione."
-
-#: htdocs/luci-static/prism/dashboard.js
 msgid "Aggregated from OpenClash connections"
 msgstr "Aggregato dalle connessioni OpenClash"
 
@@ -746,10 +742,6 @@ msgstr "Configurazione del menu semplice non valida."
 msgid "Invalid update request."
 msgstr "Richiesta di aggiornamento non valida."
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "IP-only connections"
-msgstr "Connessioni solo IP"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
 msgstr "Gli aggiornamenti IPK vengono scaricati via HTTPS e confrontati con SHA-256 e dimensione pubblicati per la release."
@@ -1081,6 +1073,10 @@ msgid "Open the external NAT test in a new window"
 msgstr "Apri il test NAT esterno in una nuova finestra"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash connections contain no recognised application traffic."
+msgstr "Le connessioni OpenClash non contengono traffico di applicazioni riconosciute."
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash controller authentication failed; check the dashboard secret."
 msgstr "Autenticazione al controller OpenClash non riuscita; controlla il segreto della dashboard."
 
@@ -1091,10 +1087,6 @@ msgstr "Controller OpenClash non raggiungibile; verifica che OpenClash sia in es
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash is disabled; enable it to identify applications."
 msgstr "OpenClash è disattivato; attivalo per identificare le applicazioni."
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "OpenClash reported no live connections with a host name."
-msgstr "OpenClash non ha segnalato connessioni attive con nome host."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash reported no live connections."
@@ -1218,6 +1210,10 @@ msgstr "Indirizzo MAC casuale"
 #: htdocs/luci-static/prism/prism.js
 msgid "Reboot"
 msgstr "Riavvia"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Recognised applications only, aggregated by host from OpenClash connections; system, CDN, advertising and IP-only traffic is filtered out. Rates are sampled from connection totals."
+msgstr "Solo applicazioni riconosciute, aggregate per host dalle connessioni OpenClash; traffico di sistema, CDN, pubblicitario e solo IP filtrato. Le velocità sono campionate dai totali di connessione."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Refresh now"

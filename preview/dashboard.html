@@ -153,7 +153,21 @@
 					{ host: 'i.ytimg.com', down: Math.round(18 * 1024 * 1024 + elapsed * 9000), up: Math.round(1 * 1024 * 1024), connections: 6, clients: 3, rule: 'DomainSuffix', outbound: 'HK-IPLC-01' },
 					{ host: 'raw.githubusercontent.com', down: Math.round(41 * 1024 * 1024 + elapsed * 20000), up: Math.round(3 * 1024 * 1024), connections: 4, clients: 2, rule: 'GeoSite', outbound: 'JP-Tokyo-02' },
 					{ host: 'cache1.steamcontent.com', down: Math.round(210 * 1024 * 1024 + elapsed * 150000), up: Math.round(2 * 1024 * 1024), connections: 5, clients: 1, rule: 'DomainSuffix', outbound: 'DIRECT' },
-					{ host: 'servicewechat.com', down: Math.round(12 * 1024 * 1024 + elapsed * 8000), up: Math.round(9 * 1024 * 1024), connections: 11, clients: 4, rule: 'GeoSite', outbound: 'DIRECT' }
+					{ host: 'servicewechat.com', down: Math.round(12 * 1024 * 1024 + elapsed * 8000), up: Math.round(9 * 1024 * 1024), connections: 11, clients: 4, rule: 'GeoSite', outbound: 'DIRECT' },
+					{ host: 'www.google.com.hk', down: Math.round(36 * 1024 * 1024 + elapsed * 15000), up: Math.round(4 * 1024 * 1024), connections: 8, clients: 2, rule: 'DomainSuffix', outbound: 'HK-IPLC-01' },
+					{ host: 'googleads.g.doubleclick.net', down: Math.round(6 * 1024 * 1024 + elapsed * 3000), up: Math.round(1 * 1024 * 1024), connections: 5, clients: 2, rule: 'DomainSuffix', outbound: 'HK-IPLC-01' },
+					{ host: 'ctldl.windowsupdate.com', down: Math.round(88 * 1024 * 1024 + elapsed * 20000), up: Math.round(2 * 1024 * 1024), connections: 3, clients: 1, rule: 'DomainSuffix', outbound: 'DIRECT' },
+					{ host: 'www.telustvplus.com', down: Math.round(54 * 1024 * 1024 + elapsed * 18000), up: Math.round(3 * 1024 * 1024), connections: 4, clients: 1, rule: 'DomainSuffix', outbound: 'JP-Tokyo-02' },
+					{ host: 'gateway.icloud.com', down: Math.round(44 * 1024 * 1024 + elapsed * 12000), up: Math.round(28 * 1024 * 1024), connections: 9, clients: 3, rule: 'GeoSite', outbound: 'DIRECT' },
+					{ host: 'outlook.office.com', down: Math.round(28 * 1024 * 1024 + elapsed * 8000), up: Math.round(11 * 1024 * 1024), connections: 6, clients: 1, rule: 'GeoSite', outbound: 'DIRECT' },
+					/* non-app noise below must be filtered out, never tiles:
+					   Edge components, Chrome component updates, IP-only, unknown */
+					{ host: 'assets.msn.com', down: Math.round(4 * 1024 * 1024), up: 1024, connections: 2, clients: 1, rule: 'GeoSite', outbound: 'DIRECT' },
+					{ host: 'browser.pipe.aria.microsoft.com', down: Math.round(3 * 1024 * 1024), up: Math.round(2 * 1024 * 1024), connections: 4, clients: 1, rule: 'GeoSite', outbound: 'DIRECT' },
+					{ host: 'msedge.b.tlu.dl.delivery.mp.microsoft.com', down: Math.round(66 * 1024 * 1024), up: 2048, connections: 2, clients: 1, rule: 'GeoSite', outbound: 'DIRECT' },
+					{ host: 'r3---sn-abc.gvt2.com', down: Math.round(52 * 1024 * 1024), up: 2048, connections: 3, clients: 2, rule: 'GeoSite', outbound: 'DIRECT' },
+					{ host: '203.0.113.9', down: Math.round(40 * 1024 * 1024), up: Math.round(5 * 1024 * 1024), connections: 7, clients: 2, rule: 'Match', outbound: 'DIRECT' },
+					{ host: 'cdn.someunknownbrand.example.com', down: Math.round(9 * 1024 * 1024), up: 1024, connections: 1, clients: 1, rule: 'Match', outbound: 'DIRECT' }
 				]
 			};
 		}

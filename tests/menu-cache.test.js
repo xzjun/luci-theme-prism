@@ -54,11 +54,11 @@ test('theme upgrade also invalidates a menu already loaded in memory', async () 
 	const f = fixture({ stamp: '1.1.1', memory: true });
 	await f.subject.__init__();
 	assert.equal(f.rendered, f.newMenu);
-	assert.equal(f.data['prism-menu-version'], '1.1.2:overview-home');
+	assert.equal(f.data['prism-menu-version'], '1.1.2:dashboard-first');
 });
 
 test('normal navigation in the same version keeps the menu cache', async () => {
-	const f = fixture({ stamp: '1.1.2:overview-home', memory: true });
+	const f = fixture({ stamp: '1.1.2:dashboard-first', memory: true });
 	await f.subject.__init__();
 	assert.equal(f.rendered, f.oldMenu);
 	assert.equal(f.requests, 0);

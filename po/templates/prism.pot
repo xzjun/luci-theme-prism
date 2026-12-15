@@ -128,10 +128,6 @@ msgid "Added"
 msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals."
-msgstr ""
-
-#: htdocs/luci-static/prism/dashboard.js
 msgid "Aggregated from OpenClash connections"
 msgstr ""
 
@@ -745,10 +741,6 @@ msgstr ""
 msgid "Invalid update request."
 msgstr ""
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "IP-only connections"
-msgstr ""
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
 msgstr ""
@@ -1080,6 +1072,10 @@ msgid "Open the external NAT test in a new window"
 msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash connections contain no recognised application traffic."
+msgstr ""
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash controller authentication failed; check the dashboard secret."
 msgstr ""
 
@@ -1089,10 +1085,6 @@ msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash is disabled; enable it to identify applications."
-msgstr ""
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "OpenClash reported no live connections with a host name."
 msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
@@ -1216,6 +1208,10 @@ msgstr ""
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Reboot"
+msgstr ""
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Recognised applications only, aggregated by host from OpenClash connections; system, CDN, advertising and IP-only traffic is filtered out. Rates are sampled from connection totals."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/system/prism-update.js

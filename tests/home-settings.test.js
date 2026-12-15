@@ -15,7 +15,7 @@ const home = vm.runInNewContext('(function(){' + fs.readFileSync(homeFile, 'utf8
 function menu(extra = {}) {
 	return { children: { admin: { action: { type: 'firstchild' }, children: {
 		status: { title: 'Status', order: 10, action: { type: 'firstchild' }, children: {
-			'prism-dashboard': { title: 'Prism Dashboard', order: 0.5, action: { type: 'view', path: 'prism/dashboard' } },
+			'prism-dashboard': { title: 'Prism Dashboard', order: -1, action: { type: 'view', path: 'prism/dashboard' } },
 			overview: { title: 'Overview', order: 1, action: { type: 'template', path: 'admin_status/index' } }
 		} }, ...extra
 	} } } };

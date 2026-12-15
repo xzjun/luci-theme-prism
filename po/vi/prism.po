@@ -129,10 +129,6 @@ msgid "Added"
 msgstr "Đã thêm"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Aggregated by host from OpenClash connections; categories are inferred from the host name. Rates are sampled from connection totals."
-msgstr "Tổng hợp theo máy chủ từ các kết nối OpenClash; danh mục được suy ra từ tên máy chủ. Tốc độ lấy mẫu từ tổng kết nối."
-
-#: htdocs/luci-static/prism/dashboard.js
 msgid "Aggregated from OpenClash connections"
 msgstr "Tổng hợp từ kết nối OpenClash"
 
@@ -746,10 +742,6 @@ msgstr "Cấu hình menu đơn giản không hợp lệ."
 msgid "Invalid update request."
 msgstr "Yêu cầu cập nhật không hợp lệ."
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "IP-only connections"
-msgstr "Kết nối chỉ IP"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
 msgstr "Bản cập nhật IPK được tải qua HTTPS và đối chiếu với SHA-256 và kích thước tệp đã công bố."
@@ -1081,6 +1073,10 @@ msgid "Open the external NAT test in a new window"
 msgstr "Mở kiểm tra NAT bên ngoài trong cửa sổ mới"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash connections contain no recognised application traffic."
+msgstr "Kết nối OpenClash không chứa lưu lượng ứng dụng được nhận diện."
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash controller authentication failed; check the dashboard secret."
 msgstr "Xác thực bộ điều khiển OpenClash thất bại; hãy kiểm tra khóa bí mật của bảng điều khiển."
 
@@ -1091,10 +1087,6 @@ msgstr "Không thể kết nối bộ điều khiển OpenClash; hãy kiểm tra
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash is disabled; enable it to identify applications."
 msgstr "OpenClash đang tắt; hãy bật để nhận diện ứng dụng."
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "OpenClash reported no live connections with a host name."
-msgstr "OpenClash không báo cáo kết nối đang hoạt động nào có tên máy chủ."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash reported no live connections."
@@ -1218,6 +1210,10 @@ msgstr "Địa chỉ MAC ngẫu nhiên"
 #: htdocs/luci-static/prism/prism.js
 msgid "Reboot"
 msgstr "Khởi động lại"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Recognised applications only, aggregated by host from OpenClash connections; system, CDN, advertising and IP-only traffic is filtered out. Rates are sampled from connection totals."
+msgstr "Chỉ các ứng dụng được nhận diện, tổng hợp theo máy chủ từ kết nối OpenClash; lưu lượng hệ thống, CDN, quảng cáo và chỉ IP bị lọc bỏ. Tốc độ lấy mẫu từ tổng kết nối."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Refresh now"

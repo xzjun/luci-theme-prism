@@ -123,7 +123,8 @@ outbound chain head; at most the first 4096 connections are counted);
 sniffed name. The effective host per connection is
 `metadata.host`, else `metadata.sniffHost` (TUN/redir modes often
 leave `host` empty), else a Domain/DomainSuffix rule payload, else
-the destination IP (aggregated in the UI as IP-only connections);
+the destination IP (IP-only traffic, filtered out of the
+application card in the UI);
 field arrays whose length does not match the connection count
 (e.g. an omitempty `sniffHost`) are dropped rather than misaligned. This is connection metadata from the core, not DPI/app
 identification.
@@ -185,11 +186,13 @@ aggregated yet. Flow offload can freeze conntrack byte counts, so
 treat this source as best-effort.
 
 `openclash_status` also returns `apps`: per-host aggregates from the
-controller's `/connections` list (top 24 by bytes) —
+controller's `/connections` list (top 64 hosts by bytes) —
 `[{ "host", "down", "up", "connections", "clients", "rule",
 "outbound" }]`, where `clients` counts distinct source IPs. This is
-the dashboard's application-traffic (DPI) card data; categories are
-inferred from the host name in the browser and labelled as such.
+the dashboard's application-traffic (DPI) card data. The browser
+folds hosts into recognised applications only (24 tiles max) and
+filters out IP-only, unknown, system, CDN and advertising hosts,
+so they never stand in as applications.
 Without OpenClash connection data the card shows an explicit
 no-source state.
 

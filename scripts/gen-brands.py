@@ -5,6 +5,8 @@ recognition data for the dashboard's "Connected Devices" list.
 
 Sources (downloaded into a cache dir, nothing is executed from them):
   * Simple Icons  (CC0 1.0)  https://simpleicons.org  — brand glyph paths
+  * Font Awesome Free brands (CC BY 4.0) — glyphs Simple Icons dropped
+    (Microsoft/Windows, Xbox, Slack, Amazon, LinkedIn, Skype…)
   * IEEE MA-L OUI registry   https://standards-oui.ieee.org/oui/oui.csv
 
 Usage:  python3 -I scripts/gen-brands.py [cache-dir]
@@ -19,6 +21,8 @@ import urllib.request
 
 SI_VERSION = "16.37.0"
 SI_BASE = f"https://cdn.jsdelivr.net/npm/simple-icons@{SI_VERSION}"
+FA_VERSION = "6.7.2"
+FA_BASE = f"https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@{FA_VERSION}/svgs/brands"
 OUI_URL = "https://standards-oui.ieee.org/oui/oui.csv"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -75,7 +79,58 @@ BRANDS = {
 # Application (DPI) icons: dashboard app key -> Simple Icons slug.
 # Missing slugs (removed upstream) are skipped; dashboard falls back
 # to the brand-coloured monogram for those apps.
-APP_ICONS = {'youtube': 'youtube', 'netflix': 'netflix', 'bilibili': 'bilibili', 'tiktok': 'tiktok', 'spotify': 'spotify', 'twitch': 'twitch', 'steam': 'steam', 'epic': 'epicgames', 'blizzard': 'battledotnet', 'riot': 'riotgames', 'playstation': 'playstation', 'xbox': 'xbox', 'nintendo': 'nintendo', 'wechat': 'wechat', 'qq': 'qq', 'telegram': 'telegram', 'whatsapp': 'whatsapp', 'facebook': 'facebook', 'instagram': 'instagram', 'twitter': 'x', 'discord': 'discord', 'feishu': 'lark', 'dingtalk': 'dingtalk', 'zoom': 'zoom', 'slack': 'slack', 'github': 'github', 'openai': 'openai', 'claude': 'claude', 'apple': 'apple', 'google': 'google', 'microsoft': 'microsoft', 'amazon': 'amazon', 'cloudflare': 'cloudflare', 'baidu': 'baidu', 'alibaba': 'alibabacloud', 'jd': 'jd', 'xiaomi': 'xiaomi', 'huawei': 'huawei', 'docker': 'docker', 'dropbox': 'dropbox', 'douyin': 'tiktok', 'iqiyi': 'iqiyi', 'youku': 'youku', 'tencentvideo': 'tencentqq', 'neteasemusic': 'neteasecloudmusic'}
+APP_ICONS = {
+    'youtube': 'youtube', 'netflix': 'netflix', 'appletv': 'appletv', 'applemusic': 'applemusic',
+    'max': 'max', 'paramountplus': 'paramountplus', 'crunchyroll': 'crunchyroll', 'hulu': 'hulu',
+    'disneyplus': 'disneyplus', 'primevideo': 'primevideo', 'peacock': 'peacock', 'vimeo': 'vimeo',
+    'soundcloud': 'soundcloud', 'telustvplus': 'telustvplus', 'telus': 'telus', 'bilibili': 'bilibili',
+    'douyin': 'tiktok', 'tiktok': 'tiktok', 'iqiyi': 'iqiyi', 'youku': 'youku',
+    'tencentvideo': 'tencentqq', 'spotify': 'spotify', 'neteasemusic': 'neteasecloudmusic', 'twitch': 'twitch',
+    'huya': 'huya', 'douyu': 'douyu', 'kuaishou': 'kuaishou', 'qqmusic': 'qqmusic',
+    'kugou': 'kugou', 'kuwo': 'kuwo', 'plex': 'plex', 'jellyfin': 'jellyfin',
+    'emby': 'emby', 'kodi': 'kodi', 'obs': 'obsstudio', 'steam': 'steam',
+    'fortnite': 'fortnite', 'epic': 'epicgames', 'blizzard': 'battledotnet', 'valorant': 'valorant',
+    'riot': 'riotgames', 'playstation': 'playstation', 'xbox': 'xbox',
+    'nintendo': 'nintendo', 'roblox': 'roblox', 'minecraft': 'minecraft', 'ea': 'ea',
+    'ubisoft': 'ubisoft', 'gog': 'gogdotcom', 'mihoyo': 'mihoyo', 'qbittorrent': 'qbittorrent',
+    'transmission': 'transmission', 'xunlei': 'xunlei', 'baidunetdisk': 'baidunetdisk', 'aliyundrive': 'aliyundrive',
+    '115': '115', 'wechat': 'wechat', 'qq': 'qq', 'telegram': 'telegram',
+    'whatsapp': 'whatsapp', 'messenger': 'messenger', 'facebook': 'facebook', 'instagram': 'instagram',
+    'threads': 'threads', 'twitter': 'x', 'weibo': 'sinaweibo', 'zhihu': 'zhihu',
+    'xiaohongshu': 'xiaohongshu', 'reddit': 'reddit', 'pinterest': 'pinterest', 'linkedin': 'linkedin',
+    'snapchat': 'snapchat', 'line': 'line', 'signal': 'signal', 'skype': 'skype',
+    'kakaotalk': 'kakaotalk', 'mastodon': 'mastodon', 'bluesky': 'bluesky',
+    'wikipedia': 'wikipedia', 'discord': 'discord', 'feishu': 'lark', 'dingtalk': 'dingtalk',
+    'zoom': 'zoom', 'slack': 'slack', 'github': 'github', 'gitlab': 'gitlab',
+    'bitbucket': 'bitbucket', 'openai': 'openai', 'claude': 'claude', 'perplexity': 'perplexity',
+    'apple': 'apple', 'google': 'google', 'microsoft': 'microsoft', 'amazon': 'amazon',
+    'cloudflare': 'cloudflare', 'akamai': 'akamai', 'fastly': 'fastly', 'baidu': 'baidu',
+    'sogou': 'sogou', 'alipay': 'alipay', 'taobao': 'taobao',
+    'alibaba': 'alibabacloud', 'jd': 'jd', 'bytedance': 'bytedance', 'xiaomi': 'xiaomi',
+    'huawei': 'huawei', 'samsung': 'samsung', 'oppo': 'oppo', 'vivo': 'vivo',
+    'honor': 'honor', 'oneplus': 'oneplus', 'meizu': 'meizu', 'lenovo': 'lenovo',
+    'dell': 'dell', 'hp': 'hp', 'asus': 'asus', 'sony': 'sony',
+    'lg': 'lg', 'nvidia': 'nvidia', 'intel': 'intel', 'amd': 'amd',
+    'nokia': 'nokia', 'motorola': 'motorola',     'tesla': 'tesla', 'docker': 'docker', 'dropbox': 'dropbox', 'box': 'box',
+    'mega': 'mega', 'notion': 'notion', 'figma': 'figma', 'atlassian': 'atlassian',
+    'trello': 'trello', 'sap': 'sap', 'adobe': 'adobe',
+    'paypal': 'paypal', 'stripe': 'stripe', 'ebay': 'ebay',     'shopify': 'shopify', 'airbnb': 'airbnb', 'booking': 'bookingdotcom', 'uber': 'uber',
+    'firefox': 'firefox', 'brave': 'brave', 'opera': 'opera', 'npm': 'npm',
+    'pypi': 'pypi', 'stackoverflow': 'stackoverflow',     'prometheus': 'prometheus', 'sentry': 'sentry',     'mongodb': 'mongodb', 'redis': 'redis', 'elastic': 'elasticsearch', 'vercel': 'vercel',
+    'netlify': 'netlify', 'supabase': 'supabase', 'digitalocean': 'digitalocean', 'vultr': 'vultr',
+    'hetzner': 'hetzner', 'linode': 'linode', 'ubuntu': 'ubuntu',     'archlinux': 'archlinux', 'fedora': 'fedora', 'openwrt': 'openwrt', 'raspberrypi': 'raspberrypi',
+    'synology': 'synology', 'qnap': 'qnap', 'tplink': 'tplink', 'netgear': 'netgear',
+    'ubiquiti': 'ubiquiti', 'homeassistant': 'homeassistant', 'proton': 'protonmail', '1password': '1password',
+    'bitwarden': 'bitwarden', 'nordvpn': 'nordvpn', 'speedtest': 'speedtest',
+}
+
+# Font Awesome Free brand glyphs for apps Simple Icons dropped over
+# trademark policy; these carry their own viewBox (stored as `v`).
+FA_APP_ICONS = {
+    'microsoft': 'microsoft', 'xbox': 'xbox', 'slack': 'slack',
+    'amazon': 'amazon', 'linkedin': 'linkedin', 'skype': 'skype',
+    'linode': 'linode',
+}
 
 # Hostname rules, first match wins: (regex, brand key or None, device type)
 HOST_RULES = [
@@ -158,6 +213,11 @@ def main():
 
     app_paths = {}
     for key, slug in APP_ICONS.items():
+        # Keys that already carry a device-brand glyph in BRAND_DATA
+        # (Apple, Google, Samsung, Sony…) are not duplicated here;
+        # the dashboard falls back to that glyph for the app tile.
+        if key in paths:
+            continue
         dest = os.path.join(CACHE, "app-" + slug + ".svg")
         try:
             svg = open(fetch(f"{SI_BASE}/icons/{slug}.svg", dest), encoding="utf-8").read()
@@ -166,7 +226,23 @@ def main():
             continue
         m = re.search(r'<path d="([^"]+)"', svg)
         if m:
+            # Full upstream path, no precision trimming: compact path
+            # data packs numbers like ".125.004" with no separator, and
+            # a regex rounding pass reads that as one number (125.004),
+            # amputating glyphs (Steam/GitHub/WeChat/Telegram).
             app_paths[key] = {"p": m.group(1)}
+
+    for key, slug in FA_APP_ICONS.items():
+        dest = os.path.join(CACHE, "fa-" + slug + ".svg")
+        try:
+            svg = open(fetch(f"{FA_BASE}/{slug}.svg", dest), encoding="utf-8").read()
+        except Exception:
+            print(f"FA app icon {key} ({slug}) unavailable, monogram fallback")
+            continue
+        m = re.search(r'<path d="([^"]+)"', svg)
+        vb = re.search(r'viewBox="([^"]+)"', svg)
+        if m and vb:
+            app_paths[key] = {"p": m.group(1), "v": vb.group(1)}
 
     # --- OUI -------------------------------------------------------------
     oui_csv = fetch(OUI_URL, os.path.join(CACHE, "oui.csv"))
@@ -214,7 +290,8 @@ def main():
     js = (
         "/*!\n"
         " * Prism — brand data for the connected-devices list (generated by scripts/gen-brands.py).\n"
-        f" * Brand glyphs: Simple Icons {SI_VERSION} (CC0 1.0). All trademarks belong to their owners.\n"
+        f" * Brand glyphs: Simple Icons {SI_VERSION} (CC0 1.0) and Font Awesome Free {FA_VERSION}\n"
+        " * brand icons (CC BY 4.0, https://fontawesome.com). All trademarks belong to their owners.\n"
         " * MAC prefixes: IEEE Registration Authority MA-L registry.\n"
         " */\n"
         "(function (C) {\n"
