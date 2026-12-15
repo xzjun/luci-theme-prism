@@ -5,14 +5,14 @@ on:
     branches: [main]
     paths:
       - 'preview/**'
-      - 'htdocs/luci-static/carbon/**'
+      - 'htdocs/luci-static/prism/**'
       - 'scripts/build-demo.py'
       - '.github/workflows/pages.yml'
       - 'LICENSE'
   pull_request:
     paths:
       - 'preview/**'
-      - 'htdocs/luci-static/carbon/**'
+      - 'htdocs/luci-static/prism/**'
       - 'scripts/build-demo.py'
       - '.github/workflows/pages.yml'
       - 'LICENSE'
@@ -44,10 +44,10 @@ jobs:
         run: |
           node --check preview/mock.js
           node --check preview/demo.js
-          node --check htdocs/luci-static/carbon/carbon.js
-          node --check htdocs/luci-static/carbon/topology.js
-          node --check htdocs/luci-static/carbon/brands.js
-          for f in htdocs/luci-static/carbon/i18n/*.js; do node --check "$f"; done
+          node --check htdocs/luci-static/prism/prism.js
+          node --check htdocs/luci-static/prism/topology.js
+          node --check htdocs/luci-static/prism/brands.js
+          for f in htdocs/luci-static/prism/i18n/*.js; do node --check "$f"; done
       - name: Build static demo
         run: python3 scripts/build-demo.py
       - name: Stage stable release for online updates
@@ -65,8 +65,8 @@ jobs:
           jq -e --arg ver "${tag#v}" '
             ($ver | gsub("[.]"; "\\.")) as $v |
             (.assets | length) == 2 and
-            ([.assets[] | select(.name | test("^luci-theme-carbon-" + $v + "-r[0-9]+\\.apk$"))] | length) == 1 and
-            ([.assets[] | select(.name | test("^luci-theme-carbon_" + $v + "-r[0-9]+_all\\.ipk$"))] | length) == 1 and
+            ([.assets[] | select(.name | test("^luci-theme-prism-" + $v + "-r[0-9]+\\.apk$"))] | length) == 1 and
+            ([.assets[] | select(.name | test("^luci-theme-prism_" + $v + "-r[0-9]+_all\\.ipk$"))] | length) == 1 and
             all(.assets[];
               (.size | type == "number" and floor == . and . > 0 and . <= 4194304) and
               (.digest | type == "string" and test("^sha256:[a-f0-9]{64}$")))
