@@ -323,7 +323,6 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	   UA fallback, iOS browsers excluded (WebKit underneath) */
 	assert.ok(login.includes('(?:Chrome|Chromium|Edg|OPR)'));
 	assert.ok(login.includes('(?:CriOS|EdgiOS|OPiOS|FxiOS)'));
-	assert.ok(login.includes("const isWebKit = /AppleWebKit\\//.test(ua) && !isChromium;"));
 	assert.ok(login.includes('const useBackdrop = isChromium'));
 	/* unprefixed backdrop line uses lens tokens (Safari 18+ override) */
 	assert.ok(css.includes('backdrop-filter: blur(var(--lg-lens-blur)) saturate(var(--lg-lens-saturate)) contrast(var(--lg-lens-contrast));'));
@@ -335,19 +334,16 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	assert.ok(header.includes('data-bg-url="{{ login_bg_url }}"'));
 	assert.ok(login.includes("addEventListener('scroll', queueAlign"));
 	assert.ok(login.includes('probe.onerror = teardown'));
-	assert.match(css, /\.cb-lg-pseudo-clone \{[\s\S]*?inset: -64px;[\s\S]*?filter: url\(#liquidGlassCloneFilter0\) blur\(var\(--lg-refract-blur\)\) saturate\(var\(--lg-lens-saturate\)\)/);
+	assert.match(css, /\.cb-lg-pseudo-clone \{[\s\S]*?inset: -64px;[\s\S]*?filter: blur\(var\(--lg-refract-blur\)\) saturate\(var\(--lg-lens-saturate\)\)/);
 	assert.match(css, /\.cb-lg-pseudo-tint \{[\s\S]*?background: var\(--lg-card-bg\);/);
 	assert.match(css, /\.cb-login-card\.cb-lg-pseudo-on \{[\s\S]*?overflow: hidden;/);
-	/* clone filter is independent: WebKit feImage geometry is in
-	   bbox fractions, dual href, rotating id against filter cache */
-	assert.ok(login.includes("'liquidGlassCloneFilter0'"));
-	/* clone filter rebuilt from markup per redraw (href at parse
-	   time, single displacement, fresh node/id): the r3 dynamic-href
-	   + renamed-id form left WebKit an empty map = uniform shift */
-	assert.ok(login.includes('const feW = isWebKit ? 1 : cssW;'));
-	assert.ok(login.includes('svg.replaceWith(next);'));
-	assert.ok(login.includes("'liquidGlassCloneFilter' + (++filterSeq)"));
-	assert.ok(login.includes('cloneEl.style.filter'));
+	/* clone is a canvas displaced per-pixel in JS: the SVG feImage
+	   route never bent the edge on real WebKit (filter dropped or
+	   empty map = uniform shift), canvas sampling is deterministic */
+	assert.ok(login.includes("document.createElement('canvas')"));
+	assert.ok(login.includes('octx.drawImage(probe, srcX, srcY, srcW, srcH, 0, 0, W, H)'));
+	assert.ok(login.includes('ctx.putImageData(out, 0, 0)'));
+	assert.ok(!login.includes('liquidGlassCloneFilter'));
 	/* alignment measures the fixed background box, rotation-safe */
 	assert.ok(login.includes('bgImg.getBoundingClientRect()'));
 	assert.ok(!login.includes('window.innerWidth, vh = window.innerHeight'));
@@ -358,10 +354,10 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	assert.ok(login.indexOf("getElementById('cb-lg-capsule')") < login.indexOf('try { setupRefraction(); }'));
 });
 
-test('version is 1.2.13-r4 everywhere', () => {
+test('version is 1.2.13-r5 everywhere', () => {
 	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.13$/m);
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=4$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.13-r4');
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=5$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.13-r5');
 	assert.ok(fs.existsSync('docs/releases/v1.2.13.md'));
 });
 

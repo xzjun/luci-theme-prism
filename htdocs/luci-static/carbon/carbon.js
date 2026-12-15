@@ -5690,11 +5690,6 @@
 			const isChromium = !!navigator.userAgentData ||
 				(/(?:Chrome|Chromium|Edg|OPR)\//.test(ua) &&
 					!/(?:CriOS|EdgiOS|OPiOS|FxiOS)\//.test(ua));
-			/* Clone geometry differs by engine (diagnostic page,
-			   verified on iPad + Windows Chrome): WebKit reads the
-			   feImage size as bbox fractions (1x1 = whole clone),
-			   Gecko reads pixels like Chromium. */
-			const isWebKit = /AppleWebKit\//.test(ua) && !isChromium;
 			const bgImg = document.querySelector('.cb-login-bg-img');
 			const bgUrl = bgImg && bgImg.getAttribute('data-bg-url');
 			const useBackdrop = isChromium && window.CSS && CSS.supports &&
@@ -5711,14 +5706,7 @@
 				'" result="' + id + 'Src"/>' +
 				'<feDisplacementMap in="' + id + 'Src" in2="dispMap" scale="' + scale +
 				'" xChannelSelector="R" yChannelSelector="G" edgeMode="duplicate" result="' + id + 'Disp"/>';
-			/* The clone path gets its own filter: WebKit reads the
-			   feImage width/height as objectBoundingBox fractions
-			   even under primitiveUnits="userSpaceOnUse", while
-			   Chromium reads pixels — one shared filter cannot
-			   satisfy both. Safari also caches filter output by
-			   id, so the clone filter id rotates on every redraw. */
-			let filterSeq = 0;
-			let filterId = useBackdrop ? 'liquidGlassFilter' : 'liquidGlassCloneFilter0';
+			const filterId = 'liquidGlassFilter';
 			svg.innerHTML =
 				'<defs><filter id="' + filterId + '" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">' +
 				'<feImage id="cb-lg-refract-map" x="0" y="0" preserveAspectRatio="none" result="rawDispMap"/>' +
@@ -5782,40 +5770,6 @@
 					feImage.setAttribute('height', cssH);
 					feImage.setAttribute('href', mapUrl);
 					feImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', mapUrl);
-				} else if (cloneEl) {
-					/* Clone filter is rebuilt from markup on every
-					   redraw, exactly like the diagnostic variant
-					   verified continuous on iPad WebKit: feImage
-					   href present at parse time, single
-					   displacement. The r3 form (href set
-					   dynamically on a live feImage, three-channel
-					   composite, filter id renamed in place) left
-					   WebKit with an empty displacement map, which
-					   shifts the whole clone by ~scale/2 with
-					   rainbow fringing. A fresh node + fresh id
-					   also defeats Safari's filter-output cache
-					   without renaming a live filter. Geometry:
-					   WebKit reads feImage size as bbox fractions
-					   (1x1 = whole clone; pixel values magnify the
-					   map hundreds of times), Gecko reads pixels. */
-					filterId = 'liquidGlassCloneFilter' + (++filterSeq);
-					const feW = isWebKit ? 1 : cssW;
-					const feH = isWebKit ? 1 : cssH;
-					const next = document.createElementNS(NS, 'svg');
-					next.setAttribute('width', '0');
-					next.setAttribute('height', '0');
-					next.setAttribute('aria-hidden', 'true');
-					next.style.cssText = 'position:fixed;pointer-events:none;opacity:0';
-					next.innerHTML =
-						'<defs><filter id="' + filterId + '" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">' +
-						'<feImage x="0" y="0" width="' + feW + '" height="' + feH + '" preserveAspectRatio="none" href="' + mapUrl + '" result="rawDispMap"/>' +
-						'<feGaussianBlur in="rawDispMap" stdDeviation="1.0" result="dispMap"/>' +
-						'<feDisplacementMap in="SourceGraphic" in2="dispMap" scale="56" xChannelSelector="R" yChannelSelector="G" edgeMode="duplicate"/>' +
-						'</filter></defs>';
-					svg.replaceWith(next);
-					svg = next;
-					cloneEl.style.filter = 'url(#' + filterId + ') blur(var(--lg-refract-blur))' +
-						' saturate(var(--lg-lens-saturate)) contrast(var(--lg-lens-contrast))';
 				}
 				return true;
 			};
@@ -5848,22 +5802,28 @@
 				return;
 			}
 			/* Pseudo-refraction (Safari/iOS, photo background): a
-			   clone of the wallpaper inside the card, aligned
+			   canvas clone of the wallpaper inside the card, aligned
 			   pixel-for-pixel with the real fixed background and
-			   displaced by the same SVG filter applied to the
-			   element itself — Safari supports filter: url() on
-			   elements, just not on backdrop-filter. The map is
-			   neutral in the centre, so only the bevel band bends.
-			   The tint layer above it replicates the lens alpha;
-			   the faint silk waves over photos are not cloned
-			   (barely visible). Any failure removes the clone and
-			   the CSS lens underneath shows. */
+			   displaced per-pixel in JS. The SVG feImage route was
+			   abandoned after three rounds on real iPad hardware:
+			   diagnostic grids showed WebKit either drops the
+			   element filter entirely (seam continuous, no bend) or
+			   applies it with an empty displacement map (whole card
+			   shifted ~scale/2, rainbow fringe) depending on the
+			   surrounding structure, and no markup variant bent the
+			   edge. Canvas 2D sampling is deterministic in every
+			   engine; the photo is same-origin (router-local file),
+			   so the canvas is never tainted. Centre samples are
+			   unshifted, only the 32px bevel band bends, sampling
+			   up to 28px inward like the Chromium map (scale 56).
+			   The tint above replicates the refraction alpha; the
+			   faint silk waves over photos are not cloned (barely
+			   visible). Any failure removes the clone and the CSS
+			   lens underneath shows. */
 			const OVERSCAN = 64;
-			const clone = cloneEl = document.createElement('div');
+			const clone = cloneEl = document.createElement('canvas');
 			clone.className = 'cb-lg-pseudo-clone';
 			clone.setAttribute('aria-hidden', 'true');
-			clone.style.backgroundImage =
-				'linear-gradient(180deg, rgba(10, 12, 24, .18), rgba(10, 12, 24, .08) 40%, rgba(10, 12, 24, .32)), url("' + bgUrl + '")';
 			const tint = document.createElement('div');
 			tint.className = 'cb-lg-pseudo-tint';
 			tint.setAttribute('aria-hidden', 'true');
@@ -5873,50 +5833,110 @@
 				clone.remove(); tint.remove(); svg.remove();
 				card.classList.remove('cb-lg-pseudo-on');
 			};
-			let naturalW = 0, naturalH = 0, raf = 0, alignTimer = 0;
+			let naturalW = 0, naturalH = 0, raf = 0, alignTimer = 0, lastKey = '';
+			const probe = new Image();
+			/* Redraw the displaced clone. Geometry is measured from
+			   the real fixed background box, not innerWidth/Height:
+			   on iPad Safari the fixed box follows the layout
+			   viewport (under the toolbar), so the visual viewport
+			   size skews the cover scale and origin by tens of px. */
 			const align = () => {
 				if (!naturalW) return;
-				/* Measure the real fixed background box, not
-				   innerWidth/innerHeight: on iPad Safari the fixed
-				   box follows the layout viewport (under the
-				   toolbar), so the visual viewport size skews the
-				   cover scale and origin by tens of px. */
 				const bgRect = bgImg.getBoundingClientRect();
 				const vw = bgRect.width, vh = bgRect.height;
 				if (!vw || !vh) return;
+				const [cardW, cardH] = cardSize();
+				const W = cardW + OVERSCAN * 2, H = cardH + OVERSCAN * 2;
+				const rect = card.getBoundingClientRect();
+				const dx = Math.round(rect.left - bgRect.left);
+				const dy = Math.round(rect.top - bgRect.top);
+				const key = [W, H, dx, dy, Math.round(vw), Math.round(vh)].join('x');
+				if (key === lastKey) return;
+				lastKey = key;
 				const scale = Math.max(vw / naturalW, vh / naturalH);
 				const bw = naturalW * scale, bh = naturalH * scale;
-				const rect = card.getBoundingClientRect();
-				const dx = rect.left - bgRect.left, dy = rect.top - bgRect.top;
-				clone.style.backgroundSize =
-					vw + 'px ' + vh + 'px, ' + bw + 'px ' + bh + 'px';
-				clone.style.backgroundPosition =
-					(OVERSCAN - dx) + 'px ' + (OVERSCAN - dy) + 'px, ' +
-					((vw - bw) / 2 - dx + OVERSCAN) + 'px ' +
-					((vh - bh) / 2 - dy + OVERSCAN) + 'px';
+				/* Clone origin in displayed-photo coordinates, then
+				   in source-image coordinates. */
+				const srcX = (dx - OVERSCAN - (vw - bw) / 2) / scale;
+				const srcY = (dy - OVERSCAN - (vh - bh) / 2) / scale;
+				const srcW = W / scale, srcH = H / scale;
+				const off = document.createElement('canvas');
+				off.width = W; off.height = H;
+				const octx = off.getContext('2d');
+				const ctx = clone.getContext('2d');
+				if (!octx || !ctx) { teardown(); return; }
+				octx.drawImage(probe, srcX, srcY, srcW, srcH, 0, 0, W, H);
+				let src, out;
+				try {
+					src = octx.getImageData(0, 0, W, H);
+					out = ctx.createImageData(W, H);
+				} catch (e) { teardown(); return; }
+				const sd = src.data, od = out.data;
+				const radius = 32, bevel = 32;
+				const halfW = cardW / 2, halfH = cardH / 2;
+				const ihw = halfW - radius, ihh = halfH - radius;
+				for (let y = 0; y < H; y++) {
+					const py = y + .5 - OVERSCAN - halfH, qy = Math.abs(py) - ihh;
+					for (let x = 0; x < W; x++) {
+						const px = x + .5 - OVERSCAN - halfW, qx = Math.abs(px) - ihw;
+						let dist = 0, nx = 0, ny = 0;
+						if (qx > 0 && qy > 0) {
+							const cd = Math.hypot(qx, qy);
+							dist = radius - cd;
+							if (cd > 1e-4) { nx = -(Math.sign(px) * qx) / cd; ny = -(Math.sign(py) * qy) / cd; }
+						} else {
+							const ddx = halfW - Math.abs(px), ddy = halfH - Math.abs(py);
+							if (ddx < ddy) { dist = ddx; nx = -Math.sign(px); }
+							else { dist = ddy; ny = -Math.sign(py); }
+						}
+						let sx = x, sy = y;
+						if (dist < bevel) {
+							const t = dist <= 0 ? 1 : 1 - dist / bevel;
+							const str = Math.pow(t, 1.4) * 28;
+							sx = x + nx * str;
+							sy = y + ny * str;
+						}
+						/* Bilinear sample, clamped to the overscan. */
+						sx = Math.min(W - 1.001, Math.max(0, sx));
+						sy = Math.min(H - 1.001, Math.max(0, sy));
+						const x0 = Math.floor(sx), y0 = Math.floor(sy);
+						const fx = sx - x0, fy = sy - y0;
+						const i00 = (y0 * W + x0) * 4, i10 = i00 + 4;
+						const i01 = i00 + W * 4, i11 = i01 + 4;
+						const oi = (y * W + x) * 4;
+						for (let ch = 0; ch < 4; ch++) {
+							od[oi + ch] =
+								sd[i00 + ch] * (1 - fx) * (1 - fy) +
+								sd[i10 + ch] * fx * (1 - fy) +
+								sd[i01 + ch] * (1 - fx) * fy +
+								sd[i11 + ch] * fx * fy;
+						}
+					}
+				}
+				clone.width = W; clone.height = H;
+				ctx.putImageData(out, 0, 0);
+				/* Overlay gradient, same stops as .cb-login-bg-overlay
+				   (its box is the viewport; the clone slice of it is
+				   approximated over the clone height). */
+				const grad = ctx.createLinearGradient(0, -dy + OVERSCAN, 0, -dy + OVERSCAN + vh);
+				grad.addColorStop(0, 'rgba(10, 12, 24, .18)');
+				grad.addColorStop(.4, 'rgba(10, 12, 24, .08)');
+				grad.addColorStop(1, 'rgba(10, 12, 24, .32)');
+				ctx.fillStyle = grad;
+				ctx.fillRect(0, 0, W, H);
 			};
-			const render = () => {
-				const [cardW, cardH] = cardSize();
-				renderMap(cardW + OVERSCAN * 2, cardH + OVERSCAN * 2, cardW, cardH, OVERSCAN, OVERSCAN);
-				align();
-			};
+			const render = align;
 			const queueAlign = () => {
 				if (raf) return;
 				raf = requestAnimationFrame(() => { raf = 0; align(); });
 			};
-			const probe = new Image();
 			probe.onload = () => {
 				naturalW = probe.naturalWidth;
 				naturalH = probe.naturalHeight;
 				if (!naturalW || !naturalH) { teardown(); return; }
-				render();
+				align();
+				if (!clone.isConnected) return;
 				card.classList.add('cb-lg-pseudo-on');
-				/* If the engine drops the element filter the clone
-				   would show sharp and unbent; fall back to lens. */
-				if (!/liquidGlass/.test(getComputedStyle(clone).filter || '')) {
-					teardown();
-					return;
-				}
 				/* Rotation is the unreliable case: resize can fire
 				   before layout settles and a centred card may not
 				   change size, so listen to every viewport signal
