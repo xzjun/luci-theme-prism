@@ -48,7 +48,14 @@ EOF
 chmod 600 /etc/prism-ap-report.conf
 ```
 
-先手动测一次（无输出、退出码 0 即成功）：
+先看采集到的名单（只打印、不发送；无输出且退出码 0 表示
+确实读到了 AP 接口、当前零个无线站，退出码非 0 表示采集失败）：
+
+```sh
+prism-ap-report collect
+```
+
+再手动测一次上报（无输出、退出码 0 即成功）：
 
 ```sh
 prism-ap-report once && echo OK
@@ -100,10 +107,22 @@ chmod +x /etc/init.d/prism-ap-report
   再跑 `prism-ap-report once && echo OK`。
 - **数据来源**：脚本优先用 `iw dev` 枚举接口（兼容高通 wl
   驱动的 `wl0-ap0` / `wl1-ap0`，这类接口没有 sysfs phy80211
-  链接）再 `iw dev <接口> station dump`，`iw` 采不到时退到
-  `ubus call iwinfo assoclist`。没有无线站时上报空名单（清空
-  旧名单），接收端接受无 `Content-Length` 的空 body——
-  BusyBox wget 对空 `--post-data` 不带该头，旧版接收端会
-  因此回 400。只上报 MAC / SSID / 频段 / 信号，不上报流量内容。
+  链接）再 `iw dev <接口> station dump`，`iw` 采不到站时
+  合并 `ubus call iwinfo assoclist` 的结果。确实读到 AP 接口
+  且没有无线站时上报空名单（清空旧名单）；**采集失败**
+  （`iw`/`ubus` 都读不到、找不到 AP 接口）时**不上报**，
+  保留软路由上的旧名单直至过期回到「未知 / 经 AP」——
+  空名单会被当作完整无线名单，误发会把所有客户端判成有线。
+  接收端接受无 `Content-Length` 的空 body——BusyBox wget
+  对空 `--post-data` 不带该头，旧版接收端会因此回 400；
+  脚本发送时走临时文件（`--data-binary @文件` /
+  `--post-file`），避免 tab/换行 TSV 在命令行参数里被改写。
+  只上报 MAC / SSID / 频段 / 信号，不上报流量内容。
+- **全显有线排查**：上报成功但仪表盘无线终端为 0，先在 AP 上
+  跑 `prism-ap-report collect` 看名单是否为空，再在软路由看
+  `/tmp/prism-ap/<AP_NAME>.tsv` 是否只有表头。名单为空多半是
+  AP 上脚本太旧（主题升级后重新下载脚本，配置不用改），或
+  服务环境 PATH 里没有 `iw` 所在的 sbin 目录（新版脚本已
+  自行补 PATH）。
 - 软路由自己带 Wi-Fi 时不需要这个功能，仪表盘直接读本机
   assoclist；两者同时存在时本机数据优先。

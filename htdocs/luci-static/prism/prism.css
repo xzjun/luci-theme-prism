@@ -6374,14 +6374,31 @@ button.cb-topo-node:active { transform: scale(.985); }
 	color: var(--cb-text-3);
 }
 .pd-search .pd-icon svg { width: 15px; height: 15px; }
+/* The pill (.pd-search) is the only frame: reset the global form
+ * control box (06-forms.css gives every input height/min-height/
+ * padding/shadow, and input:focus a 4px ring) or focusing shows a
+ * second inner frame overflowing the pill. Focus ring lives on
+ * .pd-search:focus-within only. */
 .pd-search-input {
 	border: 0;
 	outline: 0;
 	background: transparent;
+	box-shadow: none;
+	border-radius: 0;
+	height: auto;
+	min-height: 0;
+	padding: 0;
 	color: var(--cb-text);
 	font: inherit;
 	font-size: 12.5px;
+	line-height: 1.4;
 	width: 150px;
+}
+.pd-search .pd-search-input:focus,
+.pd-search .pd-search-input:focus-visible {
+	border: 0 !important;
+	outline: 0;
+	box-shadow: none;
 }
 .pd-group-bar {
 	display: flex;

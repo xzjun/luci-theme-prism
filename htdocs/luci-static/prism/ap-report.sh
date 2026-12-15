@@ -28,6 +28,12 @@
 # Plain HTTP on the LAN: the token only gates who may write
 # station lists, keep it private.
 
+# procd/cron may start us with a minimal PATH that lacks the sbin
+# dirs iw/ubus live in; without iw the collect silently degrades to
+# an empty list and every client flips to "wired" on the dashboard.
+PATH=$PATH:/usr/sbin:/sbin:/usr/bin:/bin
+export PATH
+
 CONFIG=${PRISM_AP_REPORT_CONF:-/etc/prism-ap-report.conf}
 # shellcheck disable=SC1090
 [ -f "$CONFIG" ] && . "$CONFIG"
@@ -86,7 +92,10 @@ collect_iw() {
 		ssid=$(printf '%s' "$line" | cut -f4)
 		[ -n "$iface" ] || continue
 		if [ -z "$type" ] || [ -z "$ssid" ] || [ -z "$freq" ]; then
-			info=$(iw dev "$iface" info 2>/dev/null)
+			# </dev/null: this loop reads the interface list
+			# from stdin; a child that reads stdin (wrapper
+			# scripts do) would eat the remaining interfaces.
+			info=$(iw dev "$iface" info </dev/null 2>/dev/null)
 			if [ -n "$info" ]; then
 				[ -n "$type" ] || type=$(printf '%s\n' "$info" |
 					sed -n 's/^[[:space:]]*type //p' | head -n 1)
@@ -97,7 +106,11 @@ collect_iw() {
 					head -n 1)
 			fi
 		fi
-		[ "$type" = AP ] || continue
+		# Skip only interfaces positively known not to be APs.
+		# A missing/unparsed type line (driver output variants)
+		# must not drop the interface: station dump on a non-AP
+		# interface simply yields no stations.
+		case "$type" in ''|AP|master) ;; *) continue ;; esac
 		band=''
 		case "$freq" in
 			''|*[!0-9]*) ;;
@@ -109,7 +122,13 @@ collect_iw() {
 		esac
 		# Flush on the next Station line / END, not on
 		# "connected time:": wl-driver dumps may omit that line.
-		iw dev "$iface" station dump 2>/dev/null | awk \
+		# The "#ok" marker tells collect() this dump succeeded,
+		# so a genuinely empty list (no stations) can be told
+		# apart from a failed collect (which must not be sent:
+		# an empty report flips every client to "wired").
+		dump=$(iw dev "$iface" station dump </dev/null 2>/dev/null) &&
+			printf '#ok\n'
+		printf '%s\n' "$dump" | awk \
 			-v ssid="$ssid" -v band="$band" '
 			function flush() {
 				if (mac != "")
@@ -117,7 +136,7 @@ collect_iw() {
 						mac, ssid, band, sig
 				mac = ""
 			}
-			/^Station / { flush(); mac = tolower($2); sig = ""; next }
+			$1 == "Station" { flush(); mac = tolower($2); sig = ""; next }
 			/signal avg:/ { sig = $3; next }
 			/signal:/ { if (sig == "") sig = $2; next }
 			END { flush() }'
@@ -144,7 +163,10 @@ collect_ubus() {
 		case "$mode" in ap|ap-wds|master|'') ;; *) continue ;; esac
 		ssid=$(printf '%s\n' "$ssids" | sed -n "${n}p")
 		assoc=$(ubus call iwinfo assoclist \
-			"{\"device\":\"$iface\"}" 2>/dev/null) || continue
+			"{\"device\":\"$iface\"}" </dev/null 2>/dev/null) || continue
+		# assoclist succeeded: a zero-station list from here is
+		# trustworthy (see the "#ok" marker in collect_iw).
+		printf '#ok\n'
 		macs=$(printf '%s' "$assoc" |
 			jsonfilter -e '@.results[*].mac' 2>/dev/null)
 		sigs=$(printf '%s' "$assoc" |
@@ -161,19 +183,36 @@ collect_ubus() {
 	done
 }
 
+# Prints the station TSV. Returns non-zero when no source could be
+# read at all (no iw/ubus, no AP interface, every dump failed):
+# that is NOT the same as "zero stations", and the caller must not
+# POST it — an empty report is taken as the complete Wi-Fi list
+# and flips every client to "wired". Sources mark a successful
+# read with a "#ok" line, stripped here.
 collect() {
+	raw=''
 	if command -v iw >/dev/null 2>&1; then
-		out=$(collect_iw)
-		# iw present but yielded nothing (odd driver output):
-		# try the ubus source before reporting an empty list.
-		[ -n "$out" ] || out=$(collect_ubus 2>/dev/null)
-		printf '%s\n' "$out"
-	else
-		collect_ubus
-	fi | awk -F'\t' '
-		$1 ~ /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/ && !seen[$1]++ {
+		raw=$(collect_iw)
+	fi
+	# iw missing, failed, or yielded no station (odd driver
+	# output): merge the ubus source before trusting an
+	# empty list. Dedupe below keeps the iw row per MAC.
+	case "$raw" in
+		*[0-9a-fA-F]:[0-9a-fA-F]*) ;;
+		*) raw="$raw
+$(collect_ubus 2>/dev/null)" ;;
+	esac
+	case "$raw" in
+		*'#ok'*) ;;
+		*) return 1 ;;
+	esac
+	printf '%s\n' "$raw" | awk -F'\t' '
+		{
+			mac = tolower($1)
+			if (mac !~ /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/) next
+			if (seen[mac]++) next
 			gsub(/[\r\n]/, " ", $2)
-			print $1 "\t" substr($2, 1, 64) "\t" $3 "\t" $4
+			print mac "\t" substr($2, 1, 64) "\t" $3 "\t" $4
 		}' | head -n 256
 }
 
@@ -183,33 +222,65 @@ report_once() {
 		return 1
 	fi
 	url="http://$ROUTER/cgi-bin/prism-ap-report?ap=$AP_NAME"
-	payload=$(collect)
-	# An empty payload is a valid report ("no stations right now"):
-	# it clears this AP's previous list on the router. Always send
-	# at least a newline: BusyBox wget/uclient-fetch omit the
-	# Content-Length header for an empty --post-data, which strict
-	# CGI receivers reject as a malformed request (400).
-	nl=$(printf '\nX'); payload="$payload${nl%X}"
-	if command -v curl >/dev/null 2>&1; then
-		printf '%s' "$payload" | curl -fsS --connect-timeout 3 \
-			--max-time 5 -H "Authorization: Bearer $TOKEN" \
-			-H 'Content-Type: text/plain' --data-binary @- \
-			"$url" >/dev/null
-	elif command -v uclient-fetch >/dev/null 2>&1; then
-		printf '%s' "$payload" | uclient-fetch -q -O /dev/null \
-			--header="Authorization: Bearer $TOKEN" \
-			--post-data="$(printf '%s' "$payload")" "$url"
-	elif command -v wget >/dev/null 2>&1; then
-		printf '%s' "$payload" | wget -q -O /dev/null \
-			--header="Authorization: Bearer $TOKEN" \
-			--post-data="$(printf '%s' "$payload")" "$url"
-	else
-		log "no curl/uclient-fetch/wget available to send the report"
+	if ! payload=$(collect); then
+		# No source could be read: keep the router's previous
+		# list (it goes stale and the dashboard falls back to
+		# "unknown / via AP") instead of POSTing an empty list
+		# that would label every client wired.
+		log "station collect failed (no iw/ubus source readable); not reporting"
 		return 1
 	fi
+	# An empty payload is a valid report ("no stations right now",
+	# positively read from an AP interface): it clears this AP's
+	# previous list on the router. Always send at least a
+	# newline: BusyBox wget/uclient-fetch omit the Content-Length
+	# header for an empty --post-data, which strict CGI receivers
+	# reject as a malformed request (400).
+	nl=$(printf '\nX'); payload="$payload${nl%X}"
+	# Send from a file, not a --post-data argument: the payload is
+	# tab/newline TSV and argument handling in the various
+	# fetchers is one more place it can be mangled.
+	payload_file=$(mktemp /tmp/prism-ap-report.XXXXXX) || return 1
+	printf '%s' "$payload" > "$payload_file"
+	rc=1
+	if command -v curl >/dev/null 2>&1; then
+		curl -fsS --connect-timeout 3 --max-time 5 \
+			-H "Authorization: Bearer $TOKEN" \
+			-H 'Content-Type: text/plain' \
+			--data-binary "@$payload_file" "$url" >/dev/null
+		rc=$?
+	elif command -v uclient-fetch >/dev/null 2>&1; then
+		uclient-fetch -q -O /dev/null \
+			--header="Authorization: Bearer $TOKEN" \
+			--post-file="$payload_file" "$url" ||
+		uclient-fetch -q -O /dev/null \
+			--header="Authorization: Bearer $TOKEN" \
+			--post-data="$payload" "$url"
+		rc=$?
+	elif command -v wget >/dev/null 2>&1; then
+		wget -q -O /dev/null \
+			--header="Authorization: Bearer $TOKEN" \
+			--post-file="$payload_file" "$url"
+		rc=$?
+	else
+		log "no curl/uclient-fetch/wget available to send the report"
+	fi
+	rm -f "$payload_file"
+	return $rc
 }
 
 case "${1:-once}" in
+	collect)
+		# Diagnosis: print what would be reported, send nothing.
+		# Empty output + exit 0 = positively read, zero stations;
+		# exit 1 = no source readable (see log line).
+		if payload=$(collect); then
+			[ -z "$payload" ] || printf '%s\n' "$payload"
+		else
+			log "station collect failed (no iw/ubus source readable)"
+			exit 1
+		fi
+		;;
 	once)
 		report_once
 		;;
@@ -220,7 +291,7 @@ case "${1:-once}" in
 		done
 		;;
 	*)
-		echo "usage: $0 [once|loop]" >&2
+		echo "usage: $0 [once|loop|collect]" >&2
 		exit 2
 		;;
 esac

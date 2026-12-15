@@ -623,3 +623,21 @@ test('app drawer icon is a node, not a stringified array', () => {
 	assert.match(dash, /setChildren\(drawerIcon, appIconContent\(a\)\)/);
 	assert.match(dash, /\[appIconContent\(a\)\]/, 'card wraps the node in children');
 });
+
+test('client search focus shows one frame (the pill), no inner ring', () => {
+	/* 06-forms.css gives every input height/padding/shadow and
+	 * input:focus a 4px ring; the search input inside the pill
+	 * must reset all of it or focusing draws a second inner
+	 * frame overflowing the pill. */
+	const css = read('styles/20-prism-dashboard.css');
+	const base = /\.pd-search-input \{([^}]*)\}/.exec(css);
+	assert.ok(base, 'search input rule present');
+	for (const decl of [/box-shadow:\s*none/, /height:\s*auto/,
+		/min-height:\s*0/, /padding:\s*0/, /border:\s*0/])
+		assert.match(base[1], decl, 'search input resets ' + decl);
+	assert.match(css,
+		/\.pd-search \.pd-search-input:focus[^{]*\{[^}]*box-shadow:\s*none/,
+		'focused search input has no inner ring');
+	assert.match(css, /\.pd-search:focus-within \{[^}]*box-shadow:/,
+		'focus ring lives on the pill');
+});

@@ -1059,10 +1059,16 @@ EOF
 *) exit 1 ;;
 esac
 `, { mode: 0o755 });
-	/* Capture whichever sender the script picks (curl is first). */
+	/* Capture whichever sender the script picks (curl is first).
+	 * The payload is sent from a temp file (@file / --post-file=),
+	 * so the stub reads that file into the captured body. */
 	for (const tool of ['curl', 'uclient-fetch', 'wget'])
 		fs.writeFileSync(path.join(bin, tool),
-			'#!/bin/sh\ncat > "$CAPTURE_BODY"\n' +
+			'#!/bin/sh\n' +
+			'for a in "$@"; do case "$a" in\n' +
+			'@*) cat "${a#@}" > "$CAPTURE_BODY" ;;\n' +
+			'--post-file=*) cat "${a#--post-file=}" > "$CAPTURE_BODY" ;;\n' +
+			'esac; done\n' +
 			'printf \'%s\\n\' "$@" > "$CAPTURE_ARGS"\nexit 0\n',
 			{ mode: 0o755 });
 	const conf = path.join(dir, 'prism-ap-report.conf');
@@ -1088,4 +1094,70 @@ esac
 		'htdocs/luci-static/prism/ap-report.sh'), 'utf8');
 	assert.doesNotMatch(apScript, /\/sys\/class\/net\/\*\/phy80211/,
 		'interface enumeration must not depend on sysfs phy80211');
+});
+
+test('ap-report: failed collect sends nothing; zero stations still reports', () => {
+	/* Real-device bug: report arrived but the TSV held only the
+	 * header, so every client flipped to "wired". A collect that
+	 * could not read any source must not POST an empty list;
+	 * a positively-read zero-station list still clears. */
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-ap-fail-'));
+	const bin = path.join(dir, 'bin');
+	fs.mkdirSync(bin);
+	const conf = path.join(dir, 'prism-ap-report.conf');
+	fs.writeFileSync(conf, 'ROUTER=192.168.100.1\n' +
+		'TOKEN=dummy0123456789abcdef\nAP_NAME=xiaomi-ap\n');
+	const captureBody = path.join(dir, 'body');
+	const runAp = (args) => {
+		try {
+			return { status: 0, out: execFileSync(SH, [path.join(ROOT,
+				'htdocs/luci-static/prism/ap-report.sh'), ...args], {
+				encoding: 'utf8',
+				env: { ...process.env, PATH: bin + ':' + process.env.PATH,
+					PRISM_AP_REPORT_CONF: conf,
+					CAPTURE_BODY: captureBody }
+			}) };
+		} catch (e) {
+			return { status: e.status, out: String(e.stdout || ''),
+				err: String(e.stderr || '') };
+		}
+	};
+	for (const tool of ['curl', 'uclient-fetch', 'wget'])
+		fs.writeFileSync(path.join(bin, tool),
+			'#!/bin/sh\n' +
+			'for a in "$@"; do case "$a" in\n' +
+			'@*) cat "${a#@}" > "$CAPTURE_BODY" ;;\n' +
+			'--post-file=*) cat "${a#--post-file=}" > "$CAPTURE_BODY" ;;\n' +
+			'esac; done\nexit 0\n',
+			{ mode: 0o755 });
+	/* iw present but every call fails, no ubus source either */
+	fs.writeFileSync(path.join(bin, 'iw'), '#!/bin/sh\nexit 1\n',
+		{ mode: 0o755 });
+	fs.writeFileSync(path.join(bin, 'ubus'), '#!/bin/sh\nexit 1\n',
+		{ mode: 0o755 });
+	fs.writeFileSync(path.join(bin, 'jsonfilter'), '#!/bin/sh\nexit 1\n',
+		{ mode: 0o755 });
+	assert.notEqual(runAp(['once']).status, 0,
+		'failed collect exits non-zero');
+	assert.equal(fs.existsSync(captureBody), false,
+		'failed collect must not POST an empty list');
+	assert.notEqual(runAp(['collect']).status, 0,
+		'collect diagnosis reports the failure');
+	/* AP interface readable, zero stations: empty report is sent */
+	fs.writeFileSync(path.join(bin, 'iw'), `#!/bin/sh
+case "$*" in
+dev)
+	printf 'phy#0\\n\\tInterface wl0-ap0\\n\\t\\tssid RedMi\\n\\t\\ttype AP\\n\\t\\tchannel 1 (2412 MHz)\\n'
+	;;
+'dev wl0-ap0 station dump') exit 0 ;;
+*) exit 1 ;;
+esac
+`, { mode: 0o755 });
+	const zeroCollect = runAp(['collect']);
+	assert.equal(zeroCollect.status, 0,
+		'zero stations is a successful collect: ' + zeroCollect.err);
+	assert.equal(runAp(['once']).status, 0,
+		'zero-station report is sent');
+	assert.equal(fs.readFileSync(captureBody, 'utf8'), '\n',
+		'empty list clears with a bare newline body');
 });
