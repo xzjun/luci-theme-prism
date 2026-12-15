@@ -2271,6 +2271,9 @@ async function styleSnapshot(url, width) {
 	try {
 		if (url.includes('index.html')) await dashboardReady(page);
 		else await page.waitForSelector('.cb-login-card');
+		/* Freeze transitions/animations: snapshots must compare settled
+		   styles, not mid-transition values that differ by timing. */
+		await page.addStyleTag({ content: '*{transition:none!important;animation:none!important}' });
 		await page.waitForTimeout(300);
 		const props = ['display', 'position', 'color', 'background-color', 'background-image', 'font-size', 'font-weight', 'line-height',
 			'padding-top', 'padding-left', 'margin-top', 'margin-left', 'border-top-width', 'border-top-color', 'border-top-left-radius',
