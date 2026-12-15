@@ -1095,6 +1095,10 @@ msgstr ""
 msgid "OpenClash reported no live connections with a host name."
 msgstr ""
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash reported no live connections."
+msgstr ""
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
 msgstr ""

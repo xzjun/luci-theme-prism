@@ -610,6 +610,8 @@
 		if (rx != null && tx != null && rx >= 0 && tx >= 0) out.counters = { rx: rx, tx: tx };
 		out.error = str(root.error);
 		out.connectionsAvailable = !!root.connections_available;
+		out.connectionCount = num(root.connections) >= 0
+			? Math.round(num(root.connections)) : 0;
 		/* An empty apps list only means "source present, zero apps"
 		 * when the controller connection list was actually read;
 		 * otherwise (disabled / unreachable / auth) it is no source,
@@ -3296,7 +3298,9 @@
 			var emptySub = appEmpty.querySelector('.pd-empty-sub');
 			if (emptySub) emptySub.textContent = apps
 				? (apps.length ? ''
-					: t('OpenClash reported no live connections with a host name.'))
+					: oc && oc.connectionCount > 0
+						? t('OpenClash reported no live connections with a host name.')
+						: t('OpenClash reported no live connections.'))
 				: oc && oc.error === 'disabled'
 					? t('OpenClash is disabled; enable it to identify applications.')
 					: oc && oc.error === 'auth_failed'

@@ -687,68 +687,77 @@ openclash_status() {
 			oc_conn_available=1
 			oc_download=$down
 			oc_upload=$up
-			hosts_raw="$state_dir/oc-hosts-raw.$$"
-			sniff_file="$state_dir/oc-sniff.$$"
-			dst_file="$state_dir/oc-dst.$$"
-			payload_file="$state_dir/oc-payload.$$"
-			jf "$connections_file" '@.connections[*].metadata.host' |
-				clean_lines | head -n 4096 > "$hosts_raw"
-			jf "$connections_file" '@.connections[*].metadata.sniffHost' |
-				clean_lines | head -n 4096 > "$sniff_file"
-			jf "$connections_file" '@.connections[*].metadata.destinationIP' |
-				clean_lines | head -n 4096 > "$dst_file"
-			jf "$connections_file" '@.connections[*].rulePayload' |
-				clean_lines | head -n 4096 > "$payload_file"
-			jf "$connections_file" '@.connections[*].rule' |
-				clean_lines | head -n 4096 > "$rules_raw"
-			jf "$connections_file" '@.connections[*].chains[0]' |
-				clean_lines | head -n 4096 > "$outbounds_raw"
-			oc_connections=$(wc -l < "$rules_raw" | tr -d ' ')
-			# Field arrays stay index-aligned only when jsonfilter
-			# emits one line per connection; an omitempty field
-			# (sniffHost) can come back short. A short array is
-			# dropped wholesale rather than misaligning every row.
-			for _f in "$hosts_raw" "$sniff_file" "$dst_file" "$payload_file"; do
-				if [ "$(wc -l < "$_f" | tr -d ' ')" != "$oc_connections" ]; then
-					awk -v n="$oc_connections" \
-						'BEGIN { for (i = 0; i < n; i++) print "" }' > "$_f.pad"
-					mv -f "$_f.pad" "$_f"
-				fi
-			done
-			# Effective host: metadata.host, else the sniffed SNI/Host
-			# name (TUN/redir modes often leave host empty), else a
-			# Domain/DomainSuffix rule payload, else the destination
-			# IP so the traffic still aggregates honestly as IP-only.
-			paste "$hosts_raw" "$sniff_file" "$payload_file" \
-				"$rules_raw" "$dst_file" |
-			awk -F'\t' '{
-				h = $1
-				if (h == "") h = $2
-				if (h == "" && ($4 == "Domain" || $4 == "DomainSuffix")) h = $3
-				if (h == "") h = $5
-				print h
-			}' > "$hosts_file"
-			oc_ip_connections=$(paste "$hosts_raw" "$sniff_file" |
-				awk -F'\t' '$1 == "" && $2 == "" { c++ }
-					END { print c + 0 }')
-			rm -f "$hosts_raw" "$sniff_file" "$dst_file" "$payload_file"
+			# One compact JSON object per connection, parsed in a
+			# single awk pass. Extracting each field as its own
+			# jsonfilter array is NOT alignment-safe on a real
+			# router: jsonfilter emits no line for empty-string
+			# values (host/sniffHost/rulePayload/destinationIP are
+			# routinely ""), so every array came back short, was
+			# dropped wholesale, and all hosts read as empty --
+			# DPI showed 0 apps despite live connections. Object
+			# lines are never empty, so fields stay aligned.
+			# Effective host: metadata.host, else the sniffed
+			# SNI/Host name (TUN/redir modes often leave host
+			# empty), else a Domain/DomainSuffix rule payload,
+			# else the destination IP so the traffic still
+			# aggregates honestly as IP-only.
+			conn_raw="$state_dir/oc-conn-raw.$$"
+			conn_rows="$state_dir/oc-conn-rows.$$"
+			jf "$connections_file" '@.connections[*]' |
+				head -n 4096 > "$conn_raw"
+			oc_connections=$(wc -l < "$conn_raw" | tr -d ' ')
+			awk '
+				function field(line, key,   pat, v) {
+					pat = "\"" key "\"[ ]*:[ ]*\"[^\"]*\""
+					if (!match(line, pat)) return ""
+					v = substr(line, RSTART, RLENGTH)
+					sub("^\"[^\"]*\"[ ]*:[ ]*\"", "", v)
+					sub("\"$", "", v)
+					gsub(/\t/, " ", v)
+					return v
+				}
+				function numfield(line, key,   pat, v) {
+					pat = "\"" key "\"[ ]*:[ ]*[0-9]+"
+					if (!match(line, pat)) return 0
+					v = substr(line, RSTART, RLENGTH)
+					sub(/^[^:]*:/, "", v)
+					return v
+				}
+				{
+					host = field($0, "host")
+					sniff = field($0, "sniffHost")
+					dst = field($0, "destinationIP")
+					src = field($0, "sourceIP")
+					rule = field($0, "rule")
+					payload = field($0, "rulePayload")
+					out = ""
+					if (match($0, /"chains"[ ]*:[ ]*\[[ ]*"[^"]*"/)) {
+						out = substr($0, RSTART, RLENGTH)
+						sub(/^"chains"[ ]*:[ ]*\[[ ]*"/, "", out)
+						sub(/"$/, "", out)
+						gsub(/\t/, " ", out)
+					}
+					eff = host
+					if (eff == "") eff = sniff
+					if (eff == "" && (rule == "Domain" ||
+					    rule == "DomainSuffix")) eff = payload
+					if (eff == "") eff = dst
+					printf "%s\t%s\t%s\t%s\t%s\t%s\t%d\n", eff,
+						numfield($0, "download"),
+						numfield($0, "upload"), src, rule, out,
+						(host == "" && sniff == "") ? 1 : 0
+				}' "$conn_raw" > "$conn_rows"
+			cut -f1 "$conn_rows" > "$hosts_file"
+			cut -f5 "$conn_rows" > "$rules_raw"
+			cut -f6 "$conn_rows" > "$outbounds_raw"
+			oc_ip_connections=$(awk -F'\t' \
+				'{ c += $7 } END { print c + 0 }' "$conn_rows")
 			dist_top "$hosts_file" "$oc_domains_file"
 			dist_top "$rules_raw" "$oc_rules_file"
 			dist_top "$outbounds_raw" "$oc_outbounds_file"
-			# Per-host application aggregates for the DPI card: bytes,
-			# connection count, distinct source IPs, first rule/outbound.
-			# Field arrays from jsonfilter stay index-aligned.
-			apps_down="$state_dir/oc-apps-down.$$"
-			apps_up="$state_dir/oc-apps-up.$$"
-			apps_src="$state_dir/oc-apps-src.$$"
-			jf "$connections_file" '@.connections[*].download' |
-				clean_lines | head -n 4096 > "$apps_down"
-			jf "$connections_file" '@.connections[*].upload' |
-				clean_lines | head -n 4096 > "$apps_up"
-			jf "$connections_file" '@.connections[*].metadata.sourceIP' |
-				clean_lines | head -n 4096 > "$apps_src"
-			paste "$hosts_file" "$apps_down" "$apps_up" "$apps_src" \
-				"$rules_raw" "$outbounds_raw" |
+			# Per-host application aggregates for the DPI card:
+			# bytes, connection count, distinct source IPs,
+			# first rule/outbound.
 			awk -F'\t' '
 				$1 == "" { next }
 				{
@@ -763,9 +772,9 @@ openclash_status() {
 						printf "%.0f\t%s\t%.0f\t%.0f\t%d\t%d\t%s\t%s\n",
 							down[h] + up[h], h, down[h], up[h],
 							conns[h], clients[h], rule[h], out[h]
-				}' |
+				}' "$conn_rows" |
 			LC_ALL=C sort -k1,1nr | head -n 24 | cut -f2- > "$oc_apps_file"
-			rm -f "$apps_down" "$apps_up" "$apps_src"
+			rm -f "$conn_raw" "$conn_rows"
 		fi
 	fi
 	oc_reply

@@ -259,6 +259,7 @@
 	"OpenClash controller is unreachable; check that OpenClash is running.": "OpenClash 컨트롤러에 연결할 수 없습니다. OpenClash가 실행 중인지 확인하세요.",
 	"OpenClash is disabled; enable it to identify applications.": "OpenClash가 비활성화되어 있습니다. 앱을 식별하려면 활성화하세요.",
 	"OpenClash reported no live connections with a host name.": "OpenClash에 호스트 이름이 있는 활성 연결이 없습니다.",
+	"OpenClash reported no live connections.": "OpenClash에 활성 연결이 없습니다.",
 	"Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails.": "선택 사항입니다. GitHub 다운로드가 느리거나 차단된 경우 GitHub 링크를 중계하는 HTTPS 접두사를 입력하세요. 예: https://mirror.example.com/https://github.com/… 에는 https://mirror.example.com/. 릴리스 정보는 계속 GitHub에서 읽으며, 다운로드한 파일은 GitHub에 게시된 크기와 SHA-256이 일치해야 합니다. 미러가 실패하면 GitHub를 사용합니다.",
 	"Other": "기타",
 	"Other devices": "기타 기기",

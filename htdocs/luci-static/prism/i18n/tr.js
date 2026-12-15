@@ -259,6 +259,7 @@
 	"OpenClash controller is unreachable; check that OpenClash is running.": "OpenClash denetleyicisine ulaşılamıyor; OpenClash’ın çalıştığını kontrol edin.",
 	"OpenClash is disabled; enable it to identify applications.": "OpenClash devre dışı; uygulamaları tanımak için etkinleştirin.",
 	"OpenClash reported no live connections with a host name.": "OpenClash, ana bilgisayar adı olan etkin bağlantı bildirmedi.",
+	"OpenClash reported no live connections.": "OpenClash etkin bağlantı bildirmedi.",
 	"Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails.": "İsteğe bağlı. GitHub indirmeleri yavaşsa veya engelliyse, GitHub bağlantılarını aktaran bir HTTPS öneki girin; örneğin https://mirror.example.com/https://github.com/… için https://mirror.example.com/. Sürüm bilgileri yine GitHub'dan okunur ve indirilen dosya orada yayımlanan boyut ve SHA-256 ile eşleşmelidir; yansı başarısız olursa GitHub kullanılır.",
 	"Other": "Diğer",
 	"Other devices": "Diğer cihazlar",

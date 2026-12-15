@@ -25,7 +25,7 @@
 ```sh
 ssh root@192.168.100.1
 uci set prism.ap_report=ap_report
-uci set prism.ap_report.token="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+uci set prism.ap_report.token="$(cat /proc/sys/kernel/random/uuid /proc/sys/kernel/random/uuid | tr -d '-\n' | cut -c 1-48)"
 uci commit prism
 uci get prism.ap_report.token
 ```

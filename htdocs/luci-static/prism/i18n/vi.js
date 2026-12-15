@@ -259,6 +259,7 @@
 	"OpenClash controller is unreachable; check that OpenClash is running.": "Không thể kết nối bộ điều khiển OpenClash; hãy kiểm tra OpenClash có đang chạy không.",
 	"OpenClash is disabled; enable it to identify applications.": "OpenClash đang tắt; hãy bật để nhận diện ứng dụng.",
 	"OpenClash reported no live connections with a host name.": "OpenClash không báo cáo kết nối đang hoạt động nào có tên máy chủ.",
+	"OpenClash reported no live connections.": "OpenClash không báo cáo kết nối đang hoạt động nào.",
 	"Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails.": "Không bắt buộc. Nếu tải từ GitHub chậm hoặc bị chặn, hãy nhập tiền tố HTTPS chuyển tiếp liên kết GitHub, ví dụ https://mirror.example.com/ cho https://mirror.example.com/https://github.com/…. Thông tin phiên bản vẫn được đọc từ GitHub, và tệp tải về phải khớp kích thước và SHA-256 công bố tại đó; nếu máy chủ gương lỗi, GitHub sẽ được dùng.",
 	"Other": "Khác",
 	"Other devices": "Thiết bị khác",

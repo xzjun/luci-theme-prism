@@ -259,6 +259,7 @@
 	"OpenClash controller is unreachable; check that OpenClash is running.": "Контроллер OpenClash недоступен; проверьте, запущен ли OpenClash.",
 	"OpenClash is disabled; enable it to identify applications.": "OpenClash отключён; включите его для распознавания приложений.",
 	"OpenClash reported no live connections with a host name.": "OpenClash не сообщил активных соединений с именем хоста.",
+	"OpenClash reported no live connections.": "OpenClash не сообщил активных соединений.",
 	"Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails.": "Необязательно. Если загрузки с GitHub медленные или заблокированы, введите HTTPS-префикс, который проксирует ссылки GitHub, например https://mirror.example.com/ для https://mirror.example.com/https://github.com/…. Сведения о выпуске по-прежнему берутся с GitHub, а скачанный файл должен совпадать по размеру и SHA-256 с опубликованными там; если зеркало не работает, используется GitHub.",
 	"Other": "Другие",
 	"Other devices": "Другие устройства",

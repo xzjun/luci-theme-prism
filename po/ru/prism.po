@@ -1096,6 +1096,10 @@ msgstr "OpenClash отключён; включите его для распоз�
 msgid "OpenClash reported no live connections with a host name."
 msgstr "OpenClash не сообщил активных соединений с именем хоста."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "OpenClash reported no live connections."
+msgstr "OpenClash не сообщил активных соединений."
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
 msgstr "Необязательно. Если загрузки с GitHub медленные или заблокированы, введите HTTPS-префикс, который проксирует ссылки GitHub, например https://mirror.example.com/ для https://mirror.example.com/https://github.com/…. Сведения о выпуске по-прежнему берутся с GitHub, а скачанный файл должен совпадать по размеру и SHA-256 с опубликованными там; если зеркало не работает, используется GitHub."

@@ -371,14 +371,25 @@ ap_report_token() {
 	_t=$(uci_get ap_report.token) || _t=''
 	case "$_t" in ''|*[!A-Za-z0-9_-]*) printf '' ;; *) printf '%s' "$_t" ;; esac
 }
+ap_report_new_token() {
+	# 48 hex chars from the kernel UUID generator. Do not use od:
+	# OpenWrt/ImmortalWrt BusyBox builds ship without the od applet,
+	# so od-based generation silently yields an empty token there.
+	token=$(cat /proc/sys/kernel/random/uuid /proc/sys/kernel/random/uuid 2>/dev/null |
+		tr -d '-\n' | cut -c 1-48)
+	case "$token" in *[!0-9a-f]*|'') token='' ;; esac
+	if [ "${#token}" != 48 ] && command -v sha256sum >/dev/null 2>&1; then
+		token=$(head -c 32 /dev/urandom 2>/dev/null | sha256sum | cut -c 1-48)
+		case "$token" in *[!0-9a-f]*|'') token='' ;; esac
+	fi
+	[ "${#token}" = 48 ]
+}
 set_ap_report() {
 	json_load "$input" 2>/dev/null && json_get_var action action ||
 		{ error_reply invalid_ap_report; return; }
 	case "$action" in
 		generate)
-			token=$(head -c 24 /dev/urandom 2>/dev/null |
-				od -An -tx1 | tr -d ' \n')
-			[ "${#token}" = 48 ] || { error_reply state; return; }
+			ap_report_new_token || { error_reply state; return; }
 			[ -f /etc/config/prism ] || touch /etc/config/prism ||
 				{ error_reply state; return; }
 			uci set prism.ap_report=ap_report &&

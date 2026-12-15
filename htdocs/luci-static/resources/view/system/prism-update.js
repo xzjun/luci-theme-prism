@@ -725,10 +725,14 @@ function apReportSection(data) {
 	};
 	const run = async (action) => {
 		generateButton.disabled = clearButton.disabled = true;
+		state.classList.remove('cb-set-sub-error');
 		state.textContent = tr('Saving…');
 		try {
 			const result = await setApReport(action);
-			if (result && result.error) state.textContent = message(result.error);
+			if (result && result.error) {
+				state.classList.add('cb-set-sub-error');
+				state.textContent = message(result.error);
+			}
 			else {
 				token = typeof result.ap_report_token === 'string'
 					? result.ap_report_token : '';
@@ -738,6 +742,7 @@ function apReportSection(data) {
 			}
 		}
 		catch (e) {
+			state.classList.add('cb-set-sub-error');
 			state.textContent = /denied|forbidden|403|-32002|ubus code 6/i.test(String(e && e.message || e)) ? message('logo_denied') : e.message;
 		}
 		finally { paint(); }

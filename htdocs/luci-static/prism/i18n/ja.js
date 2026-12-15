@@ -259,6 +259,7 @@
 	"OpenClash controller is unreachable; check that OpenClash is running.": "OpenClash コントローラーに到達できません。OpenClash が実行中か確認してください。",
 	"OpenClash is disabled; enable it to identify applications.": "OpenClash が無効です。アプリを識別するには有効にしてください。",
 	"OpenClash reported no live connections with a host name.": "OpenClash にホスト名のあるアクティブな接続がありません。",
+	"OpenClash reported no live connections.": "OpenClash にアクティブな接続がありません。",
 	"Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails.": "任意。GitHub からのダウンロードが遅いかブロックされている場合は、GitHub のリンクを中継する HTTPS プレフィックスを入力します。例：https://mirror.example.com/https://github.com/… には https://mirror.example.com/。リリース情報は引き続き GitHub から取得し、ダウンロードしたファイルは GitHub で公開されたサイズと SHA-256 に一致する必要があります。ミラーが失敗した場合は GitHub を使います。",
 	"Other": "その他",
 	"Other devices": "その他のデバイス",

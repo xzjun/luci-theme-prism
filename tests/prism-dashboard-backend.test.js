@@ -211,7 +211,9 @@ for kind, arg in segs:
             nxt.append(v[arg])
     values = nxt
 for v in values:
-    if v is None:
+    # Real jsonfilter emits no line for empty-string values; the
+    # backend must not depend on empty lines for array alignment.
+    if v is None or v == '':
         continue
     if isinstance(v, bool):
         print('true' if v else 'false')
@@ -833,16 +835,23 @@ test('openclash_status: cn_port wins, wrong-port 403 does not abort, host fallba
 			{ metadata: { host: '', sniffHost: '',
 				destinationIP: '8.8.8.8', sourceIP: '192.168.100.31' },
 				download: 1000, upload: 100, rule: 'Match',
-				rulePayload: '', chains: ['DIRECT'] }
+				rulePayload: '', chains: ['DIRECT'] },
+			/* fake-ip style: host present, destinationIP empty --
+			   empty fields must not misalign/drop the whole list
+			   (real jsonfilter prints no line for "") */
+			{ metadata: { host: 'weixin.qq.com', sniffHost: '',
+				destinationIP: '', sourceIP: '192.168.100.31' },
+				download: 500, upload: 50, rule: 'DomainSuffix',
+				rulePayload: 'qq.com', chains: ['DIRECT'] }
 		]
 	});
 	const r = b.call('openclash_status');
 	assert.equal(r.available, true, '403 on a wrong port must not hide the controller');
 	assert.equal(r.controller_port, 9090);
-	assert.equal(r.connections, 3);
+	assert.equal(r.connections, 4);
 	assert.equal(r.ip_connections, 2, 'host+sniff both empty counts as IP connection');
 	assert.deepEqual(r.apps.map((a) => a.host),
-		['www.youtube.com', 'github.com', '8.8.8.8'],
+		['www.youtube.com', 'github.com', '8.8.8.8', 'weixin.qq.com'],
 		'sniffHost, rule payload and destination IP fallbacks, by bytes');
 });
 

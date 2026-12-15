@@ -1438,6 +1438,17 @@ test('AP report token generates, persists, clears and rejects bad actions', () =
 	const regenerated = b.call({ action: 'generate' });
 	assert.match(regenerated.ap_report_token, /^[0-9a-f]{48}$/);
 	assert.notEqual(regenerated.ap_report_token, generated.ap_report_token);
+	/* OpenWrt/ImmortalWrt BusyBox ships without od: generation must
+	   not depend on it (regression: empty token -> error "state"). */
+	const shim = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-no-od-'));
+	try {
+		fs.writeFileSync(path.join(shim, 'od'), '#!/bin/sh\nexit 127\n', { mode: 0o755 });
+		const noOd = b.call({ action: 'generate' },
+			{ PATH: shim + ':' + process.env.PATH });
+		assert.match(noOd.ap_report_token, /^[0-9a-f]{48}$/);
+		assert.equal(b.readUci('prism.ap_report.token'), noOd.ap_report_token);
+	} finally { fs.rmSync(shim, { recursive: true, force: true }); }
+	assert.doesNotMatch(SCRIPT, /\|\s*od\s+-/);
 	assert.deepEqual(b.call({ action: 'clear' }), { ap_report_token: '' });
 	assert.equal(b.readUci('prism.ap_report.token'), null);
 	for (const action of ['', 'set', 'generate; reboot'])

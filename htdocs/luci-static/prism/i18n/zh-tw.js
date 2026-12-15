@@ -259,6 +259,7 @@
 	"OpenClash controller is unreachable; check that OpenClash is running.": "OpenClash 控制器無回應，請確認 OpenClash 正在運行。",
 	"OpenClash is disabled; enable it to identify applications.": "OpenClash 未啟用，啟用後才能識別應用。",
 	"OpenClash reported no live connections with a host name.": "OpenClash 目前沒有帶主機名稱的活躍連接。",
+	"OpenClash reported no live connections.": "OpenClash 目前沒有活躍連接。",
 	"Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails.": "選填。若 GitHub 下載緩慢或無法連線，可填寫代理 GitHub 連結的 HTTPS 前綴，例如 https://mirror.example.com/ 對應 https://mirror.example.com/https://github.com/…。版本資訊仍從 GitHub 讀取，下載的檔案必須與 GitHub 公布的大小及 SHA-256 一致；鏡像失敗時會自動改用 GitHub。",
 	"Other": "其他",
 	"Other devices": "其他裝置",
