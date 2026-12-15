@@ -1268,6 +1268,24 @@ test('remove_custom clears the image and falls back to default; logo reset keeps
 	assert.deepEqual(b.files(), ['login-bg.txt']);
 });
 
+test('login card position saves to UCI, mirrors to the state file and survives mode switches', () => {
+	const b = loginBgBackend();
+	let r = b.call({ action: 'set_position', mode: 'left' });
+	assert.equal(r.login_position, 'left');
+	assert.equal(b.readUci('carbon.login_background.position'), 'left');
+	assert.equal(b.state()[4], 'left');
+	assert.equal(b.state()[0], 'default');
+	/* switching the background mode keeps the position line */
+	r = b.call({ action: 'set_mode', mode: 'default' });
+	assert.equal(r.login_position, 'left');
+	assert.equal(b.state()[4], 'left');
+	r = b.call({ action: 'set_position', mode: 'center' });
+	assert.equal(r.login_position, 'center');
+	assert.equal(b.state()[4], 'center');
+	assert.deepEqual(b.call({ action: 'set_position', mode: 'right' }), { error: 'invalid_login_bg' });
+	assert.equal(b.readUci('carbon.login_background.position'), 'center');
+});
+
 test('settings ACL and RPC schema expose set_login_background for writing only', () => {
 	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json', 'utf8'))['luci-theme-carbon-update'];
 	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_login_background'));

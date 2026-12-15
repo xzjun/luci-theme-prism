@@ -60,6 +60,22 @@ out=$(render "$T/header.ut" en login)
 printf '%s' "$out" | grep -q "cb-login-bg-img.*bing-bg.jpg?v=[0-9]*" || fail "bing login background"
 printf '%s' "$out" | grep -q 'cb-login-credit' || fail "bing credit caption"
 printf '%s' "$out" | grep -q 'Test <Title>' && fail "bing credit not escaped"
+out=$(render "$T/header.ut" zh-cn login)
+printf '%s' "$out" | grep -q 'data-login="1"' || fail "login page marked for login appearance"
+printf '%s' "$out" | grep -q 'cb-lg-wallpaper-light' || fail "liquid glass silk wallpaper"
+printf '%s' "$out" | grep -q 'cb-lg-capsule' || fail "appearance capsule"
+printf '%s' "$out" | grep -q 'cb-lg-avatar-inner"><img class="cb-login-logo"' || fail "theme logo in glass ring"
+printf '%s' "$out" | grep -q 'cb-lg-infobar' || fail "time/weather bar"
+printf '%s' "$out" | grep -q 'cb-login-left' && fail "card centered by default"
+render "$T/header.ut" en | grep -q 'cb-lg-wallpaper' && fail "silk wallpaper only on login page"
+out=$(render "$T/footer.ut" zh-cn login)
+printf '%s' "$out" | grep -q 'cb-lg-lang' || fail "language segment"
+printf '%s' "$out" | grep -q 'By Jensen' || fail "login credit line"
+printf '%s' "$out" | grep -q 'data-firmware="OpenWrt 24.10"' || fail "firmware from version globals"
+printf 'default\n\n\n\nleft\n' > /www/luci-static/carbon/custom/login-bg.txt
+render "$T/header.ut" en login | grep -q 'cb-login-left' || fail "left card position from state file"
+printf 'default\n\n\n\nright\n' > /www/luci-static/carbon/custom/login-bg.txt
+render "$T/header.ut" en login | grep -q 'cb-login-left' && fail "invalid card position rejected"
 printf 'evil\n\n\n\n' > /www/luci-static/carbon/custom/login-bg.txt
 render "$T/header.ut" en login | grep -q 'cb-login-bg-img' && fail "invalid login background mode rejected"
 rm -r /www/luci-static/carbon/custom

@@ -178,6 +178,10 @@ msgstr "取消"
 msgid "Carbon Theme Settings"
 msgstr "Carbon 主題"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Center"
+msgstr "置中"
+
 #: htdocs/luci-static/carbon/topology.js
 msgid "CGNAT"
 msgstr "CGNAT"
@@ -547,6 +551,10 @@ msgstr "語言"
 msgid "Latest stable version"
 msgstr "最新穩定版"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Left"
+msgstr "靠左"
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Light"
 msgstr "淺色"
@@ -574,6 +582,10 @@ msgstr "登入背景"
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login background saved."
 msgstr "登入背景已儲存。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login card position"
+msgstr "登入框位置"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -1108,6 +1120,10 @@ msgstr "外部 IP"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "WAN IPv6"
 msgstr "外部 IPv6"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
+msgstr "登入卡片在登入頁面上的位置。窄螢幕上始終置中顯示。"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Wi-Fi"

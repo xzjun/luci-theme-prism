@@ -178,6 +178,10 @@ msgstr "Abbrechen"
 msgid "Carbon Theme Settings"
 msgstr "Carbon-Theme-Einstellungen"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Center"
+msgstr "Mitte"
+
 #: htdocs/luci-static/carbon/topology.js
 msgid "CGNAT"
 msgstr "CGNAT"
@@ -547,6 +551,10 @@ msgstr "Sprache"
 msgid "Latest stable version"
 msgstr "Neueste stabile Version"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Left"
+msgstr "Links"
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Light"
 msgstr "Hell"
@@ -574,6 +582,10 @@ msgstr "Anmeldehintergrund"
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login background saved."
 msgstr "Anmeldehintergrund gespeichert."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login card position"
+msgstr "Position der Anmeldekarte"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -1108,6 +1120,10 @@ msgstr "WAN-IP"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "WAN IPv6"
 msgstr "WAN-IPv6"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
+msgstr "Wo die Anmeldekarte auf der Anmeldeseite sitzt. Auf schmalen Bildschirmen bleibt sie immer zentriert."
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Wi-Fi"

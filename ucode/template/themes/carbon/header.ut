@@ -63,10 +63,11 @@
 	   is unauthenticated, so it reads the state file the settings backend
 	   mirrors into the custom directory instead of UCI. Default mode (or a
 	   missing image) renders exactly the stock gradient. */
-	let login_bg_url = '', login_bg_credit = '';
+	let login_bg_url = '', login_bg_credit = '', login_position = 'center';
 	if (is_login) {
 		const bg_lines = split(readfile(`/www${media}/custom/login-bg.txt`) ?? '', '\n');
 		const bg_mode = trim(bg_lines[0] ?? '');
+		if (trim(bg_lines[4] ?? '') == 'left') login_position = 'left';
 		const bg_file = (name) => {
 			const st = stat(`/www${media}/custom/${name}`);
 			if (st?.type != 'file') return '';
@@ -86,6 +87,18 @@
 		}
 	}
 
+	/* Liquid Glass login page: real hostname/architecture, page language.
+	   Architecture comes from /etc/openwrt_release (DISTRIB_ARCH), falling
+	   back to the board target/system strings. */
+	const login_lang = match(lc(dispatcher.lang ?? 'en'), /^zh/) ? 'zh' : 'en';
+	let login_arch = '';
+	if (is_login) {
+		const arch_m = match(readfile('/etc/openwrt_release') ?? '', /DISTRIB_ARCH='([^']+)'/);
+		login_arch = arch_m ? arch_m[1] : striptags(boardinfo.release?.target ?? boardinfo.system ?? '');
+		if (!match(login_arch, /^[A-Za-z0-9._+\/-]{1,40}$/))
+			login_arch = '';
+	}
+
 	/* Theme string catalogue for the active LuCI language, if bundled. */
 	const carbon_lang = replace(lc(dispatcher.lang ?? 'en'), '_', '-');
 	const carbon_alias = { 'zh-hans': 'zh-cn', 'zh-sg': 'zh-cn', 'zh-hant': 'zh-tw', 'zh-hk': 'zh-tw', 'zh-mo': 'zh-tw' };
@@ -99,7 +112,7 @@
 -%}
 
 <!DOCTYPE html>
-<html lang="{{ dispatcher.lang }}"{% if (content_width): %} data-content-width="{{ content_width }}"{% endif %}>
+<html lang="{{ dispatcher.lang }}"{{ is_login ? ' data-login="1"' : '' }}{% if (content_width): %} data-content-width="{{ content_width }}"{% endif %}>
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -130,19 +143,52 @@
 		<script src="{{ resource }}/cbi.js"></script>
 	</head>
 
-	<body class="lang_{{ dispatcher.lang }}{{ is_login ? ' cb-login' : '' }}{{ login_bg_url ? ' cb-login-bg' : '' }}" data-page="{{ entityencode(join('-', length(ctx.request_path) ? ctx.request_path : ctx.path), true) }}">
+	<body class="lang_{{ dispatcher.lang }}{{ is_login ? ' cb-login' : '' }}{{ login_bg_url ? ' cb-login-bg' : '' }}{{ is_login && login_position == 'left' ? ' cb-login-left' : '' }}" data-page="{{ entityencode(join('-', length(ctx.request_path) ? ctx.request_path : ctx.path), true) }}">
 	{% if (is_login): %}
 	{% if (login_bg_url): %}
 		<div class="cb-login-bg-img" style="background-image:url('{{ login_bg_url }}')" aria-hidden="true"></div>
+	{% endif %}
+		<div class="cb-lg-wallpaper cb-lg-wallpaper-light" aria-hidden="true">
+			<div class="cb-lg-wave cb-lg-wave-1"></div>
+			<div class="cb-lg-wave cb-lg-wave-2"></div>
+			<div class="cb-lg-wave cb-lg-wave-3"></div>
+		</div>
+		<div class="cb-lg-wallpaper cb-lg-wallpaper-dark" aria-hidden="true">
+			<div class="cb-lg-wave cb-lg-wave-1"></div>
+			<div class="cb-lg-wave cb-lg-wave-2"></div>
+			<div class="cb-lg-wave cb-lg-wave-3"></div>
+		</div>
+	{% if (login_bg_url): %}
 		<div class="cb-login-bg-overlay" aria-hidden="true"></div>
 		{% if (login_bg_credit): %}<p class="cb-login-credit">{{ entityencode(login_bg_credit) }}</p>{% endif %}
 	{% endif %}
 		<div class="cb-login-wrap">
-			<div class="cb-login-brand">
-				<img class="cb-login-logo" src="{{ carbon_logo }}" alt=""{{ carbon_custom ? ' data-custom' : '' }}>
-				<h1>{{ hostname }}</h1>
-			</div>
 			<div id="maincontent" class="cb-login-card">
+				<div class="cb-lg-glare" aria-hidden="true"></div>
+				<div class="cb-lg-capsule cb-lg-js-only" id="cb-lg-capsule" data-mode="auto" role="group" aria-label="{{ login_lang == 'zh' ? '外观模式切换' : 'Appearance' }}">
+					<div class="cb-lg-capsule-thumb" aria-hidden="true"></div>
+					<button type="button" class="cb-lg-capsule-btn active" data-lg-mode="auto" title="{{ login_lang == 'zh' ? '自动（跟随系统）' : 'Auto (System)' }}" aria-label="{{ login_lang == 'zh' ? '自动（跟随系统）' : 'Auto (System)' }}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/><path d="M12 4A8 8 0 0 1 12 20V4Z" fill="currentColor"/></svg></button>
+					<button type="button" class="cb-lg-capsule-btn" data-lg-mode="light" title="{{ login_lang == 'zh' ? '浅色模式' : 'Light Mode' }}" aria-label="{{ login_lang == 'zh' ? '浅色模式' : 'Light Mode' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V4.5M12 19.5V21.5M4.5 12H2.5M21.5 12H19.5M5.64 5.64L7.05 7.05M16.95 16.95L18.36 18.36M18.36 5.64L16.95 7.05M7.05 16.95L5.64 18.36"/></svg></button>
+					<button type="button" class="cb-lg-capsule-btn" data-lg-mode="dark" title="{{ login_lang == 'zh' ? '深色模式' : 'Dark Mode' }}" aria-label="{{ login_lang == 'zh' ? '深色模式' : 'Dark Mode' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg></button>
+				</div>
+				<div class="cb-lg-avatar"><div class="cb-lg-avatar-inner"><img class="cb-login-logo" src="{{ carbon_logo }}" alt=""{{ carbon_custom ? ' data-custom' : '' }}></div></div>
+				<div class="cb-lg-host">
+					<h1>{{ hostname }}</h1>
+					{% if (login_arch): %}<p class="cb-lg-arch" id="cb-lg-arch" data-arch="{{ entityencode(login_arch, true) }}">{{ login_lang == 'zh' ? '架构：' : 'Arch: ' }}{{ login_arch }}</p>{% endif %}
+				</div>
+				<div class="cb-lg-infobar cb-lg-js-only" id="cb-lg-infobar">
+					<div class="cb-lg-infobar-left">
+						<div class="cb-lg-clock-row"><span class="cb-lg-clock" id="cb-lg-clock">--:--:--</span><span class="cb-lg-weekday" id="cb-lg-weekday"></span></div>
+						<div class="cb-lg-date-row"><span id="cb-lg-solar"></span><span id="cb-lg-date-dot">·</span><span class="cb-lg-lunar" id="cb-lg-lunar"></span></div>
+					</div>
+					<div class="cb-lg-weather" id="cb-lg-weather">
+						<div class="cb-lg-weather-icon" id="cb-lg-weather-icon"></div>
+						<div class="cb-lg-weather-text">
+							<span class="cb-lg-weather-temp" id="cb-lg-weather-temp"></span>
+							<span class="cb-lg-weather-desc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span id="cb-lg-weather-desc"></span></span>
+						</div>
+					</div>
+				</div>
 	{% elif (!blank_page): %}
 		<div class="cb-app" data-default-home="{{ default_home ? '1' : '0' }}"{% if (dashboard_attr): %} data-dashboard="{{ entityencode(dashboard_attr, true) }}"{% endif %}{% if (simple_menu_attr): %} data-simple-menu="{{ entityencode(simple_menu_attr, true) }}"{% endif %}>
 			<aside class="cb-sidebar" id="cb-sidebar">

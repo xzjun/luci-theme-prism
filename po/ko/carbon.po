@@ -178,6 +178,10 @@ msgstr "취소"
 msgid "Carbon Theme Settings"
 msgstr "Carbon 테마 설정"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Center"
+msgstr "가운데"
+
 #: htdocs/luci-static/carbon/topology.js
 msgid "CGNAT"
 msgstr "CGNAT"
@@ -547,6 +551,10 @@ msgstr "언어"
 msgid "Latest stable version"
 msgstr "최신 안정 버전"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Left"
+msgstr "왼쪽"
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Light"
 msgstr "라이트"
@@ -574,6 +582,10 @@ msgstr "로그인 배경"
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login background saved."
 msgstr "로그인 배경을 저장했습니다."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login card position"
+msgstr "로그인 카드 위치"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -1108,6 +1120,10 @@ msgstr "WAN IP"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "WAN IPv6"
 msgstr "WAN IPv6"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
+msgstr "로그인 페이지에서 카드가 표시되는 위치입니다. 좁은 화면에서는 항상 가운데에 표시됩니다."
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Wi-Fi"

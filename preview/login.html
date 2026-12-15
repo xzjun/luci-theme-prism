@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hans">
+<html lang="zh-Hans" data-login="1">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,12 +12,41 @@
 	<script src="../htdocs/luci-static/carbon/carbon.js"></script>
 </head>
 <body class="cb-login" data-page="admin">
-	<div class="cb-login-wrap">
-		<div class="cb-login-brand">
-			<img class="cb-login-logo" src="../htdocs/luci-static/carbon/logo.svg" alt="Carbon">
-			<h1>OpenWrt</h1>
+		<div class="cb-lg-wallpaper cb-lg-wallpaper-light" aria-hidden="true">
+			<div class="cb-lg-wave cb-lg-wave-1"></div>
+			<div class="cb-lg-wave cb-lg-wave-2"></div>
+			<div class="cb-lg-wave cb-lg-wave-3"></div>
 		</div>
+		<div class="cb-lg-wallpaper cb-lg-wallpaper-dark" aria-hidden="true">
+			<div class="cb-lg-wave cb-lg-wave-1"></div>
+			<div class="cb-lg-wave cb-lg-wave-2"></div>
+			<div class="cb-lg-wave cb-lg-wave-3"></div>
+		</div>	<div class="cb-login-wrap">
 		<div id="maincontent" class="cb-login-card">
+			<div class="cb-lg-glare" aria-hidden="true"></div>
+				<div class="cb-lg-capsule cb-lg-js-only" id="cb-lg-capsule" data-mode="auto" role="group" aria-label="外观模式切换">
+					<div class="cb-lg-capsule-thumb" aria-hidden="true"></div>
+					<button type="button" class="cb-lg-capsule-btn active" data-lg-mode="auto" title="自动（跟随系统）" aria-label="自动（跟随系统）"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/><path d="M12 4A8 8 0 0 1 12 20V4Z" fill="currentColor"/></svg></button>
+					<button type="button" class="cb-lg-capsule-btn" data-lg-mode="light" title="浅色模式" aria-label="浅色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V4.5M12 19.5V21.5M4.5 12H2.5M21.5 12H19.5M5.64 5.64L7.05 7.05M16.95 16.95L18.36 18.36M18.36 5.64L16.95 7.05M7.05 16.95L5.64 18.36"/></svg></button>
+					<button type="button" class="cb-lg-capsule-btn" data-lg-mode="dark" title="深色模式" aria-label="深色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg></button>
+				</div>			<div class="cb-lg-avatar"><div class="cb-lg-avatar-inner"><img class="cb-login-logo" src="../htdocs/luci-static/carbon/logo.svg" alt="Carbon"></div></div>
+			<div class="cb-lg-host">
+				<h1>OpenWrt</h1>
+				<p class="cb-lg-arch" id="cb-lg-arch" data-arch="x86_64">架构：x86_64</p>
+			</div>
+				<div class="cb-lg-infobar cb-lg-js-only" id="cb-lg-infobar">
+					<div class="cb-lg-infobar-left">
+						<div class="cb-lg-clock-row"><span class="cb-lg-clock" id="cb-lg-clock">--:--:--</span><span class="cb-lg-weekday" id="cb-lg-weekday"></span></div>
+						<div class="cb-lg-date-row"><span id="cb-lg-solar"></span><span id="cb-lg-date-dot">·</span><span class="cb-lg-lunar" id="cb-lg-lunar"></span></div>
+					</div>
+					<div class="cb-lg-weather" id="cb-lg-weather">
+						<div class="cb-lg-weather-icon" id="cb-lg-weather-icon"></div>
+						<div class="cb-lg-weather-text">
+							<span class="cb-lg-weather-temp" id="cb-lg-weather-temp"></span>
+							<span class="cb-lg-weather-desc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span id="cb-lg-weather-desc"></span></span>
+						</div>
+					</div>
+				</div>
 			<form id="demo-login" action="index.html" method="get">
 				<div class="cbi-map">
 					<h2 id="login-title">Carbon 演示</h2>
@@ -31,15 +60,30 @@
 				<input type="hidden" name="lang" id="login-lang" value="zh-Hans">
 			</form>
 			<noscript>Enable JavaScript / 请启用 JavaScript</noscript>
+				<div class="cb-lg-divider" aria-hidden="true"></div>
+				<div class="cb-lg-lang-wrap cb-lg-js-only">
+					<div class="cb-lg-lang" id="cb-lg-lang" data-lang="zh" role="group" aria-label="Language Switcher">
+						<div class="cb-lg-lang-thumb" aria-hidden="true"></div>
+						<button type="button" class="cb-lg-lang-btn active" data-lg-lang="zh">
+							<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#DE2910"/><polygon fill="#FFDE00" points="9.2,6.4 10.4,10.1 14.3,10.1 11.1,12.4 12.3,16.1 9.2,13.8 6.1,16.1 7.3,12.4 4.1,10.1 8.0,10.1"/><polygon fill="#FFDE00" points="16.5,4.2 17.0,5.6 18.4,5.6 17.3,6.4 17.7,7.8 16.5,7.0 15.3,7.8 15.7,6.4 14.6,5.6 16.0,5.6"/><polygon fill="#FFDE00" points="19.4,7.5 19.9,8.9 21.3,8.9 20.2,9.7 20.6,11.1 19.4,10.3 18.2,11.1 18.6,9.7 17.5,8.9 18.9,8.9"/><polygon fill="#FFDE00" points="19.4,12.2 19.9,13.6 21.3,13.6 20.2,14.4 20.6,15.8 19.4,15.0 18.2,15.8 18.6,14.4 17.5,13.6 18.9,13.6"/><polygon fill="#FFDE00" points="16.5,15.5 17.0,16.9 18.4,16.9 17.3,17.7 17.7,19.1 16.5,18.3 15.3,19.1 15.7,17.7 14.6,16.9 16.0,16.9"/></svg>
+							<span>中文</span>
+						</button>
+						<button type="button" class="cb-lg-lang-btn" data-lg-lang="en">
+							<svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="cb-lg-us-flag"><circle cx="16" cy="16" r="16"/></clipPath></defs><g clip-path="url(#cb-lg-us-flag)"><rect width="32" height="32" fill="#FFFFFF"/><rect y="0" width="32" height="2.46" fill="#B22234"/><rect y="4.92" width="32" height="2.46" fill="#B22234"/><rect y="9.85" width="32" height="2.46" fill="#B22234"/><rect y="14.77" width="32" height="2.46" fill="#B22234"/><rect y="19.69" width="32" height="2.46" fill="#B22234"/><rect y="24.62" width="32" height="2.46" fill="#B22234"/><rect y="29.54" width="32" height="2.46" fill="#B22234"/><rect width="16.5" height="17.23" fill="#3C3B6E"/><g fill="#FFFFFF"><circle cx="4.2" cy="4.2" r="0.9"/><circle cx="8.2" cy="4.2" r="0.9"/><circle cx="12.2" cy="4.2" r="0.9"/><circle cx="6.2" cy="7.2" r="0.9"/><circle cx="10.2" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/><circle cx="8.2" cy="10.2" r="0.9"/><circle cx="12.2" cy="10.2" r="0.9"/><circle cx="6.2" cy="13.2" r="0.9"/><circle cx="10.2" cy="13.2" r="0.9"/></g></g></svg>
+							<span>English</span>
+						</button>
+					</div>
+					<p class="cb-lg-by">By Jensen</p>
+				</div>
+			<p class="cb-login-foot">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+				<span id="cb-lg-firmware" data-firmware="OpenWrt 24.10.0 · Carbon Demo">固件版本：OpenWrt 24.10.0 · Carbon Demo</span>
+			</p>
 		</div>
-		<p class="cb-login-foot">OpenWrt 24.10.0 · Carbon Demo</p>
 	</div>
 	<script>
 		const en = !/^zh/i.test(document.documentElement.lang);
 		document.getElementById('login-lang').value = en ? 'en' : 'zh-Hans';
-		if (en) {
-			Object.entries({ 'login-title': 'Carbon Demo', 'login-note': 'No account or password needed. Enter the demo directly.', 'user-label': 'Username', 'password-label': 'Demo password', 'login-button': 'Enter demo' }).forEach(([id, text]) => { document.getElementById(id).textContent = text; });
-		}
 	</script>
 </body>
 </html>

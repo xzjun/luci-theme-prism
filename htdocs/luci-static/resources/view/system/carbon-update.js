@@ -299,6 +299,57 @@ function loginBgSection(data) {
 	});
 }
 
+/* ---- login card position: centered or left (mobile always centers) ---- */
+function loginPositionSection(data) {
+	let position = data.login_position === 'left' ? 'left' : 'center';
+	const options = [
+		{ value: 'center', label: tr('Center') },
+		{ value: 'left', label: tr('Left') }
+	];
+	const state = note();
+	let input = null;
+	const syncValue = (next) => {
+		if (picker) picker.set(next);
+		if (input) input.value = next;
+	};
+	const onSelect = async (next) => {
+		if (!writable() || input.disabled || next === position) return;
+		input.disabled = true;
+		state.textContent = tr('Saving…');
+		try {
+			const result = await setLoginBackground('set_position', next);
+			if (result && result.error) state.textContent = message(result.error);
+			else {
+				position = result && result.login_position === 'left' ? 'left' : 'center';
+				state.textContent = tr('Saved.');
+			}
+		}
+		catch (e) {
+			state.textContent = /denied|forbidden|403|-32002|ubus code 6/i.test(String(e && e.message || e)) ? message('logo_denied') : e.message;
+		}
+		finally {
+			syncValue(position);
+			input.disabled = !writable();
+		}
+	};
+	const picker = window.Carbon && typeof window.Carbon.listbox === 'function' ? window.Carbon.listbox({
+		options, value: position, label: tr('Login card position'), matchWidth: true,
+		onChange: next => onSelect(next)
+	}) : null;
+	input = picker ? picker.el : E('select', {
+		'id': 'carbon-login-position', 'class': 'cbi-input-select',
+		'change': () => onSelect(input.value)
+	}, options.map(option => E('option', { 'value': option.value }, option.label)));
+	input.id = 'carbon-login-position';
+	input.value = position;
+	input.disabled = !writable();
+	return row({
+		title: tr('Login card position'), labelFor: 'carbon-login-position', status: state,
+		tip: tr('Where the login card sits on the login page. On narrow screens it always stays centered.'),
+		control: input
+	});
+}
+
 /* The stock overview already contains Carbon; offer an override only when
  * the firmware actually selects another page as its home. */
 function homeSection(data) {
@@ -618,7 +669,7 @@ return view.extend({
 		const customHome = data.home_info?.hasOverview && data.home_info.path && data.home_info.path !== 'admin/status/overview';
 		return E('div', { 'class': 'cbi-map cb-update' }, [
 			E('h2', {}, tr('Carbon Theme Settings')),
-			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), widthSection(data)]),
+			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), loginPositionSection(data), widthSection(data)]),
 			group(tr('Customize'), [dashboardSection(data), simpleMenuSection(data)]),
 			group(tr('Updates'), [updates.main, updates.notes, mirrorSection(data), updates.log])
 		]);

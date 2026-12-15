@@ -625,8 +625,9 @@ logo() {
 # ---- login background -----------------------------------------------------
 # Modes: default (current gradient), custom (uploaded image), bing (daily
 # wallpaper). Files in $logo_dir: login-bg.<ext>, bing-bg.jpg and the state
-# file login-bg.txt (mode / Bing title / copyright / fetch date, one per
-# line) that the unauthenticated login template reads.
+# file login-bg.txt (mode / Bing title / copyright / fetch date / card
+# position, one per line) that the unauthenticated login template reads.
+# Card position (center|left) lives in carbon.login_background.position.
 ensure_custom_dir() {
 	[ ! -L "$logo_dir" ] && mkdir -p "$logo_dir" && chmod 755 "$logo_dir"
 }
@@ -635,6 +636,12 @@ login_bg_mode() {
 		custom) printf custom ;;
 		bing) printf bing ;;
 		*) printf default ;;
+	esac
+}
+login_position() {
+	case "$(uci -q get carbon.login_background.position 2>/dev/null)" in
+		left) printf left ;;
+		*) printf center ;;
 	esac
 }
 login_bg_meta() {
@@ -662,6 +669,7 @@ write_login_bg_state() {
 		printf '%s\n' "$bg_title"
 		printf '%s\n' "$bg_copyright"
 		printf '%s\n' "$bg_date"
+		printf '%s\n' "$(login_position)"
 	} > "$logo_dir/.login-bg.txt.new" && chmod 644 "$logo_dir/.login-bg.txt.new" &&
 	mv -f "$logo_dir/.login-bg.txt.new" "$logo_dir/login-bg.txt"
 }
@@ -696,6 +704,7 @@ login_bg_fields() {
 	json_add_string login_bg_custom_url "$(login_bg_custom_url)"
 	json_add_string login_bg_bing_title "$bg_title"
 	json_add_string login_bg_bing_date "$bg_date"
+	json_add_string login_position "$(login_position)"
 }
 login_bg_reply() {
 	json_init
@@ -708,6 +717,12 @@ save_login_bg_mode() {
 	[ -f /etc/config/carbon ] || touch /etc/config/carbon || return 1
 	uci set carbon.login_background=login_background &&
 	uci set "carbon.login_background.mode=$1" &&
+	uci commit carbon || { uci -q revert carbon.login_background || :; return 1; }
+}
+save_login_position() {
+	[ -f /etc/config/carbon ] || touch /etc/config/carbon || return 1
+	uci set carbon.login_background=login_background &&
+	uci set "carbon.login_background.position=$1" &&
 	uci commit carbon || { uci -q revert carbon.login_background || :; return 1; }
 }
 ensure_bing_cron() {
@@ -804,6 +819,12 @@ set_login_background() {
 			mv -f "$logo_dir/.login-bg.new" "$logo_dir/login-bg.$ext" || { login_bg_fail state; return; }
 			save_login_bg_mode custom || { error_reply state; return; }
 			write_login_bg_state custom || { error_reply state; return; }
+			login_bg_reply
+			;;
+		set_position)
+			case "$mode" in center|left) ;; *) error_reply invalid_login_bg; return ;; esac
+			save_login_position "$mode" || { error_reply state; return; }
+			write_login_bg_state "$(login_bg_mode)" || { error_reply state; return; }
 			login_bg_reply
 			;;
 		refresh)

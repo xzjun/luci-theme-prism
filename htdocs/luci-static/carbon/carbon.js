@@ -582,8 +582,32 @@
 	};
 	C.appearance.apply();
 
+	/* Login page appearance is independent of the post-login setting:
+	   its own storage key, applied as html.dark before first paint
+	   (the header marks the login page with data-login="1"). */
+	const isLoginPage = rootEl.getAttribute('data-login') === '1';
+	C.loginAppearance = {
+		get() {
+			const v = store.get('carbon.login.appearance', 'auto');
+			return (v === 'light' || v === 'dark') ? v : 'auto';
+		},
+		set(v) {
+			store.set('carbon.login.appearance', v);
+			C.loginAppearance.apply();
+		},
+		apply() {
+			if (!isLoginPage) return;
+			const v = C.loginAppearance.get();
+			const dark = v === 'dark' || (v === 'auto' && !!(mq && mq.matches));
+			rootEl.classList.toggle('dark', dark);
+			const meta = document.querySelector('meta[name="theme-color"]');
+			if (meta) meta.setAttribute('content', dark ? '#070b18' : '#dbe6ff');
+		}
+	};
+	C.loginAppearance.apply();
+
 	if (mq) {
-		const onChange = () => C.appearance.apply();
+		const onChange = () => { C.appearance.apply(); C.loginAppearance.apply(); };
 		if (mq.addEventListener) mq.addEventListener('change', onChange);
 		else if (mq.addListener) mq.addListener(onChange);
 	}
@@ -5510,5 +5534,343 @@
 		host.appendChild(bar);
 		return bar;
 	};
+
+	/* ------------------------------------------------------------------
+	 * Liquid Glass login page. Progressive enhancement only: the server
+	 * renders the card chrome around LuCI's own sysauth form, and this
+	 * module moves LuCI's real inputs/buttons into glass wraps. The
+	 * form element, its method/action and every field (including any
+	 * hidden token) stay exactly as LuCI rendered them; nothing here
+	 * submits or fakes a login. Without JS the page still logs in.
+	 * ------------------------------------------------------------------ */
+	const LOGIN_I18N = {
+		zh: {
+			arch: '架构：', firmware: '固件版本：',
+			account: '用户名（默认 root）', password: '管理员密码',
+			signIn: '登录', signingIn: '正在登录...',
+			auto: '自动（跟随系统）', light: '浅色模式', dark: '深色模式',
+			clear: '清除用户名', showPw: '显示密码', hidePw: '隐藏密码',
+			weekdays: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
+			local: '本地', clearSky: '晴朗', cloudy: '多云', rain: '小雨', snow: '小雪'
+		},
+		en: {
+			arch: 'Arch: ', firmware: 'Firmware: ',
+			account: 'Username (default: root)', password: 'Administrator Password',
+			signIn: 'Sign In', signingIn: 'Signing in...',
+			auto: 'Auto (System)', light: 'Light Mode', dark: 'Dark Mode',
+			clear: 'Clear username', showPw: 'Show password', hidePw: 'Hide password',
+			weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+			local: 'Local', clearSky: 'Clear', cloudy: 'Cloudy', rain: 'Rain', snow: 'Snow'
+		}
+	};
+	const LOGIN_ICONS = {
+		user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+		lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+		clear: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>',
+		eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+		eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+		chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>',
+		spinner: '<svg class="cb-lg-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z" fill="currentColor" opacity=".85"/></svg>',
+		sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+		rain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v2M12 17v2M16 19v2"/></svg>',
+		snow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></svg>',
+		cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>'
+	};
+
+	function initLoginPage() {
+		const card = document.getElementById('maincontent');
+		if (!card || !document.body.classList.contains('cb-login')) return;
+		document.body.classList.add('cb-lg-enhanced');
+
+		const savedLang = store.get('carbon.login.lang', '');
+		let lang = (savedLang === 'zh' || savedLang === 'en')
+			? savedLang
+			: (/^zh/i.test(document.documentElement.getAttribute('lang') || '') ? 'zh' : 'en');
+		const L = () => LOGIN_I18N[lang];
+
+		/* --- appearance capsule --- */
+		const capsule = document.getElementById('cb-lg-capsule');
+		const syncCapsule = () => {
+			if (!capsule) return;
+			const mode = C.loginAppearance.get();
+			capsule.setAttribute('data-mode', mode);
+			capsule.querySelectorAll('[data-lg-mode]').forEach((btn) => {
+				const m = btn.getAttribute('data-lg-mode');
+				btn.classList.toggle('active', m === mode);
+				btn.title = L()[m];
+				btn.setAttribute('aria-label', L()[m]);
+			});
+		};
+		if (capsule) capsule.querySelectorAll('[data-lg-mode]').forEach((btn) => {
+			btn.addEventListener('click', () => {
+				C.loginAppearance.set(btn.getAttribute('data-lg-mode'));
+				syncCapsule();
+			});
+		});
+
+		/* --- restructure LuCI's own form fields --- */
+		const form = card.querySelector('form');
+		let userInput = null, passInput = null, submitBtn = null, clearBtn = null, eyeBtn = null;
+		if (form) {
+			userInput = form.querySelector('input[name="luci_username"]')
+				|| form.querySelector('input[type="text"], input:not([type])');
+			passInput = form.querySelector('input[name="luci_password"]')
+				|| form.querySelector('input[type="password"]');
+
+			const wrapField = (input, icon, btn) => {
+				const wrap = document.createElement('div');
+				wrap.className = 'cb-lg-input-wrap';
+				const iconEl = document.createElement('span');
+				iconEl.className = 'cb-lg-input-icon';
+				iconEl.innerHTML = icon;
+				wrap.appendChild(iconEl);
+				wrap.appendChild(input); /* moves LuCI's input, name/value intact */
+				if (btn) wrap.appendChild(btn);
+				return wrap;
+			};
+			const mkBtn = (html) => {
+				const b = document.createElement('button');
+				b.type = 'button';
+				b.className = 'cb-lg-input-btn';
+				b.innerHTML = html;
+				return b;
+			};
+
+			if (userInput && passInput) {
+				userInput.setAttribute('autocomplete', 'username');
+				userInput.setAttribute('autocapitalize', 'none');
+				userInput.setAttribute('autocorrect', 'off');
+				userInput.setAttribute('spellcheck', 'false');
+				passInput.setAttribute('autocomplete', 'current-password');
+
+				if (!userInput.readOnly) {
+					clearBtn = mkBtn(LOGIN_ICONS.clear);
+					clearBtn.addEventListener('click', () => {
+						userInput.value = '';
+						userInput.focus();
+						syncClear();
+					});
+					userInput.addEventListener('input', syncClear);
+				}
+				eyeBtn = mkBtn(LOGIN_ICONS.eye);
+				eyeBtn.addEventListener('click', () => {
+					const show = passInput.type === 'password';
+					passInput.type = show ? 'text' : 'password';
+					eyeBtn.innerHTML = show ? LOGIN_ICONS.eyeOff : LOGIN_ICONS.eye;
+					eyeBtn.setAttribute('aria-label', show ? L().hidePw : L().showPw);
+					passInput.focus();
+				});
+
+				const fields = document.createElement('div');
+				fields.className = 'cb-lg-fields';
+				fields.appendChild(wrapField(userInput, LOGIN_ICONS.user, clearBtn));
+				fields.appendChild(wrapField(passInput, LOGIN_ICONS.lock, eyeBtn));
+
+				/* LuCI's error alert (failed login) goes under the fields. */
+				const alert = form.querySelector('.alert-message') || card.querySelector('.alert-message');
+				const actions = form.querySelector('.cbi-page-actions');
+				form.insertBefore(fields, form.firstChild);
+				if (alert) {
+					fields.appendChild(alert);
+					card.classList.add('cb-lg-shake');
+				}
+				if (actions) form.appendChild(actions);
+				card.classList.add('cb-lg-enhanced');
+			}
+			function syncClear() {
+				if (clearBtn) clearBtn.classList.toggle('cb-lg-hidden', !userInput.value);
+			}
+			syncClear();
+
+			/* Submit: keep LuCI's control; an <input> cannot hold the
+			   chevron, so swap in a <button> with the same name/value. */
+			const submit = form.querySelector('.cbi-page-actions input[type="submit"], .cbi-page-actions button[type="submit"], input[type="submit"], button[type="submit"]');
+			if (submit) {
+				if (submit.tagName === 'INPUT') {
+					submitBtn = document.createElement('button');
+					submitBtn.type = 'submit';
+					if (submit.name) submitBtn.name = submit.name;
+					if (submit.value) submitBtn.value = submit.value;
+					submitBtn.className = submit.className + ' cb-lg-submit';
+					submit.parentNode.replaceChild(submitBtn, submit);
+				} else {
+					submitBtn = submit;
+					submitBtn.classList.add('cb-lg-submit');
+				}
+				let submitted = false;
+				form.addEventListener('submit', (e) => {
+					if (submitted) { e.preventDefault(); return; }
+					submitted = true;
+					/* not disabled: a disabled submitter drops its name/value */
+					submitBtn.classList.add('cb-lg-submitting');
+					submitBtn.innerHTML = LOGIN_ICONS.spinner + '<span>' + esc(L().signingIn) + '</span>';
+				});
+			}
+		}
+
+		/* --- clock / date / lunar --- */
+		const el = (id) => document.getElementById(id);
+		const lunarText = (date) => {
+			try {
+				const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
+					year: 'numeric', month: 'long', day: 'numeric'
+				}).formatToParts(date);
+				const year = parseInt((parts.find((p) => p.type === 'relatedYear' || p.type === 'year') || {}).value, 10) || date.getFullYear();
+				const month = (parts.find((p) => p.type === 'month') || {}).value || '';
+				const day = parseInt((parts.find((p) => p.type === 'day') || {}).value, 10) || 1;
+				const days = ['', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+					'十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+					'廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'];
+				const stems = '甲乙丙丁戊己庚辛壬癸', branches = '子丑寅卯辰巳午未申酉戌亥';
+				return stems[(year - 4) % 10] + branches[(year - 4) % 12] + '年' + month + (days[day] || day + '日');
+			} catch (e) { return ''; }
+		};
+		const tickClock = () => {
+			const now = new Date();
+			const pad = (n) => String(n).padStart(2, '0');
+			if (el('cb-lg-clock')) el('cb-lg-clock').textContent =
+				pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+			if (el('cb-lg-weekday')) el('cb-lg-weekday').textContent = L().weekdays[now.getDay()];
+			const solar = el('cb-lg-solar'), dot = el('cb-lg-date-dot'), lunar = el('cb-lg-lunar');
+			if (lang === 'zh') {
+				if (solar) solar.textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日';
+				const text = lunarText(now);
+				if (dot) dot.style.display = text ? '' : 'none';
+				if (lunar) { lunar.style.display = text ? '' : 'none'; lunar.textContent = text; }
+			} else {
+				if (solar) solar.textContent = now.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+				if (dot) dot.style.display = 'none';
+				if (lunar) lunar.style.display = 'none';
+			}
+		};
+
+		/* --- weather (best effort; never blocks or errors the login) --- */
+		const weather = { temp: null, code: null, cityZh: '', cityEn: '' };
+		const renderWeather = () => {
+			const box = el('cb-lg-weather');
+			if (!box || weather.temp == null) return;
+			let key = 'cloudy', icon = 'cloud', cls = 'cb-lg-w-cloud';
+			const code = weather.code;
+			if (code === 0 || code === 1) { key = 'clearSky'; icon = 'sun'; cls = ''; }
+			else if (code >= 71 && code <= 86) { key = 'snow'; icon = 'snow'; cls = 'cb-lg-w-snow'; }
+			else if (code >= 51 && code <= 82) { key = 'rain'; icon = 'rain'; cls = 'cb-lg-w-rain'; }
+			const iconEl = el('cb-lg-weather-icon');
+			if (iconEl) { iconEl.className = 'cb-lg-weather-icon ' + cls; iconEl.innerHTML = LOGIN_ICONS[icon]; }
+			if (el('cb-lg-weather-temp')) el('cb-lg-weather-temp').textContent = Math.round(weather.temp) + '°C';
+			const city = lang === 'zh'
+				? (weather.cityZh || weather.cityEn || L().local)
+				: (weather.cityEn || weather.cityZh || L().local);
+			if (el('cb-lg-weather-desc')) el('cb-lg-weather-desc').textContent = L()[key] + ' · ' + city;
+			box.classList.add('cb-lg-weather-on');
+		};
+		const fetchJson = (url, ms) => {
+			const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+			const timer = ctrl ? setTimeout(() => ctrl.abort(), ms || 4000) : null;
+			return fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+				.then((r) => { if (timer) clearTimeout(timer); return r.ok ? r.json() : null; })
+				.catch(() => { if (timer) clearTimeout(timer); return null; });
+		};
+		const weatherByCoords = (lat, lon) => {
+			fetchJson('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current_weather=true')
+				.then((d) => {
+					if (d && d.current_weather) {
+						weather.temp = d.current_weather.temperature;
+						weather.code = d.current_weather.weathercode;
+						renderWeather();
+					}
+				});
+			[['zh-CN', 'cityZh'], ['en', 'cityEn']].forEach(([accept, field]) => {
+				fetchJson('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lon + '&zoom=10&accept-language=' + accept, 3500)
+					.then((d) => {
+						const a = (d && d.address) || {};
+						const city = a.city || a.town || a.county || a.state || a.country || '';
+						if (city) { weather[field] = city.replace(/市$/, ''); renderWeather(); }
+					});
+			});
+		};
+		const fetchWeather = () => {
+			if (typeof fetch !== 'function') return;
+			/* GPS only exists in secure contexts; on plain http LAN the
+			   IP lookup below is the path that works. */
+			if (window.isSecureContext && navigator.geolocation) {
+				navigator.geolocation.getCurrentPosition(
+					(pos) => weatherByCoords(pos.coords.latitude, pos.coords.longitude),
+					() => {}, { timeout: 3500, maximumAge: 600000 });
+			}
+			fetchJson('https://ipwho.is/').then((d) => {
+				if (d && d.success !== false && d.latitude && d.longitude) {
+					if (!weather.cityEn) weather.cityEn = d.city || d.region || '';
+					weatherByCoords(d.latitude, d.longitude);
+					return;
+				}
+				return fetchJson('https://ipapi.co/json/').then((g) => {
+					if (g && g.latitude && g.longitude) {
+						if (!weather.cityEn) weather.cityEn = g.city || g.region || '';
+						weatherByCoords(g.latitude, g.longitude);
+					}
+				});
+			}).catch(() => {});
+		};
+
+		/* --- language segment (login page copy only) --- */
+		const applyLang = () => {
+			const seg = el('cb-lg-lang');
+			if (seg) {
+				seg.setAttribute('data-lang', lang);
+				seg.querySelectorAll('[data-lg-lang]').forEach((btn) =>
+					btn.classList.toggle('active', btn.getAttribute('data-lg-lang') === lang));
+			}
+			const arch = el('cb-lg-arch');
+			if (arch) arch.textContent = L().arch + arch.getAttribute('data-arch');
+			const fw = el('cb-lg-firmware');
+			if (fw) fw.textContent = L().firmware + fw.getAttribute('data-firmware');
+			if (userInput) userInput.placeholder = L().account;
+			if (passInput) passInput.placeholder = L().password;
+			if (clearBtn) clearBtn.setAttribute('aria-label', L().clear);
+			if (eyeBtn) eyeBtn.setAttribute('aria-label',
+				passInput && passInput.type === 'text' ? L().hidePw : L().showPw);
+			if (submitBtn && !submitBtn.classList.contains('cb-lg-submitting'))
+				submitBtn.innerHTML = '<span>' + esc(L().signIn) + '</span>' + LOGIN_ICONS.chev;
+			syncCapsule();
+			tickClock();
+			renderWeather();
+		};
+		const seg = el('cb-lg-lang');
+		if (seg) seg.querySelectorAll('[data-lg-lang]').forEach((btn) => {
+			btn.addEventListener('click', () => {
+				lang = btn.getAttribute('data-lg-lang');
+				store.set('carbon.login.lang', lang);
+				applyLang();
+			});
+		});
+
+		/* --- glare + subtle 3D tilt (desktop, motion permitting) --- */
+		if (!reducedMotion()) {
+			card.addEventListener('mousemove', (e) => {
+				if (window.innerWidth < 768) return;
+				const rect = card.getBoundingClientRect();
+				const x = e.clientX - rect.left, y = e.clientY - rect.top;
+				card.style.setProperty('--mx', x + 'px');
+				card.style.setProperty('--my', y + 'px');
+				const rotateY = ((x / rect.width) - .5) * 4;
+				const rotateX = ((y / rect.height) - .5) * -4;
+				card.style.transform = 'perspective(1100px) rotateX(' + rotateX.toFixed(2) + 'deg) rotateY(' + rotateY.toFixed(2) + 'deg)';
+			});
+			card.addEventListener('mouseleave', () => {
+				card.style.transform = 'perspective(1100px) rotateX(0deg) rotateY(0deg)';
+			});
+		}
+
+		applyLang();
+		setInterval(tickClock, 1000);
+		fetchWeather();
+		if (passInput && userInput && userInput.value && window.innerWidth >= 768) passInput.focus();
+	}
+	if (isLoginPage) {
+		if (document.readyState === 'loading')
+			document.addEventListener('DOMContentLoaded', initLoginPage);
+		else
+			initLoginPage();
+	}
 
 })(window, document);
