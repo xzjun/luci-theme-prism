@@ -163,6 +163,7 @@
 	"Internet & Network": "Internet và mạng",
 	"Internet access blocked for %s.": "Đã chặn truy cập internet của %s.",
 	"Internet access restored for %s.": "Đã khôi phục truy cập internet của %s.",
+	"Internet information": "Thông tin Internet",
 	"Invalid content width setting.": "Cài đặt độ rộng nội dung không hợp lệ.",
 	"Invalid dashboard layout.": "Bố cục bảng điều khiển không hợp lệ.",
 	"Invalid homepage setting.": "Cài đặt trang chủ không hợp lệ.",

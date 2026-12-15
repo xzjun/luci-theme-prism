@@ -163,6 +163,7 @@
 	"Internet & Network": "İnternet ve ağ",
 	"Internet access blocked for %s.": "%s için internet erişimi engellendi.",
 	"Internet access restored for %s.": "%s için internet erişimi geri yüklendi.",
+	"Internet information": "İnternet bilgileri",
 	"Invalid content width setting.": "Geçersiz içerik genişliği ayarı.",
 	"Invalid dashboard layout.": "Geçersiz pano düzeni.",
 	"Invalid homepage setting.": "Geçersiz ana sayfa ayarı.",

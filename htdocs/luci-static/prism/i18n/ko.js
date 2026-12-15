@@ -163,6 +163,7 @@
 	"Internet & Network": "인터넷 및 네트워크",
 	"Internet access blocked for %s.": "%s의 인터넷 접속을 차단했습니다.",
 	"Internet access restored for %s.": "%s의 인터넷 접속을 복원했습니다.",
+	"Internet information": "인터넷 정보",
 	"Invalid content width setting.": "콘텐츠 너비 설정이 올바르지 않습니다.",
 	"Invalid dashboard layout.": "유효하지 않은 대시보드 레이아웃입니다.",
 	"Invalid homepage setting.": "홈페이지 설정이 올바르지 않습니다.",

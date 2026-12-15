@@ -163,6 +163,7 @@
 	"Internet & Network": "Internet et réseau",
 	"Internet access blocked for %s.": "Accès Internet bloqué pour %s.",
 	"Internet access restored for %s.": "Accès Internet restauré pour %s.",
+	"Internet information": "Informations Internet",
 	"Invalid content width setting.": "Réglage de largeur du contenu non valide.",
 	"Invalid dashboard layout.": "Disposition du tableau de bord invalide.",
 	"Invalid homepage setting.": "Réglage de page d’accueil non valide.",

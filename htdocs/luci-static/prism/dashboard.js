@@ -1331,7 +1331,7 @@
 
 		/* ----- internet ----- */
 		var netNote = h('span', { class: 'pd-card-note' });
-		var net = card('pd-span-12 pd-net-card', t('Internet & Network'), netNote);
+		var net = card('pd-span-12 pd-net-card', t('Internet information'), netNote);
 		net.head.querySelector('.pd-card-title').prepend(icon('globe'));
 		var netTiles = {
 			proto: tile(t('Connection type')),

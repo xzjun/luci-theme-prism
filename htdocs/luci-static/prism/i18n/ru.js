@@ -163,6 +163,7 @@
 	"Internet & Network": "Интернет и сеть",
 	"Internet access blocked for %s.": "Доступ в интернет для %s запрещён.",
 	"Internet access restored for %s.": "Доступ в интернет для %s восстановлен.",
+	"Internet information": "Информация об интернете",
 	"Invalid content width setting.": "Недопустимая настройка ширины содержимого.",
 	"Invalid dashboard layout.": "Недопустимый макет панели.",
 	"Invalid homepage setting.": "Недопустимая настройка главной страницы.",

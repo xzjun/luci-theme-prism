@@ -671,7 +671,6 @@ msgstr "インターフェイス"
 msgid "Internet"
 msgstr "インターネット"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Internet & Network"
 msgstr "インターネットとネットワーク"
@@ -683,6 +682,10 @@ msgstr "%s のインターネットアクセスを遮断しました。"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Internet access restored for %s."
 msgstr "%s のインターネットアクセスを復旧しました。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Internet information"
+msgstr "インターネット情報"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."

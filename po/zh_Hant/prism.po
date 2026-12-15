@@ -671,7 +671,6 @@ msgstr "網路介面"
 msgid "Internet"
 msgstr "網際網路"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Internet & Network"
 msgstr "上網與網路"
@@ -683,6 +682,10 @@ msgstr "已禁止 %s 上網。"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Internet access restored for %s."
 msgstr "已恢復 %s 上網。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Internet information"
+msgstr "上網資訊"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."

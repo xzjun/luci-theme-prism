@@ -163,6 +163,7 @@
 	"Internet & Network": "インターネットとネットワーク",
 	"Internet access blocked for %s.": "%s のインターネットアクセスを遮断しました。",
 	"Internet access restored for %s.": "%s のインターネットアクセスを復旧しました。",
+	"Internet information": "インターネット情報",
 	"Invalid content width setting.": "コンテンツ幅の設定が無効です。",
 	"Invalid dashboard layout.": "無効なダッシュボードレイアウトです。",
 	"Invalid homepage setting.": "ホームページの設定が無効です。",

@@ -163,6 +163,7 @@
 	"Internet & Network": "上網與網路",
 	"Internet access blocked for %s.": "已禁止 %s 上網。",
 	"Internet access restored for %s.": "已恢復 %s 上網。",
+	"Internet information": "上網資訊",
 	"Invalid content width setting.": "內容寬度設定無效。",
 	"Invalid dashboard layout.": "儀表板版面設定無效。",
 	"Invalid homepage setting.": "首頁設定無效。",

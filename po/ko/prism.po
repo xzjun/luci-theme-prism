@@ -671,7 +671,6 @@ msgstr "인터페이스"
 msgid "Internet"
 msgstr "인터넷"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Internet & Network"
 msgstr "인터넷 및 네트워크"
@@ -683,6 +682,10 @@ msgstr "%s의 인터넷 접속을 차단했습니다."
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Internet access restored for %s."
 msgstr "%s의 인터넷 접속을 복원했습니다."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Internet information"
+msgstr "인터넷 정보"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."
