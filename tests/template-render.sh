@@ -26,7 +26,8 @@ render "$T/header.ut" en | grep -q 'data-default-home="0"' || fail "homepage def
 render "$T/header.ut" en app '' '' 1 | grep -q 'data-default-home="1"' || fail "homepage override enabled"
 render "$T/header.ut" en app '' '' invalid | grep -q 'data-default-home="0"' || fail "invalid homepage preference falls back off"
 render "$T/header.ut" en | grep -q 'data-content-width=' && fail "content width defaults to standard (omitted)"
-render "$T/header.ut" en app '' '' '' full | grep -q '<html lang="en" data-content-width="full">' || fail "full content width emitted on html"
+render "$T/header.ut" en app '' '' '' full | grep -q '<html lang="en" data-carbon-appearance="auto" data-content-width="full">' || fail "full content width emitted on html"
+render "$T/header.ut" en | grep -q 'data-carbon-appearance="auto"' || fail "appearance defaults to auto on html"
 render "$T/header.ut" en app '' '' '' invalid | grep -q 'data-content-width=' && fail "invalid content width omitted"
 render "$T/header.ut" en login '' '' '' full | grep -q 'data-content-width=' && fail "login page omits content width"
 render "$T/header.ut" en | grep -q 'class="cb-brand" href="/cgi-bin/luci/admin/status/overview"' || fail "logo always links to Carbon overview"
@@ -85,6 +86,10 @@ printf 'default\n\n\n\nleft\n\n\n\n1.5\n' > /www/luci-static/carbon/custom/login
 render "$T/header.ut" en login | grep -q -- '--lg-card-opacity' && fail "out-of-range card opacity rejected"
 printf 'default\n\n\n\nleft\n\n\n\n0\n' > /www/luci-static/carbon/custom/login-bg.txt
 render "$T/header.ut" en login | grep -q 'style="--lg-card-opacity:0"' || fail "fully transparent card opacity"
+printf 'default\n\n\n\nleft\n\n\n\n1\ndark\n' > /www/luci-static/carbon/custom/login-bg.txt
+render "$T/header.ut" en login | grep -q 'data-carbon-appearance="dark"' || fail "login appearance from state file"
+printf 'default\n\n\n\nleft\n\n\n\n1\nevil\n' > /www/luci-static/carbon/custom/login-bg.txt
+render "$T/header.ut" en login | grep -q 'data-carbon-appearance="auto"' || fail "invalid login appearance falls back to auto"
 printf 'default\n\n\n\nright\n' > /www/luci-static/carbon/custom/login-bg.txt
 render "$T/header.ut" en login | grep -q 'cb-login-left' && fail "invalid card position rejected"
 printf 'evil\n\n\n\n' > /www/luci-static/carbon/custom/login-bg.txt
