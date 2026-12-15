@@ -20,18 +20,32 @@ A clean, glass-style LuCI theme for OpenWrt — built for everyday users.
 
 **[Live demo](https://xzjun.github.io/luci-theme-prism/) · [English demo](https://xzjun.github.io/luci-theme-prism/?lang=en)**
 
-<p align="center"><img src=".github/screenshots/intro.png" alt="Prism desktop and mobile preview" width="100%"></p>
-
-https://github.com/user-attachments/assets/e3786af2-336f-4d6b-86bc-396e26679d6b
+<p align="center"><img src=".github/screenshots/login-center.jpg" alt="Prism Liquid Glass login page (centered)" width="100%"></p>
 
 </div>
 
 ## Screenshots
 
+**Centered login**
 
-<p align="center"><img src=".github/screenshots/overview-light.jpg" alt="Light" width="100%"></p>
+<p align="center"><img src=".github/screenshots/login-center.jpg" alt="Centered login" width="100%"></p>
 
-<p align="center"><img src=".github/screenshots/overview-dark.jpg" alt="Dark" width="100%"></p>
+**Left-aligned login**
+
+<p align="center"><img src=".github/screenshots/login-left.jpg" alt="Left-aligned login" width="100%"></p>
+
+**Prism theme settings**
+
+<p align="center"><img src=".github/screenshots/settings.jpg" alt="Prism theme settings" width="100%"></p>
+
+## Highlights
+
+- **Liquid Glass login page**: liquid-glass card with edge refraction; the login card can be **centered or left-aligned**, with 0–1 adjustable opacity.
+- **Three login backgrounds**: default animated silk, **custom image upload**, or **Bing daily wallpaper** (fetched and cached on the router, refreshed daily with attribution).
+- **Weather & date**: live clock, weekday, Gregorian and **lunar calendar** dates; weather auto-locates by IP or uses a manually set city.
+- **Appearance sync**: auto / light / dark stays in sync with the in-app capsule via the router, across all devices.
+- **Chinese / English switch** right on the login page.
+- **Online updates**: one-click check and upgrade in theme settings, with signature and SHA-256 verification.
 
 ## Features
 

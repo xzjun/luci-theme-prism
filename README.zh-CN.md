@@ -18,18 +18,33 @@
 
 **[在线演示](https://xzjun.github.io/luci-theme-prism/) · [English demo](https://xzjun.github.io/luci-theme-prism/?lang=en)**
 
-<p align="center"><img src=".github/screenshots/intro.png" alt="Prism 桌面端与移动端预览" width="100%"></p>
-
-https://github.com/user-attachments/assets/e3786af2-336f-4d6b-86bc-396e26679d6b
+<p align="center"><img src=".github/screenshots/login-center.jpg" alt="Prism Liquid Glass 登录页（居中）" width="100%"></p>
 
 
 </div>
 
 ## 界面预览
 
-<p align="center"><img src=".github/screenshots/overview-light.jpg" alt="浅色" width="100%"></p>
+**登录页居中**
 
-<p align="center"><img src=".github/screenshots/overview-dark.jpg" alt="深色" width="100%"></p>
+<p align="center"><img src=".github/screenshots/login-center.jpg" alt="登录页居中" width="100%"></p>
+
+**登录页居左**
+
+<p align="center"><img src=".github/screenshots/login-left.jpg" alt="登录页居左" width="100%"></p>
+
+**Prism 主题设置**
+
+<p align="center"><img src=".github/screenshots/settings.jpg" alt="Prism 主题设置" width="100%"></p>
+
+## 特色
+
+- **Liquid Glass 登录页**：液态玻璃卡片带边缘折射，登录框支持**居中 / 居左**两种位置，卡片透明度 0–1 可调。
+- **登录背景三选一**：默认流光丝绸、**上传自定义图片**、**Bing 每日壁纸**（路由器拉取缓存、每天轮换，带标题署名）。
+- **天气与日期**：实时时钟、星期、公历与**农历**日期，天气可按 IP 自动定位，也可在设置里手动指定城市。
+- **深浅色同步**：自动 / 浅色 / 深色与内部界面胶囊经路由器同步，所有设备一致。
+- **中英切换**：登录页中文 / English 一键切换。
+- **在线更新**：主题设置里一键检查升级，签名与 SHA-256 校验。
 
 ## 功能
 
