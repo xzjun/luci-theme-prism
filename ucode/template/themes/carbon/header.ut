@@ -114,18 +114,23 @@
 	if (is_login) {
 		let cpu_model = '', cpu_threads = 0, cpu_cores = 0, cpu_siblings = 0;
 		for (let line in split(readfile('/proc/cpuinfo') ?? '', '\n')) {
-			const kv = split(line, ':', 2);
-			if (length(kv) < 2) continue;
-			const key = trim(kv[0]), val = trim(kv[1]);
+			const colon = index(line, ':');
+			if (colon < 0) continue;
+			const key = trim(substr(line, 0, colon)), val = trim(substr(line, colon + 1));
 			if (key == 'processor') cpu_threads++;
 			else if (key == 'model name' && !cpu_model) cpu_model = val;
 			else if (key == 'cpu cores' && !cpu_cores) cpu_cores = int(val);
 			else if (key == 'siblings' && !cpu_siblings) cpu_siblings = int(val);
 		}
-		/* "Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz" → model only */
-		cpu_model = trim(replace(cpu_model, /\s*(CPU\s*)?@.*$/, ''));
+		/* "Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz" → model only.
+		   Plain string ops + a POSIX-safe whitelist: escaped slashes
+		   or brackets in the regex silently failed on musl and the
+		   line fell back to DISTRIB_ARCH (x86_64) on real hardware. */
+		cpu_model = trim(split(cpu_model, '@')[0]);
+		if (substr(cpu_model, -4) == ' CPU')
+			cpu_model = trim(substr(cpu_model, 0, length(cpu_model) - 4));
 		if (cpu_model && length(cpu_model) <= 80 &&
-		    match(cpu_model, /^[A-Za-z0-9][A-Za-z0-9 ()\[\].,\/+_-]*$/)) {
+		    match(cpu_model, /^[A-Za-z0-9][A-Za-z0-9 ().,/_+-]*$/)) {
 			login_arch = cpu_model;
 			if (cpu_threads > 0) {
 				/* cores per package × packages (threads / siblings) */

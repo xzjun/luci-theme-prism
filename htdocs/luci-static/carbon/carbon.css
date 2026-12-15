@@ -976,9 +976,9 @@ body.cb-login {
 	--lg-text-2: #0f172a;
 	--lg-text-3: #1e293b;
 	--lg-card-bg: linear-gradient(155deg,
-		rgba(255, 255, 255, calc(.114 * var(--lg-low) + .706 * var(--lg-high))),
-		rgba(255, 255, 255, calc(.092 * var(--lg-low) + .588 * var(--lg-high))) 50%,
-		rgba(255, 255, 255, calc(.109 * var(--lg-low) + .571 * var(--lg-high))));
+		rgba(255, 255, 255, calc(.34 * var(--lg-low) + .48 * var(--lg-high))),
+		rgba(255, 255, 255, calc(.28 * var(--lg-low) + .40 * var(--lg-high))) 50%,
+		rgba(255, 255, 255, calc(.32 * var(--lg-low) + .36 * var(--lg-high))));
 	--lg-card-shadow:
 		0 24px 60px -12px rgba(15, 23, 42, .2),
 		0 6px 18px -6px rgba(15, 23, 42, .06),
@@ -994,8 +994,8 @@ body.cb-login {
 	--lg-blur: calc(.35px * var(--lg-low) + 23.65px * var(--lg-high));
 	--lg-saturate: calc(100% + 50% * var(--lg-low) + 35% * var(--lg-high));
 	--lg-contrast: calc(100% + 8% * var(--lg-low));
-	--lg-field-bg: rgba(255, 255, 255, calc(.06 + .067 * var(--lg-low) + .323 * var(--lg-high)));
-	--lg-field-bg-focus: rgba(255, 255, 255, calc(.14 + .14 * var(--lg-low) + .42 * var(--lg-high)));
+	--lg-field-bg: rgba(255, 255, 255, calc(.06 + .24 * var(--lg-low) + .15 * var(--lg-high)));
+	--lg-field-bg-focus: rgba(255, 255, 255, calc(.14 + .22 * var(--lg-low) + .34 * var(--lg-high)));
 	--lg-field-border: rgba(255, 255, 255, calc(.65 * var(--lg-border-scale) + .2 * var(--lg-high)));
 	--lg-field-shadow: 0 2px 8px rgba(15, 23, 42, .03), inset 0 .5px 1px rgba(255, 255, 255, .72);
 	--lg-field-focus-border: rgba(255, 255, 255, .95);
@@ -1015,8 +1015,8 @@ body.cb-login {
 	--lg-lang-text: #1e293b;
 	--lg-lang-text-active: #060911;
 	/* Translucent glass submit (preview), not solid blue. */
-	--lg-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, .56), rgba(255, 255, 255, .28));
-	--lg-btn-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .42));
+	--lg-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .48));
+	--lg-btn-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, .84), rgba(255, 255, 255, .60));
 	--lg-btn-border: rgba(255, 255, 255, .92);
 	--lg-btn-color: #060911;
 	--lg-btn-shadow: 0 8px 20px -6px rgba(15, 23, 42, .16), inset 0 1px 1.5px rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(255, 255, 255, .45);
@@ -1146,7 +1146,13 @@ html.dark .cb-lg-wallpaper-dark { opacity: 1; }
 	background-repeat: no-repeat;
 	animation: cb-login-bg-in .8s cubic-bezier(.22, 1, .36, 1) both;
 }
-body.cb-login-bg .cb-lg-wallpaper { z-index: 1; opacity: .22; }
+body.cb-login-bg .cb-lg-wallpaper { z-index: 1; }
+/* Light silk over a photo: drop the pastel base (it fogged the whole
+   picture white) and keep only faint drifting waves; dark silk just
+   dims, so it keeps the .22 tint. Default silk mode is untouched. */
+body.cb-login-bg .cb-lg-wallpaper-light { background: none; opacity: 1; }
+body.cb-login-bg .cb-lg-wallpaper-light .cb-lg-wave { opacity: .12; }
+body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 html.dark body.cb-login-bg .cb-lg-wallpaper-light { opacity: 0; }
 html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 .cb-login-bg-overlay {
@@ -1542,6 +1548,18 @@ html.dark .cb-lg-weather-icon.cb-lg-w-cloud { color: #7dd3fc; }
 	box-shadow: none;
 }
 .cb-login-card .cb-lg-input-wrap input::placeholder { color: var(--lg-placeholder); }
+/* Browser autofill paints the input solid white/yellow, killing the
+   glass (password field after autofill in light mode). Delay that
+   background indefinitely and keep our text colour, so the wrap's
+   translucent field colour shows through in both modes. */
+.cb-login-card .cb-lg-input-wrap input:-webkit-autofill,
+.cb-login-card .cb-lg-input-wrap input:autofill,
+.cb-login-card .cbi-value-field input:-webkit-autofill,
+.cb-login-card .cbi-value-field input:autofill {
+	-webkit-text-fill-color: var(--lg-text);
+	caret-color: var(--lg-text);
+	transition: background-color 999999s ease-in-out 0s, color .3s ease;
+}
 .cb-lg-input-icon {
 	position: absolute;
 	left: 14px;

@@ -42,7 +42,12 @@ test('login background and card position state are read with a whitelist', () =>
 	assert.match(css, /body\.cb-login-left \{[^}]*justify-content: flex-start/);
 	assert.match(css, /@media \(max-width: 720px\) \{\s*body\.cb-login-left \{ justify-content: center/);
 	/* image background under silk, credit above */
-	assert.match(css, /body\.cb-login-bg \.cb-lg-wallpaper \{ z-index: 1; opacity: \.22; \}/);
+	assert.match(css, /body\.cb-login-bg \.cb-lg-wallpaper \{ z-index: 1; \}/);
+	/* light silk over a photo drops its pastel base (no white fog),
+	   waves stay faint; dark silk keeps the .22 tint */
+	assert.match(css, /body\.cb-login-bg \.cb-lg-wallpaper-light \{ background: none; opacity: 1; \}/);
+	assert.match(css, /body\.cb-login-bg \.cb-lg-wallpaper-light \.cb-lg-wave \{ opacity: \.12; \}/);
+	assert.match(css, /html\.dark body\.cb-login-bg \.cb-lg-wallpaper-dark \{ opacity: \.22; \}/);
 });
 
 test('no external CDN or web font anywhere on the login page', () => {
@@ -112,6 +117,31 @@ test('manual weather city, tall left card and CPU model line', () => {
 	assert.ok(header.includes("'model name'") && header.includes("'cpu cores'") && header.includes("'siblings'"));
 	assert.ok(header.includes('C ${cpu_threads}T'));
 	assert.ok(header.includes('DISTRIB_ARCH'), 'fallback for platforms without a model name');
+	/* regression: musl-safe parsing (no split limit, no regex escapes
+	   that silently failed and fell back to x86_64 on the router) */
+	assert.ok(header.includes("index(line, ':')"), 'colon index parsing');
+	assert.ok(!header.includes("split(line, ':', 2)"));
+	assert.ok(header.includes('/^[A-Za-z0-9][A-Za-z0-9 ().,/_+-]*$/'), 'POSIX-safe model whitelist');
+	/* near-real N150 cpuinfo sample through the same rules */
+	const sample = Array.from({ length: 4 }, (_, i) =>
+		`processor\t: ${i}\nmodel name\t: Intel(R) N150\ncpu cores\t: 4\nsiblings\t: 4\n`).join('\n');
+	let model = '', threads = 0, cores = 0, siblings = 0;
+	for (const line of sample.split('\n')) {
+		const colon = line.indexOf(':');
+		if (colon < 0) continue;
+		const key = line.slice(0, colon).trim(), val = line.slice(colon + 1).trim();
+		if (key === 'processor') threads++;
+		else if (key === 'model name' && !model) model = val;
+		else if (key === 'cpu cores' && !cores) cores = parseInt(val);
+		else if (key === 'siblings' && !siblings) siblings = parseInt(val);
+	}
+	model = model.split('@')[0].trim();
+	assert.match(model, /^[A-Za-z0-9][A-Za-z0-9 ().,/_+-]*$/);
+	const totalCores = cores * (threads / siblings);
+	assert.equal(`${model} x ${totalCores}C ${threads}T`, 'Intel(R) N150 x 4C 4T');
+	/* autofill must not paint the password field solid white */
+	assert.match(css, /input:-webkit-autofill,[\s\S]*?-webkit-text-fill-color: var\(--lg-text\);/);
+	assert.match(css, /transition: background-color 999999s ease-in-out 0s/);
 });
 
 test('segment controls are clipped and button-paint-proof on iOS Safari', () => {
@@ -147,19 +177,19 @@ test('login card opacity setting scales the glass, fields keep a floor', () => {
 	assert.match(css, /--lg-card-opacity: 1;/);
 	assert.match(css, /--lg-low: clamp\(0, calc\(var\(--lg-card-opacity\) \* 5\), 1\);/);
 	assert.match(css, /--lg-high: clamp\(0, calc\(\(var\(--lg-card-opacity\) - \.2\) \* 1\.25\), 1\);/);
-	assert.match(css, /rgba\(255, 255, 255, calc\(\.114 \* var\(--lg-low\) \+ \.706 \* var\(--lg-high\)\)\)/);
-	assert.match(css, /rgba\(255, 255, 255, calc\(\.092 \* var\(--lg-low\)/);
+	assert.match(css, /rgba\(255, 255, 255, calc\(\.34 \* var\(--lg-low\) \+ \.48 \* var\(--lg-high\)\)\)/);
+	assert.match(css, /rgba\(255, 255, 255, calc\(\.28 \* var\(--lg-low\)/);
 	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?rgba\(8, 12, 24, calc\(\.222 \* var\(--lg-low\)/);
 	assert.match(css, /rgba\(5, 8, 18, calc\(\.154 \* var\(--lg-low\)/);
 	/* 0.75px hairline edge at full strength at every opacity */
 	assert.match(css, /--lg-card-edge: linear-gradient\(145deg,\s*rgba\(255, 255, 255, \.92\), rgba\(255, 255, 255, \.35\) 40%/);
 	assert.match(css, /\.cb-login-card::before \{[\s\S]*?padding: \.75px;/);
-	/* controls: preview alphas .127 light / .162 dark at ~0.2,
+	/* controls: preview alphas .30 light / .162 dark at ~0.2,
 	   readability floor at 0 */
-	assert.match(css, /--lg-field-bg: rgba\(255, 255, 255, calc\(\.06 \+ \.067 \* var\(--lg-low\)/);
+	assert.match(css, /--lg-field-bg: rgba\(255, 255, 255, calc\(\.06 \+ \.24 \* var\(--lg-low\)/);
 	assert.match(css, /--lg-field-bg: rgba\(6, 10, 20, calc\(\.08 \+ \.082 \* var\(--lg-low\)/);
 	/* translucent glass submit, dark text in light mode */
-	assert.match(css, /--lg-btn-bg: linear-gradient\(180deg, rgba\(255, 255, 255, \.56\), rgba\(255, 255, 255, \.28\)\);/);
+	assert.match(css, /--lg-btn-bg: linear-gradient\(180deg, rgba\(255, 255, 255, \.72\), rgba\(255, 255, 255, \.48\)\);/);
 	assert.match(css, /--lg-btn-color: #060911;/);
 });
 
@@ -198,8 +228,8 @@ test('liquid-glass edge refraction: SVG displacement, no rainbow ring', () => {
 	assert.match(css, /\.cb-login-wrap\.cb-lg-shake \{ animation: cb-lg-shake/);
 });
 
-test('version is 1.2.10-r1 everywhere', () => {
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.10$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.10-r1');
-	assert.ok(fs.existsSync('docs/releases/v1.2.10.md'));
+test('version is 1.2.11-r1 everywhere', () => {
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.11$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.11-r1');
+	assert.ok(fs.existsSync('docs/releases/v1.2.11.md'));
 });
