@@ -3,6 +3,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: zh_Hant\n"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d / %d connected"
+msgstr "%d / %d 已連線"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%d cores"
 msgstr "%d 核心"
@@ -12,6 +17,7 @@ msgstr "%d 核心"
 msgid "%d device"
 msgstr "%d 台裝置"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "%d devices"
@@ -21,18 +27,28 @@ msgstr "%d 台裝置"
 msgid "%d min"
 msgstr "%d 分鐘"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d min %d s"
+msgstr "%d 分鐘 %d 秒"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "Wi‑Fi 連線 %d 台"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d s"
+msgstr "%d 秒"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "%d s average"
 msgstr "近 %d 秒平均"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%dd %dh"
 msgstr "%d 天 %d 小時"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%dh %dm"
 msgstr "%d 小時 %d 分"
@@ -45,10 +61,12 @@ msgstr "%d 秒前"
 msgid "%s device"
 msgstr "%s 裝置"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%s left"
 msgstr "剩餘 %s"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "+%d more"
@@ -86,6 +104,10 @@ msgstr "有新版本可用。"
 msgid "About this setting"
 msgstr "關於此設定"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Access"
+msgstr "接入方式"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Add live traffic"
 msgstr "新增即時流量"
@@ -105,6 +127,10 @@ msgstr "新增至「系統」"
 #: htdocs/luci-static/prism/prism.js
 msgid "Added"
 msgstr "已新增"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "All clients"
+msgstr "全部用戶端"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "All settings"
@@ -130,6 +156,10 @@ msgstr "apk/opkg 中沒有這次 Prism 安裝的記錄（例如由舊版 prism-i
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Appearance"
 msgstr "外觀"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Apple ecosystem"
+msgstr "Apple 生態終端"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Auto"
@@ -159,10 +189,23 @@ msgstr "已啟用 Bing 每日桌布。"
 msgid "Bing wallpaper refreshed."
 msgstr "Bing 桌布已重新整理。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Block internet"
+msgstr "禁止上網"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Block this device from the internet and proxy paths."
+msgstr "阻斷該裝置存取外網與代理通道。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Blocked"
+msgstr "已禁網"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Busy"
 msgstr "繁忙"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Cache"
 msgstr "快取"
@@ -180,6 +223,7 @@ msgstr "取消"
 msgid "Center"
 msgstr "置中"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
 msgid "CGNAT"
 msgstr "CGNAT"
@@ -228,9 +272,22 @@ msgstr "清除篩選"
 msgid "click to switch"
 msgstr "點選切換"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Client groups (inferred)"
+msgstr "用戶端分組（推斷）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Clients on this port"
+msgstr "此介面上的用戶端"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Close"
 msgstr "關閉"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Collapse branches"
+msgstr "收合分支"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse panel to preview"
@@ -252,6 +309,7 @@ msgstr "電腦"
 msgid "Confirm update"
 msgstr "確認升級"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Connected"
 msgstr "已連線"
@@ -264,6 +322,11 @@ msgstr "透過 Wi‑Fi 連線"
 msgid "Connection interrupted. Progress will resume when LuCI reconnects. %s"
 msgstr "連線暫時中斷，LuCI 恢復後將繼續顯示進度。%s"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Connection type"
+msgstr "連線類型"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Connections"
 msgstr "作用中連線"
@@ -272,9 +335,25 @@ msgstr "作用中連線"
 msgid "Content width"
 msgstr "內容寬度"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Copied"
+msgstr "已複製"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Copy"
+msgstr "複製"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Copy %s"
+msgstr "複製 %s"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Core monitoring"
 msgstr "核心監控"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Could not change internet access for %s. The previous state was restored."
+msgstr "禁止上網設定失敗（%s），已恢復原狀態。後端介面可能未就緒。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
@@ -295,6 +374,14 @@ msgstr "目前登入背景"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Current logo"
 msgstr "目前的 Logo"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Current node"
+msgstr "目前節點"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Current-period total"
+msgstr "本週期累計"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Custom image"
@@ -347,6 +434,10 @@ msgstr "預設"
 msgid "Default dashboard layout restored."
 msgstr "已還原預設儀表板版面。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Default gateway"
+msgstr "預設閘道"
+
 #: htdocs/luci-static/prism/topology.js
 msgid "Default route"
 msgstr "預設路由"
@@ -359,6 +450,14 @@ msgstr "已還原預設簡易選單。"
 msgid "Details"
 msgstr "詳細清單"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Device"
+msgstr "裝置"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Device remark"
+msgstr "裝置備註名稱"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Device speeds"
 msgstr "裝置網速"
@@ -367,23 +466,39 @@ msgstr "裝置網速"
 msgid "Device speeds use existing traffic statistics. Only traffic observed by this router is included."
 msgstr "裝置網速讀取既有流量統計，僅包含本機觀測到的流量。"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "DHCP client"
 msgstr "DHCP 用戶端"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "DHCP lease"
 msgstr "DHCP 租約"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "DHCP leases and host hints. May include offline devices."
+msgstr "DHCP 租約與主機提示，可能包含離線裝置。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Disabled"
+msgstr "已停用"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Discovered devices"
 msgstr "已發現裝置"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "DNS servers"
+msgstr "DNS 伺服器"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Double NAT"
 msgstr "雙重 NAT"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Download"
@@ -401,13 +516,25 @@ msgstr "下載鏡像"
 msgid "Downloading update…"
 msgstr "正在下載更新…"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Enabled"
+msgstr "已啟用"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
 msgstr "請輸入 HTTPS 鏡像前綴，例如 https://mirror.example.com/（僅限字母、數字及 . _ ~ % + -）。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Errors"
+msgstr "錯誤封包"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand"
 msgstr "展開"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Expand branches"
+msgstr "展開分支"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand sidebar"
@@ -425,6 +552,15 @@ msgstr "儲存版面失敗。"
 msgid "Failed to save menu."
 msgstr "儲存選單失敗。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Filter clients by this group (inferred)"
+msgstr "依此分組篩選用戶端（推斷）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Filtered: %s"
+msgstr "已篩選：%s"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Free"
 msgstr "可用"
@@ -442,6 +578,14 @@ msgstr "遊戲主機"
 msgid "Gateway"
 msgstr "閘道"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Gateway latency"
+msgstr "閘道延遲"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Gateway policy"
+msgstr "閘道策略控制"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "GbE PHY"
 msgstr "GbE PHY"
@@ -449,6 +593,10 @@ msgstr "GbE PHY"
 #: htdocs/luci-static/prism/prism.js
 msgid "GitHub (opens in a new tab)"
 msgstr "GitHub（在新分頁開啟）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Grouping is inferred from hostname and MAC OUI brand data; randomised MAC addresses may be misclassified."
+msgstr "分組由主機名稱與 MAC OUI 品牌資料推斷，隨機 MAC 可能識別不準。"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -466,6 +614,10 @@ msgstr "高負載"
 #: htdocs/luci-static/prism/prism.js
 msgid "Home Wi-Fi"
 msgstr "家用無線"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Host hint"
+msgstr "主機提示"
 
 #: htdocs/luci-static/prism/topology.js
 msgid "Idle"
@@ -503,6 +655,14 @@ msgstr "目前版本"
 msgid "Installing update…"
 msgstr "正在安裝更新…"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Interface details"
+msgstr "介面詳情"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Interface information is unavailable."
+msgstr "介面資訊無法取得。"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Interfaces"
 msgstr "網路介面"
@@ -511,9 +671,18 @@ msgstr "網路介面"
 msgid "Internet"
 msgstr "網際網路"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Internet & Network"
 msgstr "上網與網路"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Internet access blocked for %s."
+msgstr "已禁止 %s 上網。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Internet access restored for %s."
+msgstr "已恢復 %s 上網。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."
@@ -569,6 +738,10 @@ msgstr "語言"
 msgid "Latest stable version"
 msgstr "最新穩定版"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Lease"
+msgstr "租約"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Left"
 msgstr "靠左"
@@ -577,14 +750,25 @@ msgstr "靠左"
 msgid "Light"
 msgstr "淺色"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Link"
+msgstr "鏈路"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Live rate"
+msgstr "即時速率"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Live Traffic"
 msgstr "即時流量"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Load"
 msgstr "系統負載"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Load average"
 msgstr "平均負載"
@@ -621,6 +805,14 @@ msgstr "Logo"
 msgid "Logo saved."
 msgstr "Logo 已儲存。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Loss"
+msgstr "遺失"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "MAC address"
+msgstr "MAC 實體位址"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Manage"
 msgstr "管理"
@@ -633,6 +825,7 @@ msgstr "最多可新增 %d 個選單項目。"
 msgid "May include offline devices."
 msgstr "可能包含離線裝置。"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Memory"
 msgstr "記憶體"
@@ -653,6 +846,10 @@ msgstr "上移"
 msgid "Multi-WAN"
 msgstr "多埠監控"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "NAT type not tested"
+msgstr "未測試 NAT 類型"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Need more settings? Switch to"
 msgstr "需要更多設定？切換到"
@@ -665,19 +862,38 @@ msgstr "鄰居記錄"
 msgid "Network devices"
 msgstr "網路裝置"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Network topology"
 msgstr "網路拓撲"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No clients recorded on this port."
+msgstr "此介面上暫無記錄到的用戶端。"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "No configured pages are currently installed."
 msgstr "目前沒有已安裝的設定頁面。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No data"
+msgstr "無資料"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No data source"
+msgstr "無資料來源"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
 msgid "No default route"
 msgstr "無預設路由"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No delay data"
+msgstr "暫無延遲資料"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No devices yet"
 msgstr "目前沒有裝置"
@@ -690,6 +906,11 @@ msgstr "尚無安裝記錄。"
 msgid "No items in this group."
 msgstr "此分組尚無選單項目。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No MAC address"
+msgstr "無 MAC 位址"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching devices"
 msgstr "沒有符合的裝置"
@@ -698,10 +919,23 @@ msgstr "沒有符合的裝置"
 msgid "No matching pages."
 msgstr "沒有符合的頁面。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No per-client traffic source (nlbwmon or nft counters). Rates and totals are unavailable."
+msgstr "無每用戶端流量資料來源（需 nlbwmon 或 nft 計數器），速率與累計不可用。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No physical interfaces found"
+msgstr "找不到實體介面"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "No wireless"
 msgstr "未偵測到無線網卡"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Node delay"
+msgstr "節點延遲"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Normal"
 msgstr "正常"
@@ -710,6 +944,7 @@ msgstr "正常"
 msgid "Not checked"
 msgstr "尚未檢查"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Not connected"
 msgstr "未連線"
@@ -718,6 +953,7 @@ msgstr "未連線"
 msgid "Not enough temporary storage or unable to create update files."
 msgstr "暫存空間不足或無法建立更新檔案。"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Not installed"
 msgstr "未安裝"
@@ -726,6 +962,7 @@ msgstr "未安裝"
 msgid "Now"
 msgstr "現在"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "of %s max"
 msgstr "上限 %s"
@@ -749,14 +986,23 @@ msgstr "未連上網路"
 msgid "On"
 msgstr "已開啟"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Online"
 msgstr "已連上網路"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Online clients"
+msgstr "線上用戶端"
+
 #: htdocs/luci-static/prism/topology.js
 msgid "Open network"
 msgstr "開放網路"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Open the external NAT test in a new window"
+msgstr "在新視窗開啟外部 NAT 測試"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
@@ -766,9 +1012,21 @@ msgstr "選填。若 GitHub 下載緩慢或無法連線，可填寫代理 GitHub
 msgid "Overview"
 msgstr "概覽"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Packets"
+msgstr "封包"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Password"
 msgstr "管理密碼"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "PC / other"
+msgstr "PC 工作站 / 其他"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Per-client rates are averages over the last %s from %s; totals cover the current accounting period, not today."
+msgstr "每用戶端速率為近 %s 採樣平均（來源 %s）；累計為本週期累計，非今日流量。"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -779,6 +1037,11 @@ msgstr "權限不足。升級 Prism 後請先登出並重新登入一次，再�
 msgid "Phone"
 msgstr "手機"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Physical interfaces"
+msgstr "實體介面"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "PPPoE"
@@ -792,15 +1055,28 @@ msgstr "版面預設"
 msgid "Printer"
 msgstr "印表機"
 
+#: root/usr/share/luci/menu.d/luci-theme-prism.json
+msgid "Prism"
+msgstr "Prism"
+
+#: root/usr/share/luci/menu.d/luci-theme-prism.json
+msgid "Prism Dashboard"
+msgstr "Prism 儀表板"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Prism 主題"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Private"
 msgstr "私人位址"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Private / randomised MAC"
+msgstr "私有/隨機 MAC"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Pro"
@@ -809,6 +1085,14 @@ msgstr "專業"
 #: htdocs/luci-static/prism/prism.js
 msgid "Pro mode"
 msgstr "專業模式"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "QoS is not connected yet"
+msgstr "QoS 尚未接入"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "QoS is not connected yet: it needs an SQM/QoS backend policy, so this switch is disabled and changes nothing."
+msgstr "QoS 尚未接入：需要 SQM/QoS 後端策略，此開關已停用，不會改變任何設定。"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Randomised MAC address"
@@ -838,6 +1122,26 @@ msgstr "檢查後顯示更新說明。"
 msgid "Reload page"
 msgstr "重新整理頁面"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Remark kept for this session only."
+msgstr "備註僅在本次工作階段保留（瀏覽器儲存不可用）。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Remark kept in this browser only; the router backend did not accept it."
+msgstr "備註僅保存在本瀏覽器，路由器後端未接受。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Remark saved on the router."
+msgstr "備註已儲存到路由器，卡片已同步。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Remark saved."
+msgstr "備註已儲存，卡片已同步。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Remarks are saved on the router when the backend is available; otherwise they stay in this browser."
+msgstr "備註在後端可用時儲存到路由器（跨裝置同步），否則僅保存在本瀏覽器。"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Remove"
 msgstr "移除"
@@ -855,10 +1159,23 @@ msgstr "系統資源"
 msgid "Restore default"
 msgstr "還原預設"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Role"
+msgstr "角色"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Router core"
+msgstr "路由器核心"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Router overview"
 msgstr "路由器概覽"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Running"
+msgstr "執行中"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Save"
@@ -880,6 +1197,10 @@ msgstr "已儲存。下載將直接使用 GitHub。"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Saving…"
 msgstr "正在儲存…"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Search clients"
+msgstr "搜尋用戶端"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Search pages or plugins…"
@@ -921,6 +1242,7 @@ msgstr "簡易選單"
 msgid "Since %s"
 msgstr "自 %s 起"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Since boot"
 msgstr "開機以來"
@@ -928,6 +1250,10 @@ msgstr "開機以來"
 #: htdocs/luci-static/prism/prism.js
 msgid "Smart device"
 msgstr "智慧裝置"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Smart QoS rate limiting"
+msgstr "智慧 QoS 限速保護"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Software"
@@ -949,14 +1275,28 @@ msgstr "標準模式在各頁面維持一致的最大寬度（依螢幕尺寸為
 msgid "Stat tiles"
 msgstr "指標磁貼"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Static address"
 msgstr "靜態位址"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Static lease"
+msgstr "靜態租約"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Stopped"
+msgstr "已停止"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Storage"
 msgstr "儲存空間"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Swap"
+msgstr "交換空間"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the simple menu."
@@ -966,13 +1306,22 @@ msgstr "請切換至 Prism 主題以自訂簡易選單。"
 msgid "System"
 msgstr "系統"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "System resources"
+msgstr "系統資源"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Tablet"
 msgstr "平板"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Temperature"
 msgstr "溫度"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Test NAT"
+msgstr "測試 NAT"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "The default logo is restored."
@@ -1001,6 +1350,10 @@ msgstr "套件管理員無法完成安裝，請查看下方記錄。"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "The package was installed, but restoring theme preferences failed. Check System → Language and Style."
 msgstr "套件已安裝，但還原主題偏好失敗，請檢查「系統 → 語言與樣式」。"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "The Prism dashboard could not be loaded."
+msgstr "無法載入 Prism 儀表板。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "The release changed, expired, or is no longer newer. Check for updates again."
@@ -1042,14 +1395,17 @@ msgstr "無法存取更新狀態目錄。"
 msgid "Unavailable"
 msgstr "無法讀取"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Unknown"
 msgstr "未知"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Unknown device"
 msgstr "未知裝置"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Unmanaged"
@@ -1079,6 +1435,7 @@ msgstr "升級 Prism"
 msgid "Updates"
 msgstr "更新"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Upload"
@@ -1100,6 +1457,7 @@ msgstr "上傳 Logo…"
 msgid "Upstream gateway"
 msgstr "上游閘道"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Uptime"
@@ -1109,6 +1467,7 @@ msgstr "運行時間"
 msgid "Use Prism as the homepage"
 msgstr "將 Prism 設為首頁"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Used"
 msgstr "已用"
@@ -1145,14 +1504,17 @@ msgstr "查看裝置"
 msgid "View releases on GitHub"
 msgstr "在 GitHub 查看發布版本"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Waiting for next sample"
 msgstr "等待下一次取樣"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IP"
 msgstr "外部 IP"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IPv6"
 msgstr "外部 IPv6"
@@ -1169,10 +1531,12 @@ msgstr "天氣位置已保存：%s"
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
 msgstr "登入卡片在登入頁面上的位置。窄螢幕上始終置中顯示。"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Wired"
 msgstr "有線"
@@ -1180,6 +1544,10 @@ msgstr "有線"
 #: htdocs/luci-static/prism/prism.js
 msgid "Wireless"
 msgstr "無線網路"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Xiaomi smart home"
+msgstr "Xiaomi 智慧家庭"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "You are using the latest version."

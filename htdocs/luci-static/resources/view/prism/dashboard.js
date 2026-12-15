@@ -1,0 +1,434 @@
+'use strict';
+'require view';
+'require rpc';
+'require fs';
+'require poll';
+'require prism.traffic as traffic';
+
+/*
+ * Prism → Prism Dashboard. A standalone page, separate from
+ * Status → Overview (which keeps its own dashboard and widgets).
+ *
+ * This view is only the data layer and the mount point. All rendering
+ * lives in /luci-static/prism/dashboard.js, which must define
+ *
+ *   window.PrismDashboard.mount(el, provider, opts)
+ *
+ * and may return a handle { update(snapshot), destroy() }.
+ * Light/dark follows the active theme: neither this view nor the
+ * renderer sets its own colour scheme.
+ *
+ * provider — every getter returns a Promise that resolves to the real
+ * value, or to null when the source is unavailable (missing, denied or
+ * malformed). Getters never reject and never invent data:
+ *
+ *   board()       ubus system.board                       → object | null
+ *   info()        ubus system.info, memory/swap replaced  → object | null
+ *                 by the /proc/meminfo view (see below)
+ *   interfaces()  ubus network.interface dump             → array | null
+ *   allDevices()  ubus network.device status (all)        → { name: {...} } | null
+ *   device(name)  ubus network.device status (one)        → object | null
+ *   leases()      luci-rpc getDHCPLeases                  → { dhcp_leases, dhcp6_leases } | null
+ *   hostHints()   luci-rpc getHostHints                   → { mac: {...} } | null
+ *   cpuStat()     contents of /proc/stat                  → string | null
+ *   meminfo()     contents of /proc/meminfo               → string | null
+ *   conntrack()   [nf_conntrack_count, nf_conntrack_max]  → [string, string|null] | null
+ *   openclash()   uci get openclash                       → { present: true,
+ *                     enable: string|null, mode: string|null } | null
+ *                 (null = not installed, unreadable or unknown)
+ *   wireless()    luci-rpc getWirelessDevices, falling    → object | null
+ *                 back to network.wireless status
+ *   stations()    iwinfo assoclist for every AP ifname    → [{ ifname, mac,
+ *                 signal, … }] | null (null = unknown, [] = none)
+ *   topologyWired() luci.prism_topology wired (FDB)       → { hosts, … } | null
+ *   deviceTraffic() prism.traffic per-MAC counters        → { source,
+ *                 interval, columns, data, sampledAt } | null
+ *                 (nlbwmon first, existing nft counters as fallback;
+ *                 re-read at most once per collector interval)
+ *   temperatures() thermal-zone / hwmon sensors           → [{ name,
+ *                 value (millidegrees) }] | null
+ *   clientBlocks() rpcd luci.prism_dashboard block_list   → { blocked:
+ *                 [mac, …], count } | null (null while backend absent)
+ *   gatewayLatency() rpcd … gateway_latency (backend ping of the
+ *                 default gateway, cached there; never estimated in
+ *                 the browser)                            → raw reply | null
+ *   remarks()     rpcd … remark_list                      → { remarks:
+ *                 { mac: note }, count } | null
+ *   openclash()   also merges rpcd … openclash_status (node, delay,
+ *                 connection distribution; the controller secret
+ *                 never leaves the router)
+ *
+ *   provider.setClientBlock(mac, blocked)  rpcd … block_set
+ *                 { mac, blocked }; rejects on any failure so the
+ *                 renderer can roll its switch back.
+ *   provider.getClientBlocks()             block_list, uncached and
+ *                 rejecting, for the renderer's initial read.
+ *   provider.setRemark(mac, note)          rpcd … remark_set; rejects
+ *                 on failure so the renderer can fall back to a
+ *                 browser-local remark and say so.
+ *
+ *   provider.data          latest snapshot (null until first refresh)
+ *   provider.refresh()     re-read every source, store and broadcast
+ *                          the snapshot, resolve to it
+ *   provider.subscribe(cb) cb(snapshot) after every refresh;
+ *                          returns an unsubscribe function
+ *
+ * A snapshot is { timestamp, board, info, interfaces, devices, leases,
+ * hostHints, cpuStat, meminfo, conntrack, openclash, wireless, stations,
+ * topologyWired, deviceTraffic, temperatures, gatewayLatency,
+ * clientBlocks, remarks } with the shapes
+ * above (devices = allDevices()). The view refreshes it via poll every
+ * 2 s and then calls handle.update(snapshot) if mount returned one;
+ * a renderer that subscribes instead must not also rely on update(),
+ * or it will be notified twice per refresh.
+ *
+ * opts = { intervalMs: 0, data: <first snapshot>, urls: { overview,
+ * network, wireless, devices, openclash, settings } }. urls.openclash
+ * is only meaningful when snapshot.openclash is non-null.
+ */
+
+const callBoard = rpc.declare({ object: 'system', method: 'board', expect: { '': {} } });
+const callInfo = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
+const callIfaces = rpc.declare({ object: 'network.interface', method: 'dump', expect: { 'interface': [] } });
+const callDevice = rpc.declare({ object: 'network.device', method: 'status', params: [ 'name' ], expect: { '': {} }, reject: true });
+const callAllDevices = rpc.declare({ object: 'network.device', method: 'status', expect: { '': {} } });
+const callLeases = rpc.declare({ object: 'luci-rpc', method: 'getDHCPLeases', expect: { '': {} }, reject: true });
+const callHostHints = rpc.declare({ object: 'luci-rpc', method: 'getHostHints', expect: { '': {} }, reject: true });
+const callUciGet = rpc.declare({ object: 'uci', method: 'get', params: [ 'config' ], expect: { values: {} }, reject: true });
+const callLuciWireless = rpc.declare({ object: 'luci-rpc', method: 'getWirelessDevices', reject: true });
+const callWireless = rpc.declare({ object: 'network.wireless', method: 'status', reject: true });
+const callAssoc = rpc.declare({ object: 'iwinfo', method: 'assoclist', params: [ 'device' ], expect: { results: [] }, reject: true });
+const callTopoWired = rpc.declare({ object: 'luci.prism_topology', method: 'wired', expect: { '': {} }, reject: true, nobatch: true });
+/* Backend contract (rpcd luci.prism_dashboard + its ACL entry, owned
+ * by the backend side): block_list / block_set { mac, blocked },
+ * gateway_latency, openclash_status, remark_list / remark_set
+ * { mac, note }. */
+const callBlockList = rpc.declare({ object: 'luci.prism_dashboard', method: 'block_list', expect: { '': {} }, reject: true, nobatch: true });
+const callBlockSet = rpc.declare({ object: 'luci.prism_dashboard', method: 'block_set', params: [ 'mac', 'blocked' ], expect: { '': {} }, reject: true, nobatch: true });
+const callGatewayLatency = rpc.declare({ object: 'luci.prism_dashboard', method: 'gateway_latency', expect: { '': {} }, reject: true, nobatch: true });
+const callOpenClashStatus = rpc.declare({ object: 'luci.prism_dashboard', method: 'openclash_status', expect: { '': {} }, reject: true, nobatch: true });
+const callRemarkList = rpc.declare({ object: 'luci.prism_dashboard', method: 'remark_list', expect: { '': {} }, reject: true, nobatch: true });
+const callRemarkSet = rpc.declare({ object: 'luci.prism_dashboard', method: 'remark_set', params: [ 'mac', 'note' ], expect: { '': {} }, reject: true, nobatch: true });
+
+const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const orNull = (p) => Promise.resolve(p).catch(() => null);
+const readOrNull = (path) => orNull(fs.read(path)).then((v) => (typeof v === 'string' && v) ? v : null);
+
+/* system.info mixes sysinfo() and /proc/meminfo, which can describe
+ * different memory limits under LXC/lxcfs. Keep all memory fields in
+ * the proc view, exactly like the overview provider in menu-prism.js. */
+function readMemoryInfo(text) {
+	if (typeof text !== 'string') return null;
+	const values = {};
+	text.split('\n').forEach((line) => {
+		const match = line.match(/^(MemTotal|MemFree|MemAvailable|Buffers|Cached|Shmem|SwapTotal|SwapFree):\s+(\d+)\s+kB\s*$/);
+		if (!match) return;
+		const bytes = Number(match[2]) * 1024;
+		if (Number.isSafeInteger(bytes)) values[match[1]] = bytes;
+	});
+	if (!(values.MemTotal > 0) || values.MemFree == null) return null;
+	const memory = {
+		total: values.MemTotal,
+		free: values.MemFree,
+		buffered: values.Buffers || 0,
+		cached: values.Cached || 0,
+		shared: values.Shmem || 0
+	};
+	/* Leave available absent on older kernels so the renderer uses
+	 * free + buffered + cached, rather than treating cache as used. */
+	if (values.MemAvailable != null) memory.available = values.MemAvailable;
+	const result = { memory: memory };
+	if (values.SwapTotal != null && values.SwapFree != null)
+		result.swap = { total: values.SwapTotal, free: values.SwapFree };
+	return result;
+}
+
+/* Slow sources are cached so the 2 s UI refresh never turns into a
+ * 2 s exec/ubus storm: assoclist, FDB, sensors and the per-MAC
+ * collector each have their own cadence. */
+function cached(ttlMs, fn, ttlForValue) {
+	let at = 0, value = null, have = false, pending = null;
+	return () => {
+		const now = Date.now();
+		const ttl = ttlForValue ? ttlForValue(value) : ttlMs;
+		/* null results are cached too: an absent backend must not be
+		 * retried on every 2 s refresh */
+		if (have && now - at < ttl) return Promise.resolve(value);
+		if (pending) return pending;
+		pending = Promise.resolve().then(fn).then((result) => {
+			pending = null;
+			value = result != null ? result : (have ? value : null);
+			have = true;
+			at = Date.now();
+			return value;
+		}, () => { pending = null; return value; });
+		return pending;
+	};
+}
+
+function parseWireless(r) {
+	if (r === 0) return {};
+	return isObject(r) ? r : null;
+}
+
+function apIfnames(wireless) {
+	const out = [];
+	Object.keys(wireless || {}).forEach((radio) => {
+		const r = wireless[radio] || {};
+		if (!r.up || r.disabled) return;
+		(Array.isArray(r.interfaces) ? r.interfaces : []).forEach((i) => {
+			const ic = (i && i.config) || {};
+			const mode = String(ic.mode || '').toLowerCase();
+			if (ic.disabled) return;
+			if (mode && !/^(ap(-wds)?|master)$/.test(mode)) return;
+			const ifname = i.ifname || (i.iwinfo && i.iwinfo.ifname);
+			if (ifname) out.push(ifname);
+		});
+	});
+	return out;
+}
+
+/* Temperature sensors: thermal zones + first hwmon input per device,
+ * same discovery/dedupe as menu-prism.js (the ACL already covers the
+ * /sys/class and /sys/devices paths). Discovered once per page. */
+let sensors = null;
+const listEntries = (dir, pattern) => Promise.resolve(fs.list(dir)).catch(() => [])
+	.then((entries) => (entries || []).filter((e) => e && pattern.test(e.name))
+		.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })));
+const readName = (path, fallback) => Promise.resolve(fs.read(path)).catch(() => '')
+	.then((v) => String(v || '').trim() || fallback);
+const sensorKey = (name) => String(name || '').toLowerCase()
+	.replace(/[^a-z0-9]/g, '').replace(/thermal$/, '');
+function findSensors() {
+	const thermal = listEntries('/sys/class/thermal', /^thermal_zone\d+$/)
+		.then((zones) => Promise.all(zones.slice(0, 8).map((z) =>
+			readName('/sys/class/thermal/' + z.name + '/type', z.name)
+				.then((name) => ({ name: name, path: '/sys/class/thermal/' + z.name + '/temp' })))));
+	const hwmon = listEntries('/sys/class/hwmon', /^hwmon\d+$/)
+		.then((devs) => Promise.all(devs.slice(0, 8).map((d) =>
+			listEntries('/sys/class/hwmon/' + d.name, /^temp\d+_input$/)
+				.then((inputs) => inputs.length
+					? readName('/sys/class/hwmon/' + d.name + '/name', d.name)
+						.then((name) => ({
+							name: name,
+							path: '/sys/class/hwmon/' + d.name + '/' + inputs[0].name,
+							target: d.target || ''
+						}))
+					: null))));
+	return Promise.all([ thermal, hwmon ]).then(([ zones, mons ]) => {
+		const keptMons = mons.filter(Boolean).filter((s) =>
+			!(zones.length && /(?:^|\/)virtual\/thermal(?:\/|$)/.test(s.target)));
+		const seen = {}, list = [];
+		zones.concat(keptMons).forEach((s) => {
+			const key = sensorKey(s.name);
+			if (key && !seen[key]) { seen[key] = true; list.push({ name: s.name, path: s.path }); }
+		});
+		return list.length ? list : [ { name: '', path: '/sys/class/thermal/thermal_zone0/temp' } ];
+	});
+}
+
+let boardCache = null;
+const provider = {
+	data: null,
+
+	board: () => boardCache ? Promise.resolve(boardCache) :
+		orNull(callBoard()).then((r) => (isObject(r) && r.hostname) ? (boardCache = r) : null),
+	info: () => Promise.all([ orNull(callInfo()), provider.meminfo() ]).then(([ r, text ]) => {
+		if (!isObject(r) || !(r.memory || r.uptime != null)) return null;
+		const meminfo = readMemoryInfo(text);
+		return meminfo ? Object.assign({}, r, meminfo) : r;
+	}),
+	interfaces: () => orNull(callIfaces()).then((r) => (Array.isArray(r) && r.length) ? r : null),
+	allDevices: () => orNull(callAllDevices()).then((r) =>
+		(isObject(r) && Object.keys(r).length) ? r : null),
+	device: (name) => name ? orNull(callDevice(name)).then((r) =>
+		(isObject(r) && Object.keys(r).length) ? r : null) : Promise.resolve(null),
+	leases: () => orNull(callLeases()).then((r) =>
+		(isObject(r) && Array.isArray(r.dhcp_leases)) ? r : null),
+	hostHints: () => orNull(callHostHints()).then((r) => isObject(r) ? r : null),
+	cpuStat: () => readOrNull('/proc/stat'),
+	meminfo: () => readOrNull('/proc/meminfo'),
+	conntrack: () => Promise.all([
+		readOrNull('/proc/sys/net/netfilter/nf_conntrack_count'),
+		readOrNull('/proc/sys/net/netfilter/nf_conntrack_max')
+	]).then(([ count, max ]) => count != null ? [ count, max ] : null),
+	/* Existence only: never hand the whole OpenClash config (which can
+	 * hold credentials) to the renderer. A missing config, a denied
+	 * read and an empty config all read as null. */
+	openclash: cached(10000, () => Promise.all([
+		orNull(callUciGet('openclash')),
+		orNull(callOpenClashStatus())
+	]).then(([ values, status ]) => {
+		if (isObject(status) && status.present != null) return status;
+		if (!isObject(values) || !Object.keys(values).length) return null;
+		const cfg = isObject(values.config) ? values.config : {};
+		return {
+			present: true,
+			enable: cfg.enable != null ? String(cfg.enable) : null,
+			mode: cfg.en_mode != null ? String(cfg.en_mode) : null
+		};
+	})),
+	wireless: cached(5000, () => orNull(callLuciWireless()).then((r) => {
+		const parsed = parseWireless(r);
+		return parsed != null ? parsed
+			: orNull(callWireless()).then(parseWireless);
+	})),
+	stations: cached(5000, () => provider.wireless().then((wireless) => {
+		const ifnames = apIfnames(wireless);
+		if (!ifnames.length) return wireless ? [] : null;
+		return Promise.all(ifnames.map((dev) => orNull(callAssoc(dev))
+			.then((list) => Array.isArray(list)
+				? list.map((st) => Object.assign({ ifname: dev }, st)) : null)))
+			.then((lists) => {
+				/* every call refused: unknown, not "no stations" */
+				if (lists.length && lists.every((l) => l === null)) return null;
+				return [].concat.apply([], lists.filter(Boolean));
+			});
+	})),
+	topologyWired: cached(10000, () => orNull(callTopoWired()).then((r) =>
+		(isObject(r) && Array.isArray(r.hosts)) ? r : null)),
+	/* Slow sampling: re-read the collector at most once per its own
+	 * interval (nlbwmon refresh_interval, 5 s for nft counters);
+	 * sampledAt lets the renderer diff only genuinely new samples. */
+	deviceTraffic: cached(30000, () => orNull(traffic.read()).then((sample) =>
+		sample ? Object.assign({ sampledAt: Date.now() }, sample) : null),
+		(value) => value && value.interval
+			? Math.min(120, Math.max(5, value.interval)) * 1000 : 30000),
+	temperatures: cached(5000, () =>
+		(sensors || (sensors = findSensors())).then((list) => Promise.all(list.map((s) =>
+			orNull(fs.read(s.path)).then((v) => ({ name: s.name, value: parseInt(v, 10) })))))
+			.then((r) => {
+				const ok = r.filter((x) => x && x.value > -40000 && x.value < 200000);
+				return ok.length ? ok : null;
+			})),
+	clientBlocks: cached(10000, () => orNull(callBlockList())),
+	gatewayLatency: cached(10000, () => orNull(callGatewayLatency())),
+	remarks: cached(10000, () => orNull(callRemarkList())),
+
+	/* actions for the renderer (not part of the snapshot) */
+	getClientBlocks: () => callBlockList(),
+	setClientBlock: (mac, blocked) => callBlockSet(mac, !!blocked)
+		.then((res) => {
+			if (res && res.error) throw new Error(String(res.error));
+			return res;
+		}),
+	setRemark: (mac, note) => callRemarkSet(mac, String(note || ''))
+		.then((res) => {
+			if (res && res.error) throw new Error(String(res.error));
+			return res;
+		})
+};
+
+const subscribers = new Set();
+let refreshing = null;
+provider.subscribe = (cb) => {
+	if (typeof cb !== 'function') return () => {};
+	subscribers.add(cb);
+	return () => subscribers.delete(cb);
+};
+provider.refresh = () => {
+	if (refreshing) return refreshing;
+	refreshing = Promise.all([
+		provider.board(), provider.info(), provider.interfaces(),
+		provider.allDevices(), provider.leases(), provider.hostHints(),
+		provider.cpuStat(), provider.meminfo(), provider.conntrack(),
+		provider.openclash(), provider.wireless(), provider.stations(),
+		provider.topologyWired(), provider.deviceTraffic(),
+		provider.temperatures(), provider.gatewayLatency(),
+		provider.clientBlocks(), provider.remarks()
+	]).then(([ board, info, interfaces, devices, leases, hostHints,
+		cpuStat, meminfo, conntrack, openclash, wireless, stations,
+		topologyWired, deviceTraffic, temperatures, gatewayLatency,
+		clientBlocks, remarks ]) => {
+		const snapshot = {
+			timestamp: Date.now(),
+			board, info, interfaces, devices, leases, hostHints,
+			cpuStat, meminfo, conntrack, openclash, wireless, stations,
+			topologyWired, deviceTraffic, temperatures, gatewayLatency,
+			clientBlocks, remarks
+		};
+		provider.data = snapshot;
+		subscribers.forEach((cb) => { try { cb(snapshot); } catch (e) { /* renderer error must not stop polling */ } });
+		return snapshot;
+	}).then((snapshot) => { refreshing = null; return snapshot; },
+		() => { refreshing = null; return provider.data; });
+	return refreshing;
+};
+
+/* fixed path, like the settings page: works while another theme is active */
+const DASHBOARD_SCRIPT = '/luci-static/prism/dashboard.js';
+const loadRenderer = () => {
+	if (window.PrismDashboard && typeof window.PrismDashboard.mount === 'function')
+		return Promise.resolve(true);
+	return new Promise((resolve) => {
+		const script = document.createElement('script');
+		const version = window.Carbon && window.Carbon.version;
+		script.src = DASHBOARD_SCRIPT + (version ? '?v=' + encodeURIComponent(version) : '');
+		script.onload = () => resolve(!!(window.PrismDashboard &&
+			typeof window.PrismDashboard.mount === 'function'));
+		script.onerror = () => resolve(false);
+		document.head.appendChild(script);
+	});
+};
+
+/* Theme strings: Prism's bundled catalogue when the theme is active,
+ * otherwise LuCI's, same as the settings page. */
+const tr = (s, ...args) => (window.Carbon && typeof window.Carbon.t === 'function') ?
+	window.Carbon.t(s, ...args) : (args.length ? _(s).format(...args) : _(s));
+
+return view.extend({
+	load() {
+		return Promise.all([ loadRenderer(), provider.refresh() ])
+			.then(([ ready, snapshot ]) => ({ ready: ready, snapshot: snapshot }));
+	},
+
+	render(data) {
+		const host = E('div', { 'id': 'prism-dashboard', 'class': 'prism-dashboard-page' });
+		if (!data.ready) {
+			host.appendChild(E('p', { 'class': 'alert-message warning', 'role': 'alert' },
+				tr('The Prism dashboard could not be loaded.')));
+			return host;
+		}
+
+		let handle = null;
+		try {
+			handle = window.PrismDashboard.mount(host, provider, {
+				intervalMs: 0,
+				data: data.snapshot,
+				urls: {
+					overview: L.url('admin', 'status', 'overview'),
+					network: L.url('admin', 'network', 'network'),
+					wireless: L.url('admin', 'network', 'wireless'),
+					devices: L.url('admin', 'network', 'dhcp'),
+					openclash: L.url('admin', 'services', 'openclash'),
+					settings: L.url('admin', 'system', 'prism-update')
+				}
+			});
+		}
+		catch (e) {
+			host.textContent = '';
+			host.appendChild(E('p', { 'class': 'alert-message warning', 'role': 'alert' },
+				tr('The Prism dashboard could not be loaded.')));
+			return host;
+		}
+
+		/* Refresh every 2 s. LuCI stops its poll loop on navigation;
+		 * the isConnected guard also covers a poll that outlives the
+		 * view, so a detached page never keeps querying the router. */
+		let connected = false;
+		poll.add(() => {
+			if (host.isConnected) connected = true;
+			else if (connected) return Promise.resolve();
+			return provider.refresh().then((snapshot) => {
+				if (handle && typeof handle.update === 'function' && snapshot)
+					handle.update(snapshot);
+			}).catch(() => {});
+		}, 2);
+
+		return host;
+	},
+
+	handleSave: null,
+	handleSaveApply: null,
+	handleReset: null
+});

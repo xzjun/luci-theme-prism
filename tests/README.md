@@ -7,6 +7,7 @@
 | Unit: LuCI glue — poll pause, language list/switch, menu cache | `npm test` | Node 18+ |
 | Unit: release-notes Markdown | `npm test` | Node 18+ |
 | Unit: settings backend — logo upload validation (types, size, unsafe SVG) (`settings-backend.test.js`; `PRISM_TEST_SH=/bin/dash` for a strict shell) | `npm test` | Node 18+, `sh` |
+| Unit: dashboard backend — block switch + rollback, gateway latency cache, OpenClash status (secret containment), remarks (`prism-dashboard-backend.test.js`; stub uci/curl/ping/fw4/jsonfilter) | `npm test` | Node 18+, `sh`, `python3` |
 | Unit: release body — one bilingual file per release, each language read through once, legacy notes (`release-notes.test.js`) | `npm test` | Node 18+, `sh` |
 | Browser: preview pages, accessibility, minified build parity | `npm run test:browser` | `npm ci`, `npx playwright install chromium` |
 | Installer control flow (stub apk/opkg/uci) | `npm test` | Node 18+, `sh`, `tar` |

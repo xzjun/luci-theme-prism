@@ -1,0 +1,756 @@
+#!/bin/sh
+# Prism dashboard backend (ubus object luci.prism_dashboard).
+#
+#   block_list / block_set   per-device "no internet" switch: a named
+#                            firewall UCI rule prism_block_<mac12>
+#                            (lan -> wan, src_mac, proto all, DROP),
+#                            committed and applied with fw4 reload;
+#                            a failed reload rolls UCI back to the
+#                            previous rule state and reloads again.
+#   gateway_latency          fixed-parameter ping of the IPv4 default
+#                            gateway from /proc/net/route, rate-limited
+#                            by a short cache; no reply is reported as
+#                            unavailable, never as a made-up number.
+#   openclash_status         current node + history delay and a
+#                            domain/rule/outbound distribution from the
+#                            local OpenClash (Clash/mihomo) controller
+#                            (/proxies, /connections). Port and secret
+#                            come from UCI; the secret is only ever sent
+#                            to 127.0.0.1 in a curl config on stdin and
+#                            is never returned to the caller. Only a
+#                            whitelist of fields leaves this script.
+#   remark_list / remark_set per-device notes in UCI prism.remarks
+#                            (option mac_<mac12> -> note).
+#
+# RPC callers can only pass a MAC, a boolean and a short note; every
+# command, path, port candidate and ping parameter is fixed here.
+# See docs/dashboard-backend.md for the interface contract.
+. /usr/share/libubox/jshn.sh
+umask 077
+state_dir=/tmp/prism-dashboard
+prism_config=/etc/config/prism
+firewall_config=/etc/config/firewall
+firewall_init=/etc/init.d/firewall
+openclash_config=/etc/config/openclash
+route_file=/proc/net/route
+tab=$(printf '\t')
+
+error_reply() { json_init; json_add_string error "$1"; json_dump; }
+add_double() {
+	if type json_add_double >/dev/null 2>&1; then
+		json_add_double "$1" "$2"
+	else
+		json_add_string "$1" "$2"
+	fi
+}
+sanitize_line() {
+	printf '%s' "$1" | tr '\n\r\t' '   ' |
+		tr -d '\000-\010\013\014\016-\037\177' | cut -c 1-200
+}
+trim_spaces() { printf '%s' "$1" | sed 's/^ *//; s/ *$//'; }
+valid_uint() { printf '%s\n' "$1" | grep -Eq '^[0-9]{1,15}$'; }
+valid_port() { valid_uint "$1" && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
+
+prepare_state() {
+	[ ! -L "$state_dir" ] && mkdir -p "$state_dir" && chmod 700 "$state_dir"
+}
+# $1 lock name; the lock is held on fd 9 until this process exits.
+acquire_lock() {
+	prepare_state || return 1
+	exec 9>"$state_dir/$1.lock" || return 1
+	command -v flock >/dev/null 2>&1 || return 0
+	flock -w 5 9
+}
+# Refuse to stage on top of someone else's uncommitted UCI changes:
+# our revert/rollback would otherwise drop their staged edits too.
+staged_changes() { [ -n "$(uci changes "$1" 2>/dev/null)" ]; }
+
+# ---- MAC whitelist -------------------------------------------------------
+# Accepts aa:bb:cc:dd:ee:ff, aa-bb-cc-dd-ee-ff or aabbccddeeff in any
+# case; sets mac_norm (lowercase colon form) and mac_hex (12 hex digits).
+# Broadcast, multicast and all-zero addresses are rejected.
+norm_mac() {
+	mac_norm=''; mac_hex=''
+	_m=$(trim_spaces "$1")
+	[ "${#_m}" -le 32 ] || return 1
+	if printf '%s\n' "$_m" | grep -Eq '^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$'; then
+		mac_norm=$(printf '%s' "$_m" | tr 'A-F' 'a-f')
+	elif printf '%s\n' "$_m" | grep -Eq '^[0-9A-Fa-f]{2}(-[0-9A-Fa-f]{2}){5}$'; then
+		mac_norm=$(printf '%s' "$_m" | tr 'A-F-' 'a-f:')
+	elif printf '%s\n' "$_m" | grep -Eq '^[0-9A-Fa-f]{12}$'; then
+		mac_norm=$(printf '%s' "$_m" | tr 'A-F' 'a-f' |
+			sed 's/\(..\)\(..\)\(..\)\(..\)\(..\)\(..\)/\1:\2:\3:\4:\5:\6/')
+	else
+		return 1
+	fi
+	case "$mac_norm" in
+		00:00:00:00:00:00|ff:ff:ff:ff:ff:ff) return 1 ;;
+		?[13579bdf]:*) return 1 ;; # multicast: low bit of first octet
+	esac
+	mac_hex=$(printf '%s' "$mac_norm" | tr -d ':')
+}
+mac_from_hex() {
+	printf '%s' "$1" | sed 's/\(..\)\(..\)\(..\)\(..\)\(..\)\(..\)/\1:\2:\3:\4:\5:\6/'
+}
+
+# ---- block switch (firewall) ---------------------------------------------
+# Section and rule name are both prism_block_<mac12>; the rule shape is
+# fixed: src lan, dest wan, proto all, target DROP, src_mac <mac>.
+rule_section() { printf 'prism_block_%s' "$mac_hex"; }
+
+# Sets rule_exists / rule_type / rule_ok for $section / $mac_norm.
+rule_state() {
+	rule_exists=0; rule_type=''; rule_ok=0
+	rule_type=$(uci -q get "firewall.$section" 2>/dev/null) || return 0
+	rule_exists=1
+	[ "$rule_type" = rule ] || return 0
+	_src_mac=$(uci -q get "firewall.$section.src_mac" 2>/dev/null |
+		tr 'A-F' 'a-f')
+	_enabled=$(uci -q get "firewall.$section.enabled" 2>/dev/null)
+	if [ "$(uci -q get "firewall.$section.name" 2>/dev/null)" = "$section" ] &&
+	   [ "$(uci -q get "firewall.$section.src" 2>/dev/null)" = lan ] &&
+	   [ "$(uci -q get "firewall.$section.dest" 2>/dev/null)" = wan ] &&
+	   [ "$(uci -q get "firewall.$section.proto" 2>/dev/null)" = all ] &&
+	   [ "$(uci -q get "firewall.$section.target" 2>/dev/null)" = DROP ] &&
+	   [ "$_src_mac" = "$mac_norm" ] &&
+	   { [ -z "$_enabled" ] || [ "$_enabled" = 1 ]; }; then
+		rule_ok=1
+	fi
+}
+zone_exists() {
+	uci show firewall 2>/dev/null |
+		grep -Eq "^firewall\.(@zone\[[0-9]+\]|[A-Za-z0-9_]+)\.name='$1'\$"
+}
+# Snapshot the current section (empty file = absent) for rollback.
+snapshot_rule() {
+	: > "$1" || return 1
+	_type=$(uci -q get "firewall.$section" 2>/dev/null) || return 0
+	printf 'type\t%s\n' "$_type" >> "$1"
+	uci show "firewall.$section" 2>/dev/null |
+		sed -n "s/^firewall\.$section\.\([A-Za-z0-9_]*\)=.*/\1/p" |
+		while read -r _opt; do
+			_val=$(uci -q get "firewall.$section.$_opt" 2>/dev/null)
+			printf '%s\t%s\n' "$_opt" "$_val" >> "$1"
+		done
+}
+restore_rule() {
+	uci -q delete "firewall.$section" || :
+	[ -s "$1" ] || return 0
+	while IFS=$tab read -r _k _v; do
+		if [ "$_k" = type ]; then
+			uci set "firewall.$section=$_v" || return 1
+		else
+			uci set "firewall.$section.$_k=$_v" || return 1
+		fi
+	done < "$1"
+}
+fw_reload() {
+	if command -v fw4 >/dev/null 2>&1; then
+		fw4 reload >/dev/null 2>&1 9>&-
+	elif [ -x "$firewall_init" ]; then
+		"$firewall_init" reload >/dev/null 2>&1 9>&-
+	else
+		return 1
+	fi
+}
+# Apply staged firewall changes. Returns 0 ok, 1 fw4 check failed,
+# 2 commit failed, 3 reload failed (caller rolls back).
+apply_firewall() {
+	if command -v fw4 >/dev/null 2>&1; then
+		fw4 check >/dev/null 2>&1 9>&- || return 1
+	fi
+	uci commit firewall || return 2
+	fw_reload || return 3
+}
+
+block_list() {
+	json_init
+	json_add_array blocked
+	count=0
+	if [ -f "$firewall_config" ]; then
+		for hex in $(uci show firewall 2>/dev/null |
+			sed -n 's/^firewall\.prism_block_\([0-9a-f]\{12\}\)=rule$/\1/p' |
+			sort -u); do
+			mac_norm=$(mac_from_hex "$hex"); mac_hex=$hex
+			section=$(rule_section)
+			rule_state
+			[ "$rule_ok" = 1 ] || continue
+			json_add_string "" "$mac_norm"
+			count=$((count + 1))
+		done
+	fi
+	json_close_array
+	json_add_int count "$count"
+	[ -f "$firewall_config" ] || json_add_string error firewall_missing
+	json_dump
+}
+
+block_set() {
+	mac_in=''; blocked_in=''
+	json_load "$input" 2>/dev/null || { error_reply invalid; return; }
+	json_get_var mac_in mac
+	json_get_var blocked_in blocked
+	norm_mac "$mac_in" || { error_reply invalid_mac; return; }
+	case "$blocked_in" in
+		1|true) blocked=1 ;;
+		0|false) blocked=0 ;;
+		*) error_reply invalid_blocked; return ;;
+	esac
+	[ -f "$firewall_config" ] || { error_reply firewall_missing; return; }
+	if ! command -v fw4 >/dev/null 2>&1 && [ ! -x "$firewall_init" ]; then
+		error_reply firewall_missing; return
+	fi
+	acquire_lock mutation || { error_reply busy; return; }
+	staged_changes firewall && { error_reply staged_changes; return; }
+	section=$(rule_section)
+	rule_state
+	if [ "$rule_exists" = 1 ] && [ "$rule_type" != rule ]; then
+		error_reply conflict; return
+	fi
+	if [ "$blocked" = 1 ] && [ "$rule_ok" = 1 ]; then
+		json_init; json_add_string mac "$mac_norm"
+		json_add_boolean blocked 1; json_add_boolean changed 0; json_dump
+		return
+	fi
+	if [ "$blocked" = 0 ] && [ "$rule_exists" = 0 ]; then
+		json_init; json_add_string mac "$mac_norm"
+		json_add_boolean blocked 0; json_add_boolean changed 0; json_dump
+		return
+	fi
+	if [ "$blocked" = 1 ] && { ! zone_exists lan || ! zone_exists wan; }; then
+		error_reply zone_missing; return
+	fi
+	snap="$state_dir/rule-snapshot.$$"
+	snapshot_rule "$snap" || { rm -f "$snap"; error_reply state; return; }
+	if [ "$blocked" = 1 ]; then
+		uci set "firewall.$section=rule" &&
+		uci set "firewall.$section.name=$section" &&
+		uci set "firewall.$section.src=lan" &&
+		uci set "firewall.$section.dest=wan" &&
+		uci set "firewall.$section.proto=all" &&
+		uci set "firewall.$section.target=DROP" &&
+		uci set "firewall.$section.src_mac=$mac_norm" &&
+		uci set "firewall.$section.enabled=1"
+	else
+		uci delete "firewall.$section"
+	fi
+	if [ $? -ne 0 ]; then
+		uci -q revert firewall || :
+		rm -f "$snap"; error_reply state; return
+	fi
+	apply_firewall
+	case $? in
+		0)
+			rm -f "$snap"
+			json_init; json_add_string mac "$mac_norm"
+			json_add_boolean blocked "$blocked"
+			json_add_boolean changed 1; json_dump
+			;;
+		1)
+			uci -q revert firewall || :
+			rm -f "$snap"; error_reply firewall_check_failed
+			;;
+		2)
+			uci -q revert firewall || :
+			rm -f "$snap"; error_reply state
+			;;
+		*)
+			# Reload failed after commit: put the previous rule
+			# state back, commit it and reload once more.
+			rolled=0
+			if restore_rule "$snap" && uci commit firewall; then
+				rolled=1
+				fw_reload || :
+			else
+				uci -q revert firewall || :
+			fi
+			rm -f "$snap"
+			json_init; json_add_string error reload_failed
+			json_add_string mac "$mac_norm"
+			json_add_boolean rolled_back "$rolled"; json_dump
+			;;
+	esac
+}
+
+# ---- gateway latency -------------------------------------------------------
+default_gateway() {
+	[ -r "$route_file" ] || return 0
+	awk '
+		function hex2(s,   v, i) {
+			v = 0
+			for (i = 1; i <= length(s); i++)
+				v = v * 16 + index("0123456789ABCDEF", substr(s, i, 1)) - 1
+			return v
+		}
+		$2 == "00000000" && toupper($3) != "00000000" && length($3) == 8 {
+			m = $7 + 0
+			if (!found || m < best) { found = 1; best = m; gw = toupper($3) }
+		}
+		END {
+			if (found)
+				printf "%d.%d.%d.%d\n", hex2(substr(gw, 7, 2)), \
+					hex2(substr(gw, 5, 2)), hex2(substr(gw, 3, 2)), \
+					hex2(substr(gw, 1, 2))
+		}' "$route_file" 2>/dev/null
+}
+gateway_reply() { # available gateway latency samples received cached checked error
+	json_init
+	json_add_boolean available "$1"
+	json_add_string gateway "$2"
+	add_double latency_ms "$3"
+	json_add_int samples "$4"
+	json_add_int received "$5"
+	json_add_boolean cached "$6"
+	json_add_int checked_at "$7"
+	json_add_string error "$8"
+	json_dump
+}
+# Reads the cache into cache_* vars; returns 0 when it is still fresh
+# for $gw (15 s after a reply, 5 s after no reply).
+gateway_cache_fresh() {
+	cache_file="$state_dir/gateway.cache"
+	[ -f "$cache_file" ] && [ ! -L "$cache_file" ] || return 1
+	c_gw=''; c_lat=''; c_samples=''; c_received=''; c_checked=''; c_error=''
+	while IFS='=' read -r _k _v; do
+		case "$_k" in
+			gateway) c_gw=$_v ;;
+			latency_ms) c_lat=$_v ;;
+			samples) c_samples=$_v ;;
+			received) c_received=$_v ;;
+			checked_at) c_checked=$_v ;;
+			error) c_error=$_v ;;
+		esac
+	done < "$cache_file"
+	[ "$c_gw" = "$gw" ] || return 1
+	valid_uint "$c_checked" && valid_uint "$c_samples" &&
+		valid_uint "$c_received" || return 1
+	printf '%s\n' "$c_lat" | grep -Eq '^-?[0-9]+(\.[0-9]+)?$' || return 1
+	case "$c_error" in ''|no_reply) ;; *) return 1 ;; esac
+	now=$(date +%s)
+	[ "$c_checked" -le "$now" ] || return 1
+	if [ -z "$c_error" ]; then ttl=15; else ttl=5; fi
+	[ $((now - c_checked)) -lt "$ttl" ]
+}
+gateway_latency() {
+	gw=$(default_gateway)
+	now=$(date +%s)
+	if ! printf '%s\n' "$gw" |
+	   grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then
+		gateway_reply 0 '' -1 0 0 0 "$now" no_gateway
+		return
+	fi
+	if ! acquire_lock gateway; then
+		# Another sample is running; serve the cache if we have one.
+		if gateway_cache_fresh; then
+			avail=1; [ -z "$c_error" ] || avail=0
+			gateway_reply "$avail" "$gw" "$c_lat" "$c_samples" \
+				"$c_received" 1 "$c_checked" "$c_error"
+		else
+			gateway_reply 0 "$gw" -1 0 0 0 "$now" busy
+		fi
+		return
+	fi
+	if gateway_cache_fresh; then
+		avail=1; [ -z "$c_error" ] || avail=0
+		gateway_reply "$avail" "$gw" "$c_lat" "$c_samples" \
+			"$c_received" 1 "$c_checked" "$c_error"
+		return
+	fi
+	# Fixed parameters; $gw is a validated IPv4 literal from the
+	# kernel route table, never caller input.
+	out=$(ping -c 3 -W 1 "$gw" 2>/dev/null 9>&-)
+	checked=$(date +%s)
+	samples=$(printf '%s\n' "$out" |
+		sed -n 's/.* \([0-9][0-9]*\) packets transmitted.*/\1/p' | head -n 1)
+	received=$(printf '%s\n' "$out" |
+		sed -n 's/.*transmitted, \([0-9][0-9]*\) \(packets \)*received.*/\1/p' |
+		head -n 1)
+	avg=$(printf '%s\n' "$out" | awk '
+		/min\/avg\/max/ {
+			split($0, p, "= "); split(p[2], v, "/"); print v[2]
+		}' | head -n 1)
+	valid_uint "$samples" || samples=3
+	valid_uint "$received" || received=0
+	if [ "$received" -gt 0 ] &&
+	   printf '%s\n' "$avg" | grep -Eq '^[0-9]+(\.[0-9]+)?$'; then
+		latency=$(awk -v v="$avg" 'BEGIN { printf "%.2f", v }')
+		error=''
+		avail=1
+	else
+		latency=-1
+		error=no_reply
+		avail=0
+	fi
+	{
+		printf 'gateway=%s\n' "$gw"
+		printf 'latency_ms=%s\n' "$latency"
+		printf 'samples=%s\n' "$samples"
+		printf 'received=%s\n' "$received"
+		printf 'checked_at=%s\n' "$checked"
+		printf 'error=%s\n' "$error"
+	} > "$state_dir/gateway.cache.$$" &&
+		mv -f "$state_dir/gateway.cache.$$" "$state_dir/gateway.cache"
+	gateway_reply "$avail" "$gw" "$latency" "$samples" "$received" \
+		0 "$checked" "$error"
+}
+
+# ---- OpenClash controller --------------------------------------------------
+# Fetches http://127.0.0.1:$1$2 into $3; sets fetch_code (HTTP status,
+# 000 when unreachable). The secret travels in a curl config on stdin,
+# never in argv, a file, or any reply.
+fetch_controller() {
+	_esc=$(printf '%s' "$oc_secret" | sed 's/\\/\\\\/g; s/"/\\"/g')
+	fetch_code=$(
+		if [ -n "$oc_secret" ]; then
+			printf 'header = "Authorization: Bearer %s"\n' "$_esc"
+		fi | curl --config - --silent --connect-timeout 1 --max-time 3 \
+			--max-filesize 4194304 --output "$3" \
+			--write-out '%{http_code}' \
+			"http://127.0.0.1:$1$2" 2>/dev/null 9>&-
+	)
+	valid_uint "$fetch_code" || fetch_code=000
+	if [ -f "$3" ] && [ "$(wc -c < "$3")" -gt 4194304 ]; then
+		rm -f "$3"
+		fetch_code=000
+	fi
+}
+jf() { jsonfilter -i "$1" -e "$2" 2>/dev/null; }
+# Escape a proxy/group name for a jsonfilter ["..."] bracket segment.
+jf_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+# Last history delay for proxy $2 in file $1; -1 when unknown. Clash
+# records delay 0 for a failed test, which is not a real 0 ms.
+proxy_delay() {
+	_d=$(jf "$1" "@.proxies[\"$(jf_escape "$2")\"].history[*].delay" |
+		tail -n 1)
+	if valid_uint "$_d" && [ "$_d" -gt 0 ]; then
+		printf '%s' "$_d"
+	else
+		printf '%s' -1
+	fi
+}
+# Top-8 distribution of the non-empty lines of $1 into $2 as
+# "count name" lines, count descending.
+dist_top() {
+	grep -v '^$' "$1" 2>/dev/null | LC_ALL=C sort | uniq -c |
+		LC_ALL=C sort -k1,1nr -k2 | head -n 8 > "$2"
+}
+clean_lines() { # stdin -> stdout: one printable line per value
+	tr '\t\r' '  ' | tr -d '\000-\010\013\014\016-\037\177' |
+		sed 's/^ *//; s/ *$//' | cut -c 1-160
+}
+
+oc_reply() {
+	# Reads the oc_* globals prepared by openclash_status.
+	json_init
+	json_add_boolean present "$oc_present"
+	json_add_boolean available "$oc_available"
+	json_add_boolean enabled "$oc_enabled"
+	json_add_string error "$oc_error"
+	json_add_string node "$oc_node"
+	json_add_string node_type "$oc_node_type"
+	json_add_int delay_ms "$oc_delay"
+	[ "$oc_delay" -ge 0 ] && json_add_int delay "$oc_delay"
+	json_add_string proxy_mode "$oc_proxy_mode"
+	json_add_string en_mode "$oc_en_mode"
+	json_add_int controller_port "$oc_port"
+	json_add_int connections "$oc_connections"
+	json_add_int ip_connections "$oc_ip_connections"
+	json_add_boolean connections_available "$oc_conn_available"
+	json_add_int download_total "$oc_download"
+	json_add_int upload_total "$oc_upload"
+	json_add_array groups
+	if [ -n "$oc_groups_file" ] && [ -f "$oc_groups_file" ]; then
+		while IFS=$tab read -r _name _type _now _delay; do
+			json_add_object ""
+			json_add_string name "$_name"
+			json_add_string type "$_type"
+			json_add_string now "$_now"
+			json_add_int delay_ms "$_delay"
+			json_close_object
+		done < "$oc_groups_file"
+	fi
+	json_close_array
+	for _dist in domains rules outbounds; do
+		json_add_array "$_dist"
+		eval "_file=\$oc_${_dist}_file"
+		if [ -n "$_file" ] && [ -f "$_file" ]; then
+			while read -r _count _name; do
+				valid_uint "$_count" || continue
+				json_add_object ""
+				case "$_dist" in
+					domains) json_add_string host "$_name" ;;
+					rules) json_add_string rule "$_name" ;;
+					*) json_add_string name "$_name" ;;
+				esac
+				json_add_int count "$_count"
+				json_close_object
+			done < "$_file"
+		fi
+		json_close_array
+	done
+	json_add_int checked_at "$(date +%s)"
+	json_dump
+}
+oc_defaults() {
+	oc_present=0; oc_available=0; oc_enabled=0; oc_error=''
+	oc_node=''; oc_node_type=''; oc_delay=-1
+	oc_proxy_mode=''; oc_en_mode=''; oc_port=0
+	oc_connections=0; oc_ip_connections=0; oc_conn_available=0
+	oc_download=-1; oc_upload=-1
+	oc_groups_file=''; oc_domains_file=''; oc_rules_file=''
+	oc_outbounds_file=''
+}
+
+openclash_status() {
+	oc_defaults
+	if [ ! -f "$openclash_config" ] &&
+	   ! uci -q get openclash.config >/dev/null 2>&1; then
+		oc_error=not_installed
+		oc_reply
+		return
+	fi
+	oc_present=1
+	oc_proxy_mode=$(sanitize_line \
+		"$(uci -q get openclash.config.proxy_mode 2>/dev/null)")
+	oc_en_mode=$(sanitize_line \
+		"$(uci -q get openclash.config.en_mode 2>/dev/null)")
+	enable=$(uci -q get openclash.config.enable 2>/dev/null)
+	if [ -n "$enable" ] && [ "$enable" != 1 ]; then
+		oc_error=disabled
+		oc_reply
+		return
+	fi
+	oc_enabled=1
+	if ! command -v curl >/dev/null 2>&1 ||
+	   ! command -v jsonfilter >/dev/null 2>&1; then
+		oc_error=dependency_missing
+		oc_reply
+		return
+	fi
+	prepare_state || { oc_error=state; oc_reply; return; }
+	oc_secret=$(uci -q get openclash.config.dashboard_password 2>/dev/null)
+	[ -n "$oc_secret" ] ||
+		oc_secret=$(uci -q get openclash.config.secret 2>/dev/null)
+	# Controller port candidates from UCI (option name differs between
+	# OpenClash generations); 9090 is its documented default.
+	candidates=''
+	for opt in cn_dashboard_port dashboard_port cn_port; do
+		p=$(uci -q get "openclash.config.$opt" 2>/dev/null)
+		valid_port "$p" || continue
+		case " $candidates " in *" $p "*) ;; *) candidates="$candidates $p" ;; esac
+	done
+	[ -n "$candidates" ] || candidates=' 9090'
+
+	proxies_file="$state_dir/oc-proxies.$$"
+	connections_file="$state_dir/oc-connections.$$"
+	names_file="$state_dir/oc-names.$$"
+	types_file="$state_dir/oc-types.$$"
+	pairs_file="$state_dir/oc-pairs.$$"
+	oc_groups_file="$state_dir/oc-groups.$$"
+	oc_domains_file="$state_dir/oc-domains.$$"
+	oc_rules_file="$state_dir/oc-rules.$$"
+	oc_outbounds_file="$state_dir/oc-outbounds.$$"
+	hosts_file="$state_dir/oc-hosts.$$"
+	rules_raw="$state_dir/oc-rules-raw.$$"
+	outbounds_raw="$state_dir/oc-outbounds-raw.$$"
+	: > "$oc_groups_file"; : > "$oc_domains_file"
+	: > "$oc_rules_file"; : > "$oc_outbounds_file"
+
+	chosen=''
+	oc_error=unreachable
+	for port in $candidates; do
+		rm -f "$proxies_file"
+		fetch_controller "$port" /proxies "$proxies_file"
+		case "$fetch_code" in
+			401|403)
+				oc_error=auth_failed
+				break
+				;;
+			200)
+				jf "$proxies_file" '@.proxies[*].name' |
+					clean_lines | head -n 1024 > "$names_file"
+				jf "$proxies_file" '@.proxies[*].type' |
+					clean_lines | head -n 1024 > "$types_file"
+				n_names=$(wc -l < "$names_file")
+				n_types=$(wc -l < "$types_file")
+				if [ "$n_names" -gt 0 ] &&
+				   [ "$n_names" = "$n_types" ]; then
+					chosen=$port
+					break
+				fi
+				oc_error=invalid_response
+				;;
+		esac
+	done
+	if [ -z "$chosen" ]; then
+		oc_secret=''
+		rm -f "$proxies_file" "$connections_file" "$names_file" \
+			"$types_file" "$pairs_file" "$oc_groups_file" \
+			"$oc_domains_file" "$oc_rules_file" \
+			"$oc_outbounds_file" "$hosts_file" "$rules_raw" \
+			"$outbounds_raw"
+		oc_groups_file=''; oc_domains_file=''; oc_rules_file=''
+		oc_outbounds_file=''
+		oc_reply
+		return
+	fi
+	oc_available=1
+	oc_error=''
+	oc_port=$chosen
+	awk 'NR == FNR { t[NR] = $0; next } { print $0 "\t" t[FNR] }' \
+		"$types_file" "$names_file" > "$pairs_file"
+	group_count=0
+	while IFS=$tab read -r g_name g_type; do
+		case "$g_type" in
+			Selector|URLTest|Fallback|LoadBalance) ;;
+			*) continue ;;
+		esac
+		[ "$group_count" -lt 32 ] || break
+		g_now=$(jf "$proxies_file" \
+			"@.proxies[\"$(jf_escape "$g_name")\"].now" |
+			head -n 1 | clean_lines)
+		g_delay=$(proxy_delay "$proxies_file" "$g_name")
+		printf '%s\t%s\t%s\t%s\n' "$g_name" "$g_type" "$g_now" \
+			"$g_delay" >> "$oc_groups_file"
+		group_count=$((group_count + 1))
+	done < "$pairs_file"
+	# Resolve the leaf node by following GLOBAL's selection through
+	# nested groups (bounded, cycle-safe).
+	cur=$(jf "$proxies_file" '@.proxies.GLOBAL.now' | head -n 1 | clean_lines)
+	depth=0
+	while [ -n "$cur" ] && [ "$depth" -lt 8 ]; do
+		next=$(awk -F"$tab" -v n="$cur" \
+			'$1 == n { print $3; exit }' "$oc_groups_file")
+		[ -n "$next" ] && [ "$next" != "$cur" ] || break
+		cur=$next
+		depth=$((depth + 1))
+	done
+	oc_node=$cur
+	if [ -n "$cur" ]; then
+		oc_node_type=$(awk -F"$tab" -v n="$cur" \
+			'$1 == n { print $2; exit }' "$pairs_file")
+		oc_delay=$(awk -F"$tab" -v n="$cur" \
+			'$1 == n { print $4; exit }' "$oc_groups_file")
+		valid_uint "$oc_delay" || oc_delay=$(proxy_delay "$proxies_file" "$cur")
+		case "$oc_delay" in -1) ;; *) valid_uint "$oc_delay" || oc_delay=-1 ;; esac
+	fi
+	# Connection distribution (the honest DPI substitute): only host,
+	# matched rule type and outbound chain head are aggregated.
+	rm -f "$connections_file"
+	fetch_controller "$chosen" /connections "$connections_file"
+	oc_secret=''
+	if [ "$fetch_code" = 200 ] && [ -f "$connections_file" ]; then
+		down=$(jf "$connections_file" '@.downloadTotal' | head -n 1)
+		up=$(jf "$connections_file" '@.uploadTotal' | head -n 1)
+		if valid_uint "$down" && valid_uint "$up"; then
+			oc_conn_available=1
+			oc_download=$down
+			oc_upload=$up
+			jf "$connections_file" '@.connections[*].metadata.host' |
+				clean_lines | head -n 4096 > "$hosts_file"
+			jf "$connections_file" '@.connections[*].rule' |
+				clean_lines | head -n 4096 > "$rules_raw"
+			jf "$connections_file" '@.connections[*].chains[0]' |
+				clean_lines | head -n 4096 > "$outbounds_raw"
+			oc_connections=$(wc -l < "$rules_raw" | tr -d ' ')
+			oc_ip_connections=$(awk '$0 == "" { c++ }
+				END { print c + 0 }' "$hosts_file")
+			dist_top "$hosts_file" "$oc_domains_file"
+			dist_top "$rules_raw" "$oc_rules_file"
+			dist_top "$outbounds_raw" "$oc_outbounds_file"
+		fi
+	fi
+	oc_reply
+	rm -f "$proxies_file" "$connections_file" "$names_file" \
+		"$types_file" "$pairs_file" "$oc_groups_file" \
+		"$oc_domains_file" "$oc_rules_file" "$oc_outbounds_file" \
+		"$hosts_file" "$rules_raw" "$outbounds_raw"
+}
+
+# ---- remarks (prism.remarks) -----------------------------------------------
+remark_keys() {
+	uci show prism.remarks 2>/dev/null |
+		sed -n 's/^prism\.remarks\.mac_\([0-9a-f]\{12\}\)=.*/\1/p' | sort -u
+}
+remark_list() {
+	json_init
+	json_add_object remarks
+	count=0
+	for hex in $(remark_keys | head -n 256); do
+		note=$(uci -q get "prism.remarks.mac_$hex" 2>/dev/null)
+		[ -n "$note" ] || continue
+		json_add_string "$(mac_from_hex "$hex")" "$note"
+		count=$((count + 1))
+	done
+	json_close_object
+	json_add_int count "$count"
+	json_dump
+}
+remark_set() {
+	mac_in=''; note_in=''
+	json_load "$input" 2>/dev/null || { error_reply invalid; return; }
+	json_get_var mac_in mac
+	json_get_var note_in note
+	norm_mac "$mac_in" || { error_reply invalid_mac; return; }
+	note=$(trim_spaces "$note_in")
+	if [ "$(printf '%s' "$note" | wc -c)" -gt 192 ] ||
+	   [ "$note" != "$(printf '%s' "$note" |
+		tr -d '\000-\037\177')" ]; then
+		error_reply invalid_note; return
+	fi
+	acquire_lock mutation || { error_reply busy; return; }
+	staged_changes prism && { error_reply staged_changes; return; }
+	section_type=$(uci -q get prism.remarks 2>/dev/null)
+	if [ -n "$section_type" ] && [ "$section_type" != remarks ]; then
+		error_reply conflict; return
+	fi
+	current=$(uci -q get "prism.remarks.mac_$mac_hex" 2>/dev/null)
+	if [ "$current" = "$note" ]; then
+		json_init; json_add_string mac "$mac_norm"
+		json_add_string note "$note"
+		json_add_boolean changed 0; json_dump
+		return
+	fi
+	if [ -n "$note" ] && [ -z "$current" ] &&
+	   [ "$(remark_keys | wc -l)" -ge 256 ]; then
+		error_reply too_many; return
+	fi
+	[ -f "$prism_config" ] || touch "$prism_config" ||
+		{ error_reply state; return; }
+	if [ -n "$note" ]; then
+		uci set prism.remarks=remarks &&
+		uci set "prism.remarks.mac_$mac_hex=$note"
+	else
+		uci -q delete "prism.remarks.mac_$mac_hex"
+	fi
+	if [ $? -ne 0 ] || ! uci commit prism; then
+		uci -q revert prism || :
+		error_reply state; return
+	fi
+	json_init; json_add_string mac "$mac_norm"
+	json_add_string note "$note"
+	json_add_boolean changed 1; json_dump
+}
+
+case "$1" in
+	list)
+		printf '%s\n' '{"block_list":{},"block_set":{"mac":"","blocked":""},"gateway_latency":{},"openclash_status":{},"remark_list":{},"remark_set":{"mac":"","note":""}}'
+		;;
+	call)
+		input=$(head -c 8193)
+		if [ "$(printf '%s' "$input" | wc -c)" -gt 8192 ]; then
+			error_reply invalid
+			exit 0
+		fi
+		case "$2" in
+			block_list) block_list ;;
+			block_set) block_set ;;
+			gateway_latency) gateway_latency ;;
+			openclash_status) openclash_status ;;
+			remark_list) remark_list ;;
+			remark_set) remark_set ;;
+			*) error_reply invalid ;;
+		esac
+		;;
+	*) exit 1 ;;
+esac

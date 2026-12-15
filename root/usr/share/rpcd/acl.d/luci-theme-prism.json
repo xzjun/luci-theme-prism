@@ -36,7 +36,7 @@
 				"/sys/devices/*/hwmon[0-9]*/name": [ "read" ],
 				"/sys/devices/*/hwmon[0-9]*/temp*_input": [ "read" ]
 			},
-			"uci": [ "luci", "nlbwmon" ]
+			"uci": [ "luci", "nlbwmon", "openclash" ]
 		},
 		"write": {
 			"ubus": {

@@ -1,0 +1,153 @@
+# Prism dashboard backend
+
+`root/usr/libexec/rpcd/luci.prism_dashboard` is a shell rpcd plugin
+(ubus object **`luci.prism_dashboard`**) behind the Prism dashboard
+page. It is a separate process per call, so ping/curl never block rpcd.
+Access is granted by the `luci-theme-prism-dashboard` ACL group
+(`root/usr/share/rpcd/acl.d/luci-theme-prism-dashboard.json`), which the
+dashboard menu entry depends on. Read methods are in the ACL `read`
+set, mutating methods in `write`.
+
+All methods return a JSON object. Mutating methods return
+`{"error": "<code>"}` on failure; status methods always return their
+full shape with `error: ""` on success and a code plus empty/neutral
+fields when data is unavailable — never fabricated values.
+
+## MAC format
+
+Wherever a MAC is accepted it may be `aa:bb:cc:dd:ee:ff`,
+`aa-bb-cc-dd-ee-ff` or `aabbccddeeff`, any case. It is normalized to
+lowercase colon form. Broadcast, multicast and all-zero addresses are
+rejected with `invalid_mac`.
+
+## `block_list` (read, no params)
+
+```json
+{ "blocked": ["aa:bb:cc:dd:ee:ff"], "count": 1 }
+```
+
+Lists devices with an active Prism block rule (see `block_set`).
+If `/etc/config/firewall` is missing, `blocked` is empty and
+`error: "firewall_missing"` is added.
+
+## `block_set` (write)
+
+Params: `{ "mac": "aa:bb:cc:dd:ee:ff", "blocked": true }`
+(`blocked` also accepts `false`, `1`, `0`, `"1"`, `"0"`, `"true"`,
+`"false"`).
+
+Creates or deletes the named firewall UCI section
+`prism_block_<mac12>` (`<mac12>` = 12 lowercase hex digits, no
+separators; the rule `name` option is the same string) with the fixed
+shape `src=lan`, `dest=wan`, `proto=all`, `target=DROP`,
+`src_mac=<mac>`, `enabled=1`. The change is staged, validated with
+`fw4 check` when fw4 is present, committed (`uci commit firewall`) and
+applied with `fw4 reload` (falling back to `/etc/init.d/firewall
+reload`). If the reload fails after commit, the previous rule state is
+restored, committed and reloaded again.
+
+Success: `{ "mac": "...", "blocked": true, "changed": true }`
+(`changed: false` when the device was already in that state; no UCI
+write or reload happens then).
+
+Errors: `invalid_mac`, `invalid_blocked`, `firewall_missing` (no
+firewall config, or neither fw4 nor the firewall init script),
+`zone_missing` (no `lan`/`wan` zone when blocking), `conflict` (a
+non-rule section already uses the `prism_block_<mac12>` name),
+`staged_changes` (uncommitted firewall UCI changes exist — the toggle
+refuses to stage on top of them so rollback cannot drop them),
+`firewall_check_failed`, `state`, `busy` (another mutation in
+progress), and `reload_failed` with extra fields
+`{ "mac": "...", "rolled_back": true|false }`.
+
+Note: the rule blocks forwarded lan→wan traffic for the MAC. Traffic
+to the router itself (DNS, LuCI) and lan→lan traffic is unaffected, and
+already-established conntrack flows may survive until they expire.
+
+## `gateway_latency` (read, no params)
+
+```json
+{ "available": true, "gateway": "192.168.1.1", "latency_ms": 0.42,
+  "samples": 3, "received": 3, "cached": false,
+  "checked_at": 1765800000, "error": "" }
+```
+
+Pings the IPv4 default gateway (lowest metric in `/proc/net/route`)
+with fixed parameters `ping -c 3 -W 1`. `latency_ms` is the average
+round-trip time. Results are cached in `/tmp/prism-dashboard` for
+15 s (5 s after a no-reply result) and concurrent calls coalesce on a
+lock, so polling cannot turn into a ping flood; `cached: true` marks
+a cached reply and `checked_at` is when the sample was taken.
+
+Unavailable shapes keep the same fields with `available: false`,
+`latency_ms: -1` and `error` one of `no_gateway` (no IPv4 default
+route; `gateway: ""`), `no_reply` (gateway did not answer ICMP echo;
+`samples`/`received` still reported), or `busy`.
+
+## `openclash_status` (read, no params)
+
+```json
+{ "present": true, "available": true, "enabled": true, "error": "",
+  "node": "🇭🇰 香港 01", "node_type": "Shadowsocks",
+  "delay_ms": 88, "delay": 88,
+  "proxy_mode": "rule", "en_mode": "fake-ip", "controller_port": 9090,
+  "connections": 4, "ip_connections": 1, "connections_available": true,
+  "download_total": 123456789, "upload_total": 987654,
+  "groups":    [ { "name": "🚀 节点选择", "type": "Selector",
+                   "now": "🇭🇰 香港 01", "delay_ms": 95 } ],
+  "domains":   [ { "host": "www.youtube.com", "count": 2 } ],
+  "rules":     [ { "rule": "DomainSuffix", "count": 2 } ],
+  "outbounds": [ { "name": "🇭🇰 香港 01", "count": 2 } ],
+  "checked_at": 1765800000 }
+```
+
+Reads the controller port and secret from UCI
+(`openclash.config.cn_dashboard_port` / `dashboard_port` / `cn_port`,
+default 9090; `dashboard_password`, falling back to `secret`) and
+queries `http://127.0.0.1:<port>/proxies` and `/connections` with
+short timeouts and a 4 MiB cap. The secret is passed to curl in a
+config on stdin — never in argv, a file, or the reply — and only a
+whitelist of fields is returned. `node` is the leaf reached by
+following `GLOBAL`'s selection through nested groups; `delay_ms` is
+its latest controller history delay (`-1` when unknown or the last
+test failed; `delay` mirrors it when non-negative for the existing
+dashboard normalizer). `domains`/`rules`/`outbounds` are the top-8
+distributions over current connections (host, matched rule type,
+outbound chain head; at most the first 4096 connections are counted);
+`ip_connections` counts connections without a host name. This is connection metadata from the core, not DPI/app
+identification.
+
+Errors keep the full shape with `available: false` and empty
+collections: `not_installed` (`present: false`), `disabled`
+(`openclash.config.enable` is not `1`; controller not queried),
+`dependency_missing` (curl/jsonfilter absent), `auth_failed`
+(controller answered 401/403), `unreachable`, `invalid_response`.
+When `/proxies` works but `/connections` does not, `available` stays
+true with `connections_available: false`, totals `-1` and empty
+distributions.
+
+## `remark_list` (read, no params)
+
+```json
+{ "remarks": { "aa:bb:cc:dd:ee:ff": "客厅电视" }, "count": 1 }
+```
+
+## `remark_set` (write)
+
+Params: `{ "mac": "aa:bb:cc:dd:ee:ff", "note": "客厅电视" }`.
+Stores the note in UCI `prism.remarks` as option `mac_<mac12>`
+(section type `remarks`), committed immediately. An empty/whitespace
+note deletes the remark. Notes are trimmed, limited to 192 bytes, and
+must not contain control characters; at most 256 remarks.
+
+Success: `{ "mac": "...", "note": "...", "changed": true|false }`.
+Errors: `invalid_mac`, `invalid_note`, `conflict`
+(`prism.remarks` exists with another type), `staged_changes`
+(uncommitted prism UCI changes), `too_many`, `state`, `busy`.
+
+## Dependencies and limits
+
+`curl`, `flock` and `jsonfilter` are package dependencies; `ping`,
+`uci` and `fw4` (or the firewall init script) come from the base
+system. RPC input is capped at 8 KiB. Mutations and gateway sampling
+are serialized with locks under `/tmp/prism-dashboard` (mode 700).

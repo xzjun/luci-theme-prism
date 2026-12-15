@@ -1,0 +1,817 @@
+'use strict';
+/*
+ * Prism dashboard backend (root/usr/libexec/rpcd/luci.prism_dashboard):
+ * block switch, gateway latency, OpenClash status, remarks. The real
+ * shell script runs end to end (list/call dispatch) with stub uci,
+ * curl, ping, fw4 and jsonfilter binaries and a shell jshn stand-in
+ * that supports nested arrays/objects like libubox jshn.sh (input
+ * parsing for json_load/json_get_var is delegated to python3 so escaped
+ * strings in payloads behave like real jshn).
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+const ROOT = path.join(__dirname, '..');
+const SCRIPT = fs.readFileSync(
+	path.join(ROOT, 'root/usr/libexec/rpcd/luci.prism_dashboard'), 'utf8');
+const SH = process.env.PRISM_TEST_SH || 'sh';
+
+/* File-per-key UCI stand-in: $UCI_DIR/working and $UCI_DIR/committed
+   hold config.section (type) and config.section.option (value). */
+const UCI_STUB = String.raw`#!/bin/sh
+W="$UCI_DIR/working"; C="$UCI_DIR/committed"
+mkdir -p "$W" "$C"
+[ "$1" = -q ] && shift
+cmd=$1; shift
+case "$cmd" in
+	get)
+		[ -f "$W/$1" ] || exit 1
+		cat "$W/$1"; echo
+		;;
+	set)
+		key=$(printf '%s' "$1" | cut -d= -f1)
+		val=$(printf '%s' "$1" | cut -d= -f2-)
+		if [ -n "$UCI_FAIL_SET" ]; then
+			case "$UCI_FAIL_SET" in
+				1) exit 1 ;;
+				*) case "$key" in *"$UCI_FAIL_SET"*) exit 1 ;; esac ;;
+			esac
+		fi
+		case "$key" in
+			*.*.*) sec=$(printf '%s' "$key" | sed 's/\.[^.]*$//'); [ -f "$W/$sec" ] || exit 1 ;;
+		esac
+		printf '%s' "$val" > "$W/$key"
+		;;
+	delete)
+		[ -e "$W/$1" ] || exit 1
+		rm -f "$W/$1" "$W/$1".*
+		;;
+	commit)
+		if [ "$UCI_FAIL_COMMIT" = 1 ] || [ "$UCI_FAIL_COMMIT" = "$1" ]; then
+			exit 1
+		fi
+		rm -f "$C/$1" "$C/$1".*
+		for f in "$W/$1" "$W/$1".*; do
+			[ -f "$f" ] && cp "$f" "$C/"
+		done
+		;;
+	revert)
+		rm -f "$W/$1" "$W/$1".*
+		for f in "$C/$1" "$C/$1".*; do
+			[ -f "$f" ] && cp "$f" "$W/"
+		done
+		;;
+	changes)
+		for f in "$W/$1" "$W/$1".* "$C/$1" "$C/$1".*; do
+			[ -f "$f" ] || continue
+			name=$(printf '%s' "$f" | sed 's|.*/||')
+			if ! cmp -s "$W/$name" "$C/$name" 2>/dev/null; then
+				echo "-$1.staged"
+				break
+			fi
+		done
+		;;
+	show)
+		found=0
+		for f in "$W/$1" "$W/$1".*; do
+			[ -f "$f" ] || continue
+			found=1
+			name=$(printf '%s' "$f" | sed 's|.*/||')
+			val=$(cat "$f")
+			case "$name" in
+				*.*.*)
+					esc=$(printf '%s' "$val" | sed "s/'/'\\\\''/g")
+					printf "%s='%s'\n" "$name" "$esc"
+					;;
+				*) printf '%s=%s\n' "$name" "$val" ;;
+			esac
+		done
+		[ "$found" = 1 ] || exit 1
+		;;
+	*) exit 1 ;;
+esac
+`;
+
+const CURL_STUB = String.raw`#!/bin/sh
+stdin=$(cat)
+{
+	printf 'ARGS'
+	for a in "$@"; do printf '\t%s' "$a"; done
+	printf '\nSTDIN\t%s\n' "$stdin"
+} >> "$CURL_LOG"
+out=''; fmt=''; url=''
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--output|-o) out=$2; shift 2 ;;
+		--write-out|-w) fmt=$2; shift 2 ;;
+		--config) shift 2 ;;
+		http://*|https://*) url=$1; shift ;;
+		*) shift ;;
+	esac
+done
+rest=$(printf '%s' "$url" | sed 's|^[a-z]*://||')
+hostport=$(printf '%s' "$rest" | cut -d/ -f1)
+urlpath=/$(printf '%s' "$rest" | cut -d/ -f2-)
+port=$(printf '%s' "$hostport" | sed 's/.*://')
+base="$CURL_DIR/$port$(printf '%s' "$urlpath" | tr '/' '_')"
+if [ ! -f "$base.body" ]; then
+	printf '%s' "$fmt" | sed 's/%{http_code}/000/'
+	exit 7
+fi
+[ -z "$out" ] || cp "$base.body" "$out"
+code=200
+[ -f "$base.code" ] && code=$(cat "$base.code")
+printf '%s' "$fmt" | sed "s/%{http_code}/$code/"
+`;
+
+const PING_STUB = String.raw`#!/bin/sh
+{
+	printf 'ARGS'
+	for a in "$@"; do printf '\t%s' "$a"; done
+	printf '\n'
+} >> "$PING_LOG"
+[ -f "$PING_FIXTURE" ] && cat "$PING_FIXTURE"
+case "$PING_EXIT" in ''|0) exit 0 ;; *) exit "$PING_EXIT" ;; esac
+`;
+
+const FW4_STUB = String.raw`#!/bin/sh
+echo "$*" >> "$FW4_LOG"
+case "$1" in
+	check) [ "$FW4_FAIL_CHECK" = 1 ] && exit 1 ;;
+	reload)
+		[ "$FW4_FAIL_RELOAD" = 1 ] && exit 1
+		if [ "$FW4_FAIL_RELOAD_ONCE" = 1 ]; then
+			n=0
+			[ -f "$FW4_COUNT" ] && n=$(cat "$FW4_COUNT")
+			n=$((n + 1))
+			printf '%s' "$n" > "$FW4_COUNT"
+			[ "$n" = 1 ] && exit 1
+		fi
+		;;
+esac
+exit 0
+`;
+
+const JSONFILTER_STUB = String.raw`#!/usr/bin/env python3
+import json, re, sys
+args = sys.argv[1:]
+file = None
+expr = ''
+i = 0
+while i < len(args):
+    if args[i] == '-i':
+        file = args[i + 1]; i += 2
+    elif args[i] == '-e':
+        expr = args[i + 1]; i += 2
+    elif args[i] == '-l':
+        i += 2
+    else:
+        i += 1
+with open(file, encoding='utf-8') as fh:
+    root = json.load(fh)
+if not expr.startswith('@'):
+    sys.exit(1)
+rest = expr[1:]
+segs = []
+while rest:
+    m = re.match(r'\.([A-Za-z0-9_-]+)', rest)
+    if m:
+        segs.append(('key', m.group(1)))
+    else:
+        m = re.match(r'\[\*\]', rest)
+        if m:
+            segs.append(('wild', None))
+        else:
+            m = re.match(r'\[(\d+)\]', rest)
+            if m:
+                segs.append(('index', int(m.group(1))))
+            else:
+                m = re.match(r'\["((?:\\.|[^"\\])*)"\]', rest)
+                if not m:
+                    sys.exit(1)
+                segs.append(('key', json.loads('"' + m.group(1) + '"')))
+    rest = rest[m.end():]
+values = [root]
+for kind, arg in segs:
+    nxt = []
+    for v in values:
+        if kind == 'wild':
+            if isinstance(v, list):
+                nxt.extend(v)
+            elif isinstance(v, dict):
+                nxt.extend(v.values())
+        elif kind == 'index':
+            if isinstance(v, list) and arg < len(v):
+                nxt.append(v[arg])
+        elif isinstance(v, dict) and arg in v:
+            nxt.append(v[arg])
+    values = nxt
+for v in values:
+    if v is None:
+        continue
+    if isinstance(v, bool):
+        print('true' if v else 'false')
+    elif isinstance(v, (dict, list)):
+        print(json.dumps(v, ensure_ascii=False))
+    else:
+        print(v)
+`;
+
+const INPUT_HELPER = String.raw`#!/usr/bin/env python3
+# json_load stand-in: validate the RPC input once and dump its scalar
+# fields as _in_<key>='...' shell assignments for json_get_var.
+import json, re, sys
+try:
+    with open(sys.argv[1], encoding='utf-8') as fh:
+        data = json.load(fh)
+except Exception:
+    sys.exit(1)
+lines = []
+if isinstance(data, dict):
+    for key, value in data.items():
+        if not re.fullmatch(r'[A-Za-z0-9_]+', key):
+            continue
+        if isinstance(value, bool):
+            text = '1' if value else '0'
+        elif value is None or isinstance(value, (dict, list)):
+            continue
+        else:
+            text = str(value)
+        lines.append("_in_%s='%s'" % (key, text.replace("'", "'\\''")))
+with open(sys.argv[2], 'w', encoding='utf-8') as fh:
+    fh.write('\n'.join(lines) + ('\n' if lines else ''))
+`;
+
+const PING_OK = [
+	'PING 192.168.1.1 (192.168.1.1): 56 data bytes',
+	'64 bytes from 192.168.1.1: seq=0 ttl=64 time=0.400 ms',
+	'64 bytes from 192.168.1.1: seq=1 ttl=64 time=0.420 ms',
+	'64 bytes from 192.168.1.1: seq=2 ttl=64 time=0.440 ms',
+	'',
+	'--- 192.168.1.1 ping statistics ---',
+	'3 packets transmitted, 3 packets received, 0% packet loss',
+	'round-trip min/avg/max = 0.400/0.420/0.440 ms',
+	''
+].join('\n');
+const PING_NONE = [
+	'PING 192.168.1.1 (192.168.1.1): 56 data bytes',
+	'',
+	'--- 192.168.1.1 ping statistics ---',
+	'3 packets transmitted, 0 packets received, 100% packet loss',
+	''
+].join('\n');
+const PING_IPUTILS = [
+	'PING 192.168.1.1 (192.168.1.1) 56(84) bytes of data.',
+	'64 bytes from 192.168.1.1: icmp_seq=1 ttl=64 time=1.20 ms',
+	'',
+	'--- 192.168.1.1 ping statistics ---',
+	'3 packets transmitted, 2 received, 33.3333% packet loss, time 2003ms',
+	'rtt min/avg/max/mdev = 1.100/1.250/1.400/0.100 ms',
+	''
+].join('\n');
+const ROUTE = [
+	'Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\tMTU\tWindow\tIRTT',
+	'br-lan\t00000000\t0102A8C0\t0003\t0\t0\t100\t00000000\t0\t0\t0',
+	'eth0\t00000000\t0101A8C0\t0003\t0\t0\t0\t00000000\t0\t0\t0',
+	'br-lan\t0001A8C0\t00000000\t0001\t0\t0\t0\t00FFFFFF\t0\t0\t0',
+	''
+].join('\n');
+
+function backend(opts = {}) {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-dash-be-'));
+	const bin = path.join(dir, 'bin');
+	const curlDir = path.join(dir, 'curl');
+	const uciDir = path.join(dir, 'uci');
+	fs.mkdirSync(bin);
+	fs.mkdirSync(curlDir);
+	fs.mkdirSync(path.join(uciDir, 'working'), { recursive: true });
+	fs.mkdirSync(path.join(uciDir, 'committed'), { recursive: true });
+	const stubs = {
+		uci: UCI_STUB, curl: CURL_STUB, ping: PING_STUB,
+		fw4: FW4_STUB, jsonfilter: JSONFILTER_STUB
+	};
+	for (const [name, body] of Object.entries(stubs)) {
+		if (opts.without && opts.without.includes(name)) continue;
+		fs.writeFileSync(path.join(bin, name), body, { mode: 0o755 });
+	}
+	const helper = path.join(dir, 'input-helper.js');
+	fs.writeFileSync(helper, INPUT_HELPER, { mode: 0o755 });
+	const inputFile = path.join(dir, 'rpc-input.json');
+	const jshn = path.join(dir, 'jshn.sh');
+	/* Shell jshn stand-in: builds the reply JSON with a container
+	   stack (O/o object, A/a array; lowercase = already has items).
+	   Values reaching it are control-char-free by construction. */
+	fs.writeFileSync(jshn, [
+		'_J=\'\'; _JS=\'\'',
+		'_jesc() { printf \'%s\' "$1" | sed \'s/\\\\/\\\\\\\\/g; s/"/\\\\"/g\'; }',
+		'_jsep() {',
+		'\tcase ${_JS##*:} in',
+		'\t\tO) _JS="${_JS%:*}:o" ;;',
+		'\t\tA) _JS="${_JS%:*}:a" ;;',
+		'\t\t*) _J="$_J," ;;',
+		'\tesac',
+		'\tcase ${_JS##*:} in',
+		'\t\to) _J="$_J\\"$(_jesc "$1")\\":" ;;',
+		'\tesac',
+		'}',
+		'json_init() { _J=\'{\'; _JS=\':O\'; }',
+		'json_add_string() { _jsep "$1"; _J="$_J\\"$(_jesc "$2")\\""; }',
+		'json_add_int() { _jsep "$1"; _J="$_J$2"; }',
+		'json_add_double() { _jsep "$1"; _J="$_J$2"; }',
+		'json_add_boolean() { _jsep "$1"; case "$2" in 1|true) _J="$_J"' +
+			'true ;; *) _J="$_J"' + 'false ;; esac; }',
+		'json_add_array() { _jsep "$1"; _J="$_J["; _JS="$_JS:A"; }',
+		'json_add_object() { _jsep "$1"; _J="$_J{"; _JS="$_JS:O"; }',
+		'json_close_array() { _J="$_J]"; _JS=${_JS%:*}; }',
+		'json_close_object() { _J="$_J}"; _JS=${_JS%:*}; }',
+		'json_dump() { printf \'%s}\\n\' "$_J"; }',
+		'_in_mac=\'\'; _in_blocked=\'\'; _in_note=\'\'',
+		`json_load() { printf '%s' "$1" > "${inputFile}"; ` +
+			`python3 "${helper}" "${inputFile}" "${inputFile}.vars" && ` +
+			`. "${inputFile}.vars"; }`,
+		'json_get_var() { eval "$1=\\${_in_$2:-}"; }',
+		''
+	].join('\n'));
+
+	const stateDir = path.join(dir, 'state');
+	const files = {
+		prism: path.join(dir, 'prism.cfg'),
+		firewall: path.join(dir, 'firewall.cfg'),
+		openclash: path.join(dir, 'openclash.cfg'),
+		route: path.join(dir, 'route')
+	};
+	for (const key of ['prism', 'firewall', 'openclash']) {
+		if (!opts.absent || !opts.absent.includes(key))
+			fs.writeFileSync(files[key], '');
+	}
+	fs.writeFileSync(files.route, opts.route !== undefined ? opts.route : ROUTE);
+	const pingFixture = path.join(dir, 'ping.txt');
+	fs.writeFileSync(pingFixture, opts.ping !== undefined ? opts.ping : PING_OK);
+
+	const body = SCRIPT
+		.replace('. /usr/share/libubox/jshn.sh', `. "${jshn}"`)
+		.replace(/^state_dir=.*$/m, `state_dir="${stateDir}"`)
+		.replace(/^prism_config=.*$/m, `prism_config="${files.prism}"`)
+		.replace(/^firewall_config=.*$/m, `firewall_config="${files.firewall}"`)
+		.replace(/^firewall_init=.*$/m, `firewall_init="${dir}/no-init"`)
+		.replace(/^openclash_config=.*$/m, `openclash_config="${files.openclash}"`)
+		.replace(/^route_file=.*$/m, `route_file="${files.route}"`);
+	assert.notEqual(body, SCRIPT, 'script paths rewritten');
+	const script = path.join(dir, 'luci.prism_dashboard');
+	fs.writeFileSync(script, body, { mode: 0o755 });
+
+	const logs = {
+		curl: path.join(dir, 'curl.log'),
+		ping: path.join(dir, 'ping.log'),
+		fw4: path.join(dir, 'fw4.log')
+	};
+	const env = (extra = {}) => ({
+		...process.env,
+		PATH: bin + ':' + process.env.PATH,
+		UCI_DIR: uciDir,
+		CURL_DIR: curlDir,
+		CURL_LOG: logs.curl,
+		PING_LOG: logs.ping,
+		PING_FIXTURE: pingFixture,
+		FW4_LOG: logs.fw4,
+		FW4_COUNT: path.join(dir, 'fw4-count'),
+		...extra
+	});
+	const callRaw = (method, payload = {}, extraEnv = {}) => execFileSync(
+		SH, [script, 'call', method],
+		{ input: JSON.stringify(payload), encoding: 'utf8', env: env(extraEnv) });
+	const call = (method, payload, extraEnv) =>
+		JSON.parse(callRaw(method, payload, extraEnv));
+	const list = () => JSON.parse(execFileSync(SH, [script, 'list'],
+		{ encoding: 'utf8', env: env() }));
+	const readSide = (side) => {
+		const out = {};
+		const sideDir = path.join(uciDir, side);
+		for (const name of fs.readdirSync(sideDir).sort()) {
+			const value = fs.readFileSync(path.join(sideDir, name), 'utf8');
+			const first = name.indexOf('.');
+			const config = name.slice(0, first);
+			const rest = name.slice(first + 1);
+			if (!out[config]) out[config] = {};
+			const second = rest.indexOf('.');
+			if (second < 0) {
+				out[config][rest] = { type: value, options: {} };
+			} else {
+				const section = rest.slice(0, second);
+				const option = rest.slice(second + 1);
+				if (!out[config][section])
+					out[config][section] = { type: '', options: {} };
+				out[config][section].options[option] = value;
+			}
+		}
+		return out;
+	};
+	const readState = () => ({
+		working: readSide('working'), committed: readSide('committed')
+	});
+	const seed = (config, section, type, options = {}, stagedOnly = false) => {
+		const sides = stagedOnly ? ['working'] : ['working', 'committed'];
+		for (const side of sides) {
+			const sideDir = path.join(uciDir, side);
+			fs.writeFileSync(path.join(sideDir, config + '.' + section), type);
+			for (const [k, v] of Object.entries(options))
+				fs.writeFileSync(
+					path.join(sideDir, config + '.' + section + '.' + k), v);
+		}
+	};
+	const seedZones = () => {
+		seed('firewall', '@zone[0]', 'zone', { name: 'lan' });
+		seed('firewall', '@zone[1]', 'zone', { name: 'wan' });
+	};
+	const setCurl = (port, urlPath, body, code = 200) => {
+		const base = path.join(curlDir, port + urlPath.replace(/\//g, '_'));
+		fs.writeFileSync(base + '.body',
+			typeof body === 'string' ? body : JSON.stringify(body));
+		fs.writeFileSync(base + '.code', String(code));
+	};
+	const logLines = (file) => fs.existsSync(file)
+		? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean) : [];
+	const argsLog = (file) => {
+		const entries = [];
+		let current = null;
+		for (const line of logLines(file)) {
+			const parts = line.split('\t');
+			if (parts[0] === 'ARGS') {
+				current = { args: parts.slice(1), stdin: '' };
+				entries.push(current);
+			} else if (parts[0] === 'STDIN' && current) {
+				current.stdin = parts.slice(1).join('\t');
+			}
+		}
+		return entries;
+	};
+	return {
+		dir, stateDir, call, callRaw, list, seed, seedZones, setCurl,
+		readState, pingFixture,
+		curlLog: () => argsLog(logs.curl),
+		pingLog: () => argsLog(logs.ping).map((e) => e.args),
+		fw4Log: () => logLines(logs.fw4)
+	};
+}
+
+const MAC = 'aa:bb:cc:dd:ee:ff';
+
+test('list declares the six methods; ACL splits read/write; menu depends on it', () => {
+	const b = backend();
+	assert.deepEqual(Object.keys(b.list()).sort(), [
+		'block_list', 'block_set', 'gateway_latency',
+		'openclash_status', 'remark_list', 'remark_set'
+	]);
+	const acl = JSON.parse(fs.readFileSync(path.join(ROOT,
+		'root/usr/share/rpcd/acl.d/luci-theme-prism-dashboard.json'),
+		'utf8'))['luci-theme-prism-dashboard'];
+	assert.deepEqual(acl.read.ubus['luci.prism_dashboard'].sort(), [
+		'block_list', 'gateway_latency', 'openclash_status', 'remark_list']);
+	assert.deepEqual(acl.write.ubus['luci.prism_dashboard'].sort(), [
+		'block_set', 'remark_set']);
+	const menu = JSON.parse(fs.readFileSync(path.join(ROOT,
+		'root/usr/share/luci/menu.d/luci-theme-prism.json'), 'utf8'));
+	assert.ok(menu['admin/prism/dashboard'].depends.acl
+		.includes('luci-theme-prism-dashboard'));
+	assert.deepEqual(b.call('nope'), { error: 'invalid' });
+});
+
+test('block_set creates the named lan->wan DROP rule, reloads fw4, lists and removes it', () => {
+	const b = backend();
+	b.seedZones();
+	assert.deepEqual(b.call('block_list'), { blocked: [], count: 0 });
+	assert.deepEqual(b.call('block_set', { mac: 'AA-BB-CC-DD-EE-FF', blocked: true }),
+		{ mac: MAC, blocked: true, changed: true });
+	const rule = b.readState().committed.firewall.prism_block_aabbccddeeff;
+	assert.deepEqual(rule, {
+		type: 'rule',
+		options: {
+			name: 'prism_block_aabbccddeeff', src: 'lan', dest: 'wan',
+			proto: 'all', target: 'DROP', src_mac: MAC, enabled: '1'
+		}
+	});
+	assert.deepEqual(b.fw4Log(), ['check', 'reload']);
+	assert.deepEqual(b.call('block_list'), { blocked: [MAC], count: 1 });
+	/* idempotent: no second fw4 run */
+	assert.deepEqual(b.call('block_set', { mac: MAC, blocked: '1' }),
+		{ mac: MAC, blocked: true, changed: false });
+	assert.deepEqual(b.fw4Log(), ['check', 'reload']);
+	assert.deepEqual(b.call('block_set', { mac: 'aabbccddeeff', blocked: false }),
+		{ mac: MAC, blocked: false, changed: true });
+	assert.equal(b.readState().committed.firewall.prism_block_aabbccddeeff, undefined);
+	assert.deepEqual(b.call('block_list'), { blocked: [], count: 0 });
+	assert.deepEqual(b.call('block_set', { mac: MAC, blocked: 0 }),
+		{ mac: MAC, blocked: false, changed: false });
+});
+
+test('MAC whitelist rejects multicast, broadcast, zero and injection attempts', () => {
+	const b = backend();
+	b.seedZones();
+	for (const mac of ['01:00:5e:00:00:01', 'ff:ff:ff:ff:ff:ff',
+		'00:00:00:00:00:00', 'aa:bb:cc:dd:ee', 'aa:bb:cc:dd:ee:fg',
+		'aa:bb:cc:dd:ee:ff; reboot', '$(reboot)', '', 'aa bb cc dd ee ff']) {
+		assert.deepEqual(b.call('block_set', { mac, blocked: true }),
+			{ error: 'invalid_mac' }, mac);
+		assert.deepEqual(b.call('remark_set', { mac, note: 'x' }),
+			{ error: 'invalid_mac' }, mac);
+	}
+	assert.deepEqual(b.call('block_set', { mac: MAC, blocked: 'yes' }),
+		{ error: 'invalid_blocked' });
+	assert.deepEqual(b.call('block_list'), { blocked: [], count: 0 });
+	assert.deepEqual(b.fw4Log(), []);
+});
+
+test('block_set refuses staged firewall changes, missing zones and name conflicts', () => {
+	const staged = backend();
+	staged.seedZones();
+	staged.seed('firewall', 'someone_elses', 'rule', { name: 'x' }, true);
+	assert.deepEqual(staged.call('block_set', { mac: MAC, blocked: true }),
+		{ error: 'staged_changes' });
+	assert.equal(staged.readState().committed.firewall.prism_block_aabbccddeeff,
+		undefined);
+
+	const noZone = backend();
+	noZone.seed('firewall', '@zone[0]', 'zone', { name: 'lan' });
+	assert.deepEqual(noZone.call('block_set', { mac: MAC, blocked: true }),
+		{ error: 'zone_missing' });
+
+	const conflict = backend();
+	conflict.seedZones();
+	conflict.seed('firewall', 'prism_block_aabbccddeeff', 'redirect',
+		{ name: 'mine' });
+	assert.deepEqual(conflict.call('block_set', { mac: MAC, blocked: true }),
+		{ error: 'conflict' });
+	assert.equal(conflict.readState().committed.firewall
+		.prism_block_aabbccddeeff.type, 'redirect');
+	assert.deepEqual(conflict.call('block_list'), { blocked: [], count: 0 },
+		'a foreign section with our name is not listed as blocked');
+});
+
+test('fw4 check / commit failures leave UCI untouched; reload failure rolls back', () => {
+	const checkFail = backend();
+	checkFail.seedZones();
+	assert.deepEqual(
+		checkFail.call('block_set', { mac: MAC, blocked: true },
+			{ FW4_FAIL_CHECK: '1' }),
+		{ error: 'firewall_check_failed' });
+	assert.equal(checkFail.readState().committed.firewall
+		.prism_block_aabbccddeeff, undefined);
+	assert.deepEqual(checkFail.call('block_list'), { blocked: [], count: 0 });
+
+	const commitFail = backend();
+	commitFail.seedZones();
+	assert.deepEqual(
+		commitFail.call('block_set', { mac: MAC, blocked: true },
+			{ UCI_FAIL_COMMIT: 'firewall' }),
+		{ error: 'state' });
+	assert.equal(commitFail.readState().working.firewall
+		.prism_block_aabbccddeeff, undefined, 'staged rule reverted');
+
+	const reloadFail = backend();
+	reloadFail.seedZones();
+	assert.deepEqual(
+		reloadFail.call('block_set', { mac: MAC, blocked: true },
+			{ FW4_FAIL_RELOAD_ONCE: '1' }),
+		{ error: 'reload_failed', mac: MAC, rolled_back: true });
+	assert.equal(reloadFail.readState().committed.firewall
+		.prism_block_aabbccddeeff, undefined, 'rule rolled back');
+	assert.deepEqual(reloadFail.fw4Log(), ['check', 'reload', 'reload'],
+		'rollback reloads fw4 again');
+	/* and a retry then succeeds */
+	assert.deepEqual(reloadFail.call('block_set', { mac: MAC, blocked: true }),
+		{ mac: MAC, blocked: true, changed: true });
+	/* unblocking with a failing reload restores the rule */
+	assert.deepEqual(
+		reloadFail.call('block_set', { mac: MAC, blocked: false },
+			{ FW4_FAIL_RELOAD: '1' }),
+		{ error: 'reload_failed', mac: MAC, rolled_back: true });
+	assert.ok(reloadFail.readState().committed.firewall
+		.prism_block_aabbccddeeff, 'rule restored after failed unblock');
+	assert.deepEqual(reloadFail.call('block_list'), { blocked: [MAC], count: 1 });
+});
+
+test('gateway latency pings the lowest-metric default gateway once, then caches', () => {
+	const b = backend();
+	const r = b.call('gateway_latency');
+	assert.equal(r.available, true);
+	assert.equal(r.gateway, '192.168.1.1');
+	assert.equal(r.latency_ms, 0.42);
+	assert.equal(r.samples, 3);
+	assert.equal(r.received, 3);
+	assert.equal(r.cached, false);
+	assert.equal(r.error, '');
+	assert.deepEqual(b.pingLog(), [['-c', '3', '-W', '1', '192.168.1.1']],
+		'fixed ping parameters');
+	const again = b.call('gateway_latency');
+	assert.equal(again.cached, true);
+	assert.equal(again.latency_ms, 0.42);
+	assert.equal(b.pingLog().length, 1, 'cache rate-limits ping');
+	/* expire the cache: next call samples again */
+	const cache = path.join(b.stateDir, 'gateway.cache');
+	fs.writeFileSync(cache, fs.readFileSync(cache, 'utf8')
+		.replace(/checked_at=\d+/, 'checked_at=1'));
+	assert.equal(b.call('gateway_latency').cached, false);
+	assert.equal(b.pingLog().length, 2);
+});
+
+test('gateway latency reports no-reply and no-gateway honestly', () => {
+	const none = backend({ ping: PING_NONE });
+	const r = none.call('gateway_latency');
+	assert.deepEqual(
+		{ a: r.available, e: r.error, l: r.latency_ms, n: r.received },
+		{ a: false, e: 'no_reply', l: -1, n: 0 });
+
+	const iputils = backend({ ping: PING_IPUTILS });
+	const r2 = iputils.call('gateway_latency');
+	assert.equal(r2.available, true);
+	assert.equal(r2.latency_ms, 1.25);
+	assert.equal(r2.received, 2);
+
+	const noRoute = backend({ route: 'Iface\tDestination\tGateway\n' });
+	const r3 = noRoute.call('gateway_latency');
+	assert.deepEqual(
+		{ a: r3.available, e: r3.error, g: r3.gateway },
+		{ a: false, e: 'no_gateway', g: '' });
+	assert.deepEqual(noRoute.pingLog(), [], 'no gateway, no ping');
+});
+
+const SECRET = 's3cr3t-dashboard-value';
+function seedOpenClash(b, options = {}) {
+	b.seed('openclash', 'config', 'openclash', {
+		enable: '1', cn_dashboard_port: '9090',
+		dashboard_password: SECRET, proxy_mode: 'rule', en_mode: 'fake-ip',
+		...options
+	});
+}
+const PROXIES = {
+	proxies: {
+		GLOBAL: { name: 'GLOBAL', type: 'Selector', now: '🚀 节点选择',
+			all: ['🚀 节点选择', 'DIRECT'], history: [] },
+		'🚀 节点选择': { name: '🚀 节点选择', type: 'Selector',
+			now: '🇭🇰 香港 01', all: ['🇭🇰 香港 01', '🇯🇵 日本 01'],
+			history: [{ time: 't', delay: 95 }] },
+		'♻️ 自动选择': { name: '♻️ 自动选择', type: 'URLTest',
+			now: '🇯🇵 日本 01', all: ['🇯🇵 日本 01'],
+			history: [{ time: 't', delay: 0 }] },
+		'🇭🇰 香港 01': { name: '🇭🇰 香港 01', type: 'Shadowsocks',
+			history: [{ time: 't', delay: 120 }, { time: 't', delay: 88 }] },
+		'🇯🇵 日本 01': { name: '🇯🇵 日本 01', type: 'Trojan',
+			history: [{ time: 't', delay: 60 }] },
+		DIRECT: { name: 'DIRECT', type: 'Direct', history: [] }
+	}
+};
+const CONNECTIONS = {
+	downloadTotal: 123456789, uploadTotal: 987654,
+	connections: [
+		{ metadata: { host: 'www.youtube.com' }, rule: 'DomainSuffix',
+			rulePayload: 'youtube.com', chains: ['🇭🇰 香港 01', '🚀 节点选择'] },
+		{ metadata: { host: 'www.youtube.com' }, rule: 'DomainSuffix',
+			rulePayload: 'youtube.com', chains: ['🇭🇰 香港 01', '🚀 节点选择'] },
+		{ metadata: { host: 'api.github.com' }, rule: 'GeoSite',
+			rulePayload: 'github', chains: ['🇯🇵 日本 01', '♻️ 自动选择'] },
+		{ metadata: { host: '' }, rule: 'Match', rulePayload: '',
+			chains: ['DIRECT'] }
+	]
+};
+
+test('openclash_status resolves node/delay and distributions; secret never leaves', () => {
+	const b = backend();
+	seedOpenClash(b);
+	b.setCurl(9090, '/proxies', PROXIES);
+	b.setCurl(9090, '/connections', CONNECTIONS);
+	const raw = b.callRaw('openclash_status');
+	assert.ok(!raw.includes(SECRET), 'secret must not be in the reply');
+	const r = JSON.parse(raw);
+	assert.equal(r.present, true);
+	assert.equal(r.available, true);
+	assert.equal(r.enabled, true);
+	assert.equal(r.error, '');
+	assert.equal(r.node, '🇭🇰 香港 01');
+	assert.equal(r.node_type, 'Shadowsocks');
+	assert.equal(r.delay_ms, 88, 'latest history delay of the leaf node');
+	assert.equal(r.delay, 88);
+	assert.equal(r.proxy_mode, 'rule');
+	assert.equal(r.controller_port, 9090);
+	assert.equal(r.connections, 4);
+	assert.equal(r.ip_connections, 1);
+	assert.equal(r.connections_available, true);
+	assert.equal(r.download_total, 123456789);
+	assert.equal(r.upload_total, 987654);
+	assert.deepEqual(r.groups.map((g) => g.name),
+		['GLOBAL', '🚀 节点选择', '♻️ 自动选择']);
+	assert.equal(r.groups[2].delay_ms, -1, 'history delay 0 means failed test');
+	assert.deepEqual(r.domains, [
+		{ host: 'www.youtube.com', count: 2 },
+		{ host: 'api.github.com', count: 1 }
+	]);
+	assert.deepEqual(r.rules, [
+		{ rule: 'DomainSuffix', count: 2 },
+		{ rule: 'GeoSite', count: 1 },
+		{ rule: 'Match', count: 1 }
+	]);
+	assert.deepEqual(r.outbounds, [
+		{ name: '🇭🇰 香港 01', count: 2 },
+		{ name: 'DIRECT', count: 1 },
+		{ name: '🇯🇵 日本 01', count: 1 }
+	]);
+	const calls = b.curlLog();
+	assert.deepEqual(calls.map((c) => c.args[c.args.length - 1]),
+		['http://127.0.0.1:9090/proxies', 'http://127.0.0.1:9090/connections'],
+		'loopback controller only');
+	for (const c of calls) {
+		assert.ok(!c.args.join(' ').includes(SECRET),
+			'secret must not be in curl argv');
+		assert.ok(c.stdin.includes('Authorization: Bearer ' + SECRET),
+			'secret sent via curl config on stdin');
+	}
+});
+
+test('openclash_status: not installed, disabled, auth failure, unreachable', () => {
+	const absent = backend({ absent: ['openclash'] });
+	const r0 = absent.call('openclash_status');
+	assert.deepEqual(
+		{ p: r0.present, a: r0.available, e: r0.error, n: r0.node, d: r0.delay_ms },
+		{ p: false, a: false, e: 'not_installed', n: '', d: -1 });
+	assert.deepEqual(r0.groups, []);
+	assert.deepEqual(r0.domains, []);
+	assert.deepEqual(absent.curlLog(), []);
+
+	const disabled = backend();
+	seedOpenClash(disabled, { enable: '0' });
+	const r1 = disabled.call('openclash_status');
+	assert.deepEqual(
+		{ p: r1.present, a: r1.available, e: r1.error },
+		{ p: true, a: false, e: 'disabled' });
+	assert.deepEqual(disabled.curlLog(), [], 'disabled: controller not queried');
+
+	const auth = backend();
+	seedOpenClash(auth);
+	auth.setCurl(9090, '/proxies', '{"message":"Unauthorized"}', 401);
+	const raw = auth.callRaw('openclash_status');
+	assert.ok(!raw.includes(SECRET));
+	assert.equal(JSON.parse(raw).error, 'auth_failed');
+	assert.equal(JSON.parse(raw).available, false);
+
+	const down = backend();
+	seedOpenClash(down);
+	const r3 = down.call('openclash_status');
+	assert.equal(r3.error, 'unreachable');
+	assert.equal(r3.available, false);
+	assert.deepEqual(r3.domains, [], 'no fabricated distribution');
+});
+
+test('openclash_status falls back across UCI port options and survives /connections failure', () => {
+	const b = backend();
+	/* cn_dashboard_port points at something that is not a controller,
+	   the legacy cn_port is the real one */
+	seedOpenClash(b, { cn_dashboard_port: '7890', cn_port: '9091' });
+	b.setCurl(7890, '/proxies', '<html>proxy</html>', 200);
+	b.setCurl(9091, '/proxies', PROXIES);
+	b.setCurl(9091, '/connections', 'boom', 500);
+	const r = b.call('openclash_status');
+	assert.equal(r.available, true);
+	assert.equal(r.controller_port, 9091);
+	assert.equal(r.node, '🇭🇰 香港 01');
+	assert.equal(r.connections_available, false);
+	assert.equal(r.download_total, -1);
+	assert.deepEqual(r.domains, []);
+});
+
+test('remarks round-trip through prism UCI, clear on empty, validate input', () => {
+	const b = backend();
+	assert.deepEqual(b.call('remark_list'), { remarks: {}, count: 0 });
+	const note = '客厅电视 "大" \\ 备注';
+	assert.deepEqual(b.call('remark_set', { mac: 'AA:BB:CC:DD:EE:FF', note }),
+		{ mac: MAC, note, changed: true });
+	assert.equal(b.readState().committed.prism.remarks
+		.options.mac_aabbccddeeff, note);
+	assert.deepEqual(b.call('remark_set', { mac: MAC, note }),
+		{ mac: MAC, note, changed: false }, 'idempotent');
+	b.call('remark_set', { mac: '12:22:33:44:55:66', note: '手机' });
+	assert.deepEqual(b.call('remark_list'), {
+		remarks: { [MAC]: note, '12:22:33:44:55:66': '手机' }, count: 2
+	});
+	assert.deepEqual(b.call('remark_set', { mac: MAC, note: '  ' }),
+		{ mac: MAC, note: '', changed: true }, 'empty note clears');
+	assert.deepEqual(b.call('remark_list'),
+		{ remarks: { '12:22:33:44:55:66': '手机' }, count: 1 });
+	assert.deepEqual(b.call('remark_set', { mac: MAC, note: 'a\nb' }),
+		{ error: 'invalid_note' });
+	assert.deepEqual(b.call('remark_set', { mac: MAC, note: '备'.repeat(100) }),
+		{ error: 'invalid_note' }, 'byte length cap');
+	const staged = backend();
+	staged.seed('prism', 'dashboard', 'dashboard', { hero: '1' }, true);
+	assert.deepEqual(staged.call('remark_set', { mac: MAC, note: 'x' }),
+		{ error: 'staged_changes' });
+});
+
+test('oversized RPC input is rejected before parsing', () => {
+	const b = backend();
+	assert.deepEqual(
+		b.call('remark_set', { mac: MAC, note: 'x'.repeat(9000) }),
+		{ error: 'invalid' });
+});

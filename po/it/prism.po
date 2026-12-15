@@ -3,6 +3,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: it\n"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d / %d connected"
+msgstr "%d / %d connessi"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%d cores"
 msgstr "%d core"
@@ -12,6 +17,7 @@ msgstr "%d core"
 msgid "%d device"
 msgstr "%d dispositivo"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "%d devices"
@@ -21,18 +27,28 @@ msgstr "%d dispositivi"
 msgid "%d min"
 msgstr "%d min"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d min %d s"
+msgstr "%d min %d s"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "%d in Wi-Fi"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d s"
+msgstr "%d s"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "%d s average"
 msgstr "Media su %d s"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%dd %dh"
 msgstr "%d g %d h"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%dh %dm"
 msgstr "%d h %d min"
@@ -45,10 +61,12 @@ msgstr "%d s fa"
 msgid "%s device"
 msgstr "Dispositivo %s"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%s left"
 msgstr "%s rimanenti"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "+%d more"
@@ -86,6 +104,10 @@ msgstr "È disponibile una nuova versione."
 msgid "About this setting"
 msgstr "Informazioni su questa impostazione"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Access"
+msgstr "Accesso"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Add live traffic"
 msgstr "Aggiungi traffico in tempo reale"
@@ -105,6 +127,10 @@ msgstr "Aggiungi a Sistema"
 #: htdocs/luci-static/prism/prism.js
 msgid "Added"
 msgstr "Aggiunto"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "All clients"
+msgstr "Tutti i client"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "All settings"
@@ -130,6 +156,10 @@ msgstr "apk/opkg non ha traccia di questa installazione di Prism (ad esempio è 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Appearance"
 msgstr "Aspetto"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Apple ecosystem"
+msgstr "Ecosistema Apple"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Auto"
@@ -159,10 +189,23 @@ msgstr "Sfondo Bing del giorno attivato."
 msgid "Bing wallpaper refreshed."
 msgstr "Sfondo Bing aggiornato."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Block internet"
+msgstr "Blocca Internet"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Block this device from the internet and proxy paths."
+msgstr "Blocca questo dispositivo da Internet e dai percorsi proxy."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Blocked"
+msgstr "Bloccato"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Busy"
 msgstr "Occupato"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Cache"
 msgstr "Cache"
@@ -180,6 +223,7 @@ msgstr "Annulla"
 msgid "Center"
 msgstr "Centro"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
 msgid "CGNAT"
 msgstr "CGNAT"
@@ -228,9 +272,22 @@ msgstr "Rimuovi filtro"
 msgid "click to switch"
 msgstr "clic per cambiare"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Client groups (inferred)"
+msgstr "Gruppi client (dedotti)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Clients on this port"
+msgstr "Client su questa porta"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Close"
 msgstr "Chiudi"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Collapse branches"
+msgstr "Comprimi rami"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse panel to preview"
@@ -252,6 +309,7 @@ msgstr "Computer"
 msgid "Confirm update"
 msgstr "Conferma aggiornamento"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Connected"
 msgstr "Connesso"
@@ -264,6 +322,11 @@ msgstr "Connesso via Wi-Fi"
 msgid "Connection interrupted. Progress will resume when LuCI reconnects. %s"
 msgstr "Connessione interrotta. L’avanzamento riprenderà quando LuCI si ricollega. %s"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Connection type"
+msgstr "Tipo di connessione"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Connections"
 msgstr "Connessioni"
@@ -272,9 +335,25 @@ msgstr "Connessioni"
 msgid "Content width"
 msgstr "Larghezza contenuto"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Copied"
+msgstr "Copiato"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Copy"
+msgstr "Copia"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Copy %s"
+msgstr "Copia %s"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Core monitoring"
 msgstr "Monitoraggio principale"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Could not change internet access for %s. The previous state was restored."
+msgstr "Impossibile modificare l’accesso a Internet di %s. Lo stato precedente è stato ripristinato."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
@@ -295,6 +374,14 @@ msgstr "Sfondo di accesso attuale"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Current logo"
 msgstr "Logo attuale"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Current node"
+msgstr "Nodo corrente"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Current-period total"
+msgstr "Totale del periodo corrente"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Custom image"
@@ -347,6 +434,10 @@ msgstr "Predefinito"
 msgid "Default dashboard layout restored."
 msgstr "Layout predefinito della dashboard ripristinato."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Default gateway"
+msgstr "Gateway predefinito"
+
 #: htdocs/luci-static/prism/topology.js
 msgid "Default route"
 msgstr "Rotta predefinita"
@@ -359,6 +450,14 @@ msgstr "Menu semplice predefinito ripristinato."
 msgid "Details"
 msgstr "Dettagli"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Device"
+msgstr "Dispositivo"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Device remark"
+msgstr "Nota dispositivo"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Device speeds"
 msgstr "Velocità dei dispositivi"
@@ -367,23 +466,39 @@ msgstr "Velocità dei dispositivi"
 msgid "Device speeds use existing traffic statistics. Only traffic observed by this router is included."
 msgstr "La velocità usa le statistiche di traffico esistenti. Include solo il traffico osservato da questo router."
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "DHCP client"
 msgstr "Client DHCP"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "DHCP lease"
 msgstr "Lease DHCP"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "DHCP leases and host hints. May include offline devices."
+msgstr "Lease DHCP e indicazioni host. Può includere dispositivi offline."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Disabled"
+msgstr "Disattivato"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Discovered devices"
 msgstr "Dispositivi rilevati"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "DNS servers"
+msgstr "Server DNS"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Double NAT"
 msgstr "Doppio NAT"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Download"
@@ -401,13 +516,25 @@ msgstr "Mirror di download"
 msgid "Downloading update…"
 msgstr "Download dell’aggiornamento…"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Enabled"
+msgstr "Attivato"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
 msgstr "Inserisci un prefisso mirror HTTPS come https://mirror.example.com/ (solo lettere, cifre e . _ ~ % + -)."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Errors"
+msgstr "Errori"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand"
 msgstr "Espandi"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Expand branches"
+msgstr "Espandi rami"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand sidebar"
@@ -425,6 +552,15 @@ msgstr "Salvataggio del layout non riuscito."
 msgid "Failed to save menu."
 msgstr "Salvataggio del menu non riuscito."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Filter clients by this group (inferred)"
+msgstr "Filtra i client per questo gruppo (dedotto)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Filtered: %s"
+msgstr "Filtrato: %s"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Free"
 msgstr "Libera"
@@ -442,6 +578,14 @@ msgstr "Console di gioco"
 msgid "Gateway"
 msgstr "Gateway"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Gateway latency"
+msgstr "Latenza gateway"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Gateway policy"
+msgstr "Criterio gateway"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "GbE PHY"
 msgstr "PHY GbE"
@@ -449,6 +593,10 @@ msgstr "PHY GbE"
 #: htdocs/luci-static/prism/prism.js
 msgid "GitHub (opens in a new tab)"
 msgstr "GitHub (si apre in una nuova scheda)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Grouping is inferred from hostname and MAC OUI brand data; randomised MAC addresses may be misclassified."
+msgstr "Il raggruppamento è dedotto da nome host e dati marca OUI MAC; le MAC casuali possono essere classificate in modo errato."
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -466,6 +614,10 @@ msgstr "Alto"
 #: htdocs/luci-static/prism/prism.js
 msgid "Home Wi-Fi"
 msgstr "Wi-Fi casa"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Host hint"
+msgstr "Indicazione host"
 
 #: htdocs/luci-static/prism/topology.js
 msgid "Idle"
@@ -503,6 +655,14 @@ msgstr "Versione installata"
 msgid "Installing update…"
 msgstr "Installazione dell’aggiornamento…"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Interface details"
+msgstr "Dettagli interfaccia"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Interface information is unavailable."
+msgstr "Le informazioni sulle interfacce non sono disponibili."
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Interfaces"
 msgstr "Interfacce"
@@ -511,9 +671,18 @@ msgstr "Interfacce"
 msgid "Internet"
 msgstr "Internet"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Internet & Network"
 msgstr "Internet e rete"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Internet access blocked for %s."
+msgstr "Accesso a Internet bloccato per %s."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Internet access restored for %s."
+msgstr "Accesso a Internet ripristinato per %s."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Invalid content width setting."
@@ -569,6 +738,10 @@ msgstr "Lingua"
 msgid "Latest stable version"
 msgstr "Ultima versione stabile"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Lease"
+msgstr "Lease"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Left"
 msgstr "Sinistra"
@@ -577,14 +750,25 @@ msgstr "Sinistra"
 msgid "Light"
 msgstr "Chiaro"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Link"
+msgstr "Collegamento"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Live rate"
+msgstr "Velocità in tempo reale"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Live Traffic"
 msgstr "Traffico in tempo reale"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Load"
 msgstr "Carico"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Load average"
 msgstr "Carico medio"
@@ -621,6 +805,14 @@ msgstr "Logo"
 msgid "Logo saved."
 msgstr "Logo salvato."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Loss"
+msgstr "Perdita"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "MAC address"
+msgstr "Indirizzo MAC"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Manage"
 msgstr "Gestisci"
@@ -633,6 +825,7 @@ msgstr "Massimo %d voci di menu."
 msgid "May include offline devices."
 msgstr "Può includere dispositivi offline."
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Memory"
 msgstr "Memoria"
@@ -653,6 +846,10 @@ msgstr "Sposta su"
 msgid "Multi-WAN"
 msgstr "Multi-WAN"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "NAT type not tested"
+msgstr "Tipo NAT non testato"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Need more settings? Switch to"
 msgstr "Servono più impostazioni? Passa alla"
@@ -665,19 +862,38 @@ msgstr "Voce dei vicini"
 msgid "Network devices"
 msgstr "Dispositivi di rete"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Network topology"
 msgstr "Topologia di rete"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No clients recorded on this port."
+msgstr "Nessun client registrato su questa porta."
+
 #: htdocs/luci-static/prism/prism.js
 msgid "No configured pages are currently installed."
 msgstr "Nessuna delle pagine configurate è attualmente installata."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No data"
+msgstr "Nessun dato"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No data source"
+msgstr "Nessuna origine dati"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
 msgid "No default route"
 msgstr "Nessuna rotta predefinita"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No delay data"
+msgstr "Nessun dato di latenza"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No devices yet"
 msgstr "Ancora nessun dispositivo"
@@ -690,6 +906,11 @@ msgstr "Ancora nessun registro di installazione."
 msgid "No items in this group."
 msgstr "Nessuna voce in questo gruppo."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No MAC address"
+msgstr "Nessun indirizzo MAC"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching devices"
 msgstr "Nessun dispositivo corrispondente"
@@ -698,10 +919,23 @@ msgstr "Nessun dispositivo corrispondente"
 msgid "No matching pages."
 msgstr "Nessuna pagina corrispondente."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No per-client traffic source (nlbwmon or nft counters). Rates and totals are unavailable."
+msgstr "Nessuna fonte traffico per client (nlbwmon o contatori nft). Velocità e totali non disponibili."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No physical interfaces found"
+msgstr "Nessuna interfaccia fisica trovata"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "No wireless"
 msgstr "Nessun Wi-Fi"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Node delay"
+msgstr "Latenza nodo"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Normal"
 msgstr "Normale"
@@ -710,6 +944,7 @@ msgstr "Normale"
 msgid "Not checked"
 msgstr "Non controllato"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Not connected"
 msgstr "Non connesso"
@@ -718,6 +953,7 @@ msgstr "Non connesso"
 msgid "Not enough temporary storage or unable to create update files."
 msgstr "Spazio temporaneo insufficiente o impossibile creare i file di aggiornamento."
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Not installed"
 msgstr "Non installato"
@@ -726,6 +962,7 @@ msgstr "Non installato"
 msgid "Now"
 msgstr "Ora"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "of %s max"
 msgstr "su %s max"
@@ -749,14 +986,23 @@ msgstr "Offline"
 msgid "On"
 msgstr "Acceso"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Online"
 msgstr "Online"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Online clients"
+msgstr "Client online"
+
 #: htdocs/luci-static/prism/topology.js
 msgid "Open network"
 msgstr "Rete aperta"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Open the external NAT test in a new window"
+msgstr "Apri il test NAT esterno in una nuova finestra"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
@@ -766,9 +1012,21 @@ msgstr "Facoltativo. Se i download da GitHub sono lenti o bloccati, inserisci un
 msgid "Overview"
 msgstr "Panoramica"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Packets"
+msgstr "Pacchetti"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Password"
 msgstr "Password"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "PC / other"
+msgstr "PC / altro"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Per-client rates are averages over the last %s from %s; totals cover the current accounting period, not today."
+msgstr "Le velocità per client sono medie degli ultimi %s da %s; i totali coprono il periodo contabile corrente, non oggi."
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -779,6 +1037,11 @@ msgstr "Permesso negato. Dopo l’aggiornamento di Prism esci ed effettua di nuo
 msgid "Phone"
 msgstr "Telefono"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Physical interfaces"
+msgstr "Interfacce fisiche"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "PPPoE"
@@ -792,15 +1055,28 @@ msgstr "Preimpostazione"
 msgid "Printer"
 msgstr "Stampante"
 
+#: root/usr/share/luci/menu.d/luci-theme-prism.json
+msgid "Prism"
+msgstr "Prism"
+
+#: root/usr/share/luci/menu.d/luci-theme-prism.json
+msgid "Prism Dashboard"
+msgstr "Dashboard Prism"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Impostazioni del tema Prism"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Private"
 msgstr "Privato"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Private / randomised MAC"
+msgstr "MAC privata / casuale"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Pro"
@@ -809,6 +1085,14 @@ msgstr "Pro"
 #: htdocs/luci-static/prism/prism.js
 msgid "Pro mode"
 msgstr "modalità Pro"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "QoS is not connected yet"
+msgstr "QoS non ancora collegato"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "QoS is not connected yet: it needs an SQM/QoS backend policy, so this switch is disabled and changes nothing."
+msgstr "QoS non è ancora collegato: serve un criterio backend SQM/QoS, quindi questo interruttore è disabilitato e non cambia nulla."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Randomised MAC address"
@@ -838,6 +1122,26 @@ msgstr "Le note di rilascio appariranno dopo il controllo."
 msgid "Reload page"
 msgstr "Ricarica pagina"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Remark kept for this session only."
+msgstr "Nota conservata solo per questa sessione."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Remark kept in this browser only; the router backend did not accept it."
+msgstr "Nota conservata solo in questo browser; il backend del router non l’ha accettata."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Remark saved on the router."
+msgstr "Nota salvata sul router."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Remark saved."
+msgstr "Nota salvata."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Remarks are saved on the router when the backend is available; otherwise they stay in this browser."
+msgstr "Le note sono salvate sul router quando il backend è disponibile; altrimenti restano in questo browser."
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Remove"
 msgstr "Rimuovi"
@@ -855,10 +1159,23 @@ msgstr "Risorse"
 msgid "Restore default"
 msgstr "Ripristina predefinito"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Role"
+msgstr "Ruolo"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Router core"
+msgstr "Nucleo del router"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Router overview"
 msgstr "Panoramica router"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Running"
+msgstr "In esecuzione"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Save"
@@ -880,6 +1197,10 @@ msgstr "Salvato. I download usano direttamente GitHub."
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Saving…"
 msgstr "Salvataggio…"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Search clients"
+msgstr "Cerca client"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Search pages or plugins…"
@@ -921,6 +1242,7 @@ msgstr "Menu semplice"
 msgid "Since %s"
 msgstr "Dal %s"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Since boot"
 msgstr "Dall’avvio"
@@ -928,6 +1250,10 @@ msgstr "Dall’avvio"
 #: htdocs/luci-static/prism/prism.js
 msgid "Smart device"
 msgstr "Dispositivo smart"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Smart QoS rate limiting"
+msgstr "Limitazione QoS intelligente"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Software"
@@ -949,14 +1275,28 @@ msgstr "Standard mantiene una larghezza massima uniforme su tutte le pagine (124
 msgid "Stat tiles"
 msgstr "Indicatori"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Static address"
 msgstr "Indirizzo statico"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Static lease"
+msgstr "Lease statico"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Stopped"
+msgstr "Arrestato"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Storage"
 msgstr "Archiviazione"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Swap"
+msgstr "Swap"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the simple menu."
@@ -966,13 +1306,22 @@ msgstr "Passa al tema Prism per personalizzare il menu semplice."
 msgid "System"
 msgstr "Sistema"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "System resources"
+msgstr "Risorse di sistema"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Tablet"
 msgstr "Tablet"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Temperature"
 msgstr "Temperatura"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Test NAT"
+msgstr "Testa NAT"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "The default logo is restored."
@@ -1001,6 +1350,10 @@ msgstr "Il gestore pacchetti non è riuscito a completare l’installazione. Ved
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "The package was installed, but restoring theme preferences failed. Check System → Language and Style."
 msgstr "Il pacchetto è stato installato, ma il ripristino delle preferenze del tema non è riuscito. Controlla Sistema → Lingua e stile."
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "The Prism dashboard could not be loaded."
+msgstr "Impossibile caricare la dashboard Prism."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "The release changed, expired, or is no longer newer. Check for updates again."
@@ -1042,14 +1395,17 @@ msgstr "Impossibile accedere all’archivio dello stato di aggiornamento."
 msgid "Unavailable"
 msgstr "Non disponibile"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Unknown"
 msgstr "Sconosciuto"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Unknown device"
 msgstr "Dispositivo sconosciuto"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Unmanaged"
@@ -1079,6 +1435,7 @@ msgstr "Aggiorna Prism"
 msgid "Updates"
 msgstr "Aggiornamenti"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Upload"
@@ -1100,6 +1457,7 @@ msgstr "Carica logo…"
 msgid "Upstream gateway"
 msgstr "Gateway upstream"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Uptime"
@@ -1109,6 +1467,7 @@ msgstr "Tempo di attività"
 msgid "Use Prism as the homepage"
 msgstr "Usa Prism come pagina iniziale"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Used"
 msgstr "Usata"
@@ -1145,14 +1504,17 @@ msgstr "Vedi dispositivi"
 msgid "View releases on GitHub"
 msgstr "Vedi le release su GitHub"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Waiting for next sample"
 msgstr "In attesa del prossimo campione"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IP"
 msgstr "IP WAN"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IPv6"
 msgstr "IPv6 WAN"
@@ -1169,10 +1531,12 @@ msgstr "Posizione meteo salvata: %s"
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
 msgstr "Dove si trova la scheda nella pagina di accesso. Sugli schermi stretti resta sempre centrata."
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Wired"
 msgstr "Cablato"
@@ -1180,6 +1544,10 @@ msgstr "Cablato"
 #: htdocs/luci-static/prism/prism.js
 msgid "Wireless"
 msgstr "Wireless"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Xiaomi smart home"
+msgstr "Casa intelligente Xiaomi"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "You are using the latest version."

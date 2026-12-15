@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="theme-color" content="#f2f2f7">
+	<meta name="description" content="Prism dashboard preview with simulated data. No router is connected.">
+	<title>仪表盘 — Prism 预览（模拟数据）</title>
+	<script src="lang.js" data-i18n="../htdocs/luci-static/prism/i18n/"></script>
+	<link rel="stylesheet" href="../htdocs/luci-static/prism/prism.css">
+	<link rel="stylesheet" href="demo.css">
+	<link rel="icon" href="../htdocs/luci-static/prism/logo.svg" type="image/svg+xml">
+	<script src="../htdocs/luci-static/prism/prism.js"></script>
+	<script src="../htdocs/luci-static/prism/topology.js"></script>
+	<script src="mock.js"></script>
+	<script src="../htdocs/luci-static/prism/dashboard.js"></script>
+	<style>
+		/* Preview-only shell. Colours and surfaces come from prism.css tokens;
+		   the dashboard itself is styled by the theme (styles/20-*.css). */
+		.pd-preview { max-width: var(--cb-content-max, 1280px); margin: 0 auto; padding: 20px clamp(14px, 3vw, 32px) 40px; }
+		.pd-preview-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 14px; }
+		.pd-preview-head h1 { margin: 0; font-size: 22px; }
+		.pd-preview-head p { margin: 4px 0 0; color: var(--cb-text-2); font-size: 13px; }
+		.pd-preview-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+		.pd-preview-mock { padding: 3px 10px; border: 1px solid var(--cb-border); border-radius: 999px; color: var(--cb-accent); background: var(--cb-accent-t); font-size: 12px; font-weight: 600; white-space: nowrap; }
+		.pd-preview-error { padding: 14px 16px; border: 1px solid var(--cb-border); border-radius: var(--cb-radius-md); color: var(--cb-text-2); background: var(--cb-card-2); }
+	</style>
+</head>
+<body class="lang_zh_Hans" data-page="admin-prism-dashboard">
+	<main class="pd-preview">
+		<div class="demo-banner">
+			<span><strong>PRISM DASHBOARD 预览</strong>本页为预览模拟数据（mock provider），未连接路由器，所有数值均为演示用途。 Simulated preview data only — no router connected.</span>
+			<div class="demo-links"><a href="index.html">概览预览</a></div>
+		</div>
+
+		<header class="pd-preview-head">
+			<div>
+				<h1>仪表盘</h1>
+				<p>admin/prism/dashboard · 预览模拟数据</p>
+			</div>
+			<div class="pd-preview-tools">
+				<span class="pd-preview-mock">模拟数据 MOCK</span>
+				<button type="button" class="btn" id="pd-theme-toggle" aria-pressed="false">深色模式</button>
+			</div>
+		</header>
+
+		<noscript><div class="alert-message warning">请启用 JavaScript 以体验 Prism 仪表盘预览。 Enable JavaScript to explore this preview.</div></noscript>
+		<div id="prism-dashboard" aria-busy="true"><p>正在加载预览模拟数据…</p></div>
+	</main>
+
+	<script>
+	(function () {
+		'use strict';
+
+		/* Deep/light toggle: the theme's existing mechanism (see
+		   preview/index.html) is prism.js appearance, which flips
+		   html[data-darkmode="true|false"] — the attribute the
+		   :root[data-darkmode="true"] tokens key off. Prefer that API;
+		   fall back to setting the attribute directly. */
+		var root = document.documentElement;
+		var toggle = document.getElementById('pd-theme-toggle');
+		function isDark() { return root.getAttribute('data-darkmode') === 'true'; }
+		function syncToggle() {
+			toggle.setAttribute('aria-pressed', isDark() ? 'true' : 'false');
+			toggle.textContent = isDark() ? '浅色模式' : '深色模式';
+		}
+		function setTheme(mode) {
+			if (window.Carbon && window.Carbon.appearance && typeof window.Carbon.appearance.set === 'function')
+				window.Carbon.appearance.set(mode);
+			else {
+				root.setAttribute('data-appearance', mode);
+				root.setAttribute('data-darkmode', mode === 'dark' ? 'true' : 'false');
+			}
+			syncToggle();
+		}
+		var requested = new URLSearchParams(location.search).get('theme');
+		if (requested === 'dark' || requested === 'light')
+			setTheme(requested);
+		else
+			syncToggle();
+		toggle.addEventListener('click', function () { setTheme(isDark() ? 'light' : 'dark'); });
+
+		/* Mock provider: reuse the overview preview's ubus-shaped mock
+		   (preview/mock.js) so counters tick like the real thing, plus
+		   aliases/snapshot for dashboard-shaped consumers. Everything
+		   here is simulated preview data. */
+		var base = (window.CarbonPreview && window.CarbonPreview.provider) || {};
+		/* Simulated state for the completed modules (grouping, access,
+		   per-client rates, block switch, remarks, gateway/OpenClash
+		   latency, connection distribution). All values are mock. */
+		var mockT0 = Date.now();
+		var mockBlocks = { 'f4:64:12:3d:c2:19': true };
+		var mockRemarks = { 'a6:83:e7:2c:91:0f': '我的手机（模拟备注）' };
+		function mockInterfaces(list) {
+			return (list || []).map(function (i) {
+				var out = Object.assign({}, i);
+				if (out.interface === 'wan')
+					out['dns-server'] = ['223.5.5.5', '119.29.29.29'];
+				if (out.interface === 'wan6') {
+					out['dns-server'] = ['2400:3200::1'];
+					out['ipv6-prefix'] = [{ address: '240e:390:4a10::', mask: 56 }];
+				}
+				return out;
+			});
+		}
+		function mockDeviceTraffic(leases) {
+			var elapsed = (Date.now() - mockT0) / 1000;
+			var rows = ((leases && leases.dhcp_leases) || []).map(function (l, i) {
+				var wave = 0.6 + 0.4 * Math.sin(elapsed / 7 + i * 1.7);
+				var downRate = (9 - Math.min(i, 8)) * 42000 * wave;
+				var upRate = (9 - Math.min(i, 8)) * 6500 * (1.4 - wave);
+				return [l.macaddr,
+					Math.round((i + 2) * 380 * 1024 * 1024 + downRate * elapsed),
+					Math.round((i + 2) * 42 * 1024 * 1024 + upRate * elapsed)];
+			});
+			return {
+				source: 'nlbwmon (mock)', interval: 5,
+				sampledAt: Date.now(),
+				columns: ['mac', 'rx_bytes', 'tx_bytes'], data: rows
+			};
+		}
+		function mockOpenClash() {
+			var elapsed = (Date.now() - mockT0) / 1000;
+			return {
+				present: true, running: true, enabled: true,
+				mode: 'rule', en_mode: 'TUN',
+				node: 'HK-IPLC-01 (mock)', delay: 28,
+				rx_bytes: Math.round(8.4 * 1024 * 1024 * 1024 + elapsed * 520000),
+				tx_bytes: Math.round(1.1 * 1024 * 1024 * 1024 + elapsed * 86000),
+				connections_available: true, connections: 800,
+				outbounds: [
+					{ name: 'HK-IPLC-01', count: 412 },
+					{ name: 'JP-Tokyo-02', count: 186 },
+					{ name: 'DIRECT', count: 202 }
+				],
+				rules: [
+					{ rule: 'DomainSuffix', count: 356 },
+					{ rule: 'GeoIP', count: 244 },
+					{ rule: 'Match', count: 200 }
+				],
+				domains: [
+					{ host: 'example.com', count: 96 },
+					{ host: 'cdn.example.net', count: 71 },
+					{ host: 'api.example.org', count: 54 }
+				]
+			};
+		}
+		var provider = Object.assign({}, base, {
+			mock: true,
+			preview: true,
+			source: 'preview-mock',
+			system: function () { return base.info(); },
+			clients: function () { return base.leases(); },
+			traffic: function () { return base.devStats(); },
+			setClientBlock: function (mac, blocked) {
+				if (blocked) mockBlocks[mac] = true; else delete mockBlocks[mac];
+				return Promise.resolve({ ok: true, mock: true });
+			},
+			getClientBlocks: function () {
+				return Promise.resolve({ blocked: Object.keys(mockBlocks) });
+			},
+			setRemark: function (mac, note) {
+				if (note) mockRemarks[mac] = note; else delete mockRemarks[mac];
+				return Promise.resolve({ ok: true, mock: true });
+			},
+			snapshot: function () {
+				return Promise.all([
+					base.board(), base.info(), base.interfaces(), base.leases(),
+					base.wireless(), base.conntrack(), base.temperatures(),
+					base.allDevices(), base.hostHints(), base.cpuStat(),
+					base.stations(['phy0-ap0', 'phy1-ap0']), base.topologyWired()
+				]).then(function (r) {
+					return {
+						mock: true,
+						board: r[0], info: r[1],
+						interfaces: mockInterfaces(r[2]),
+						leases: r[3], devices: r[7],
+						wireless: r[4], conntrack: r[5],
+						temperatures: (r[6] || []).concat([
+							{ name: 'nvme', value: 41800 }
+						]),
+						hostHints: r[8], cpuStat: r[9],
+						stations: r[10], topologyWired: r[11],
+						deviceTraffic: mockDeviceTraffic(r[3]),
+						openclash: mockOpenClash(),
+						gatewayLatency: {
+							latency_ms: 2, loss: 0, samples: 5, received: 5,
+							target: '100.64.0.1'
+						},
+						clientBlocks: { blocked: Object.keys(mockBlocks) },
+						remarks: { remarks: Object.assign({}, mockRemarks) }
+					};
+				});
+			}
+		});
+		provider.data = provider.snapshot;
+		provider.fetch = provider.snapshot;
+		provider.load = provider.snapshot;
+
+		var el = document.getElementById('prism-dashboard');
+		if (!window.PrismDashboard || typeof window.PrismDashboard.mount !== 'function') {
+			el.innerHTML = '<div class="pd-preview-error">dashboard.js 未加载或未提供 window.PrismDashboard.mount，无法渲染预览（模拟数据）。</div>';
+			el.setAttribute('aria-busy', 'false');
+			return;
+		}
+		try {
+			el.innerHTML = '';
+			window.PrismDashboard.mount(el, provider);
+		} catch (error) {
+			el.innerHTML = '<div class="pd-preview-error">仪表盘预览渲染失败（模拟数据），请查看控制台。</div>';
+			console.error(error);
+		} finally {
+			el.setAttribute('aria-busy', 'false');
+		}
+	})();
+	</script>
+</body>
+</html>

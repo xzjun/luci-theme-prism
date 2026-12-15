@@ -22,6 +22,8 @@ OUT_DIR = ROOT / 'htdocs' / 'luci-static' / 'prism' / 'i18n'
 SOURCES = [
     'htdocs/luci-static/prism/prism.js',
     'htdocs/luci-static/prism/topology.js',
+    'htdocs/luci-static/prism/dashboard.js',
+    'htdocs/luci-static/resources/view/prism/dashboard.js',
     'htdocs/luci-static/resources/menu-prism.js',
     'htdocs/luci-static/resources/view/system/prism-update.js',
 ]
