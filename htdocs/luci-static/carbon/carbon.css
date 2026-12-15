@@ -973,6 +973,23 @@ body.cb-login {
 		inset 0 -1px 1px rgba(255, 255, 255, calc(.45 * var(--lg-card-opacity)));
 	--lg-card-edge: linear-gradient(145deg, rgba(255, 255, 255, calc(.98 * var(--lg-card-opacity))), rgba(255, 255, 255, calc(.45 * var(--lg-card-opacity))) 50%, rgba(210, 224, 255, calc(.85 * var(--lg-card-opacity))));
 	--lg-glare: rgba(255, 255, 255, calc(.22 * var(--lg-card-opacity)));
+	/* Edge refraction ring: deliberately NOT scaled down with card
+	   opacity — the thicker the glass looks, the more transparent the
+	   card is (reference shots are near-fully transparent with a
+	   strong bent edge). Strength grows as opacity drops. */
+	--lg-refract-strength: calc(.4 + .6 * (1 - var(--lg-card-opacity)));
+	--lg-refract-ring: conic-gradient(from 215deg,
+		rgba(255, 255, 255, .6), rgba(186, 230, 253, .22) 18%,
+		rgba(255, 255, 255, .06) 38%, rgba(245, 208, 254, .18) 55%,
+		rgba(255, 255, 255, .5) 72%, rgba(191, 219, 254, .25) 88%,
+		rgba(255, 255, 255, .6));
+	--lg-refract-shadow:
+		inset 0 0 0 1px rgba(255, 255, 255, .65),
+		inset 0 2px 7px rgba(255, 255, 255, .55),
+		inset 0 -2px 7px rgba(96, 165, 250, .35),
+		inset 2px 0 7px rgba(251, 113, 133, .13),
+		inset -2px 0 7px rgba(56, 189, 248, .17),
+		inset 0 0 20px rgba(255, 255, 255, .22);
 	--lg-field-bg: rgba(255, 255, 255, calc(.72 * var(--lg-field-scale)));
 	--lg-field-bg-focus: rgba(255, 255, 255, calc(.96 * var(--lg-field-scale)));
 	--lg-field-border: rgba(15, 23, 42, calc(.08 * var(--lg-border-scale)));
@@ -1024,6 +1041,18 @@ html.dark body.cb-login {
 		inset 0 -1px 1px rgba(145, 168, 255, calc(.14 * var(--lg-card-opacity)));
 	--lg-card-edge: linear-gradient(135deg, rgba(175, 215, 255, calc(.62 * var(--lg-card-opacity))), rgba(255, 255, 255, calc(.14 * var(--lg-card-opacity))) 36%, rgba(190, 155, 255, calc(.36 * var(--lg-card-opacity))) 72%, rgba(235, 175, 255, calc(.65 * var(--lg-card-opacity))));
 	--lg-glare: rgba(185, 210, 255, calc(.14 * var(--lg-card-opacity)));
+	--lg-refract-ring: conic-gradient(from 215deg,
+		rgba(224, 242, 254, .55), rgba(125, 211, 252, .22) 18%,
+		rgba(255, 255, 255, .04) 38%, rgba(216, 180, 254, .2) 55%,
+		rgba(255, 255, 255, .45) 72%, rgba(165, 180, 252, .25) 88%,
+		rgba(224, 242, 254, .55));
+	--lg-refract-shadow:
+		inset 0 0 0 1px rgba(224, 242, 254, .55),
+		inset 0 2px 7px rgba(186, 230, 253, .45),
+		inset 0 -2px 7px rgba(99, 102, 241, .45),
+		inset 2px 0 7px rgba(244, 114, 182, .14),
+		inset -2px 0 7px rgba(56, 189, 248, .19),
+		inset 0 0 20px rgba(147, 197, 253, .18);
 	--lg-field-bg: rgba(255, 255, 255, calc(.07 * var(--lg-field-scale)));
 	--lg-field-bg-focus: rgba(255, 255, 255, calc(.11 * var(--lg-field-scale)));
 	--lg-field-border: rgba(255, 255, 255, calc(.15 * var(--lg-border-scale)));
@@ -1147,6 +1176,10 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	z-index: 3;
 	width: 100%;
 	max-width: 392px;
+	/* Tilt/shake transform the wrap, not the card, so the sibling
+	   refraction layer (Chromium backdrop displacement) stays glued
+	   to the card edge while it moves. */
+	transition: transform .2s ease-out;
 }
 .cb-login-card {
 	position: relative;
@@ -1161,8 +1194,7 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	backdrop-filter: blur(calc(42px * var(--lg-card-opacity))) saturate(calc(100% + 85% * var(--lg-card-opacity)));
 	transition:
 		background .55s cubic-bezier(.22, 1, .36, 1),
-		box-shadow .55s cubic-bezier(.22, 1, .36, 1),
-		transform .2s ease-out;
+		box-shadow .55s cubic-bezier(.22, 1, .36, 1);
 }
 .cb-login-card::before {
 	content: "";
@@ -1171,6 +1203,49 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	border-radius: 32px;
 	padding: 1.5px;
 	background: var(--lg-card-edge);
+	-webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+	mask-composite: exclude;
+	pointer-events: none;
+}
+/* Thick-glass edge refraction, CSS layer (every browser, incl.
+   Safari/iOS which cannot do backdrop-filter: url()): a chromatic
+   conic ring masked to the outer ~16px, blurred so it reads as bent
+   light with red/blue fringing, plus inset highlight/shade lines.
+   Chromium additionally gets a real SVG-displacement layer
+   (.cb-lg-refraction, added by JS) on top of this. */
+.cb-login-card::after {
+	content: "";
+	position: absolute;
+	inset: -4px;
+	z-index: 1;
+	border-radius: 36px;
+	padding: 20px;
+	background: var(--lg-refract-ring);
+	box-shadow: var(--lg-refract-shadow);
+	opacity: var(--lg-refract-strength);
+	filter: blur(6px) saturate(1.35);
+	-webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+	mask-composite: exclude;
+	pointer-events: none;
+}
+/* Real edge refraction (Chromium only, element injected by JS):
+   sibling of the card — a child could not sample the wallpaper,
+   the card's own backdrop-filter makes it a backdrop root. Masked
+   to the outer 18px so the centre is never distorted; the SVG
+   displacement map bends the backdrop outward like a bevel and
+   splits R/G/B scales for chromatic aberration. */
+.cb-lg-refraction {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	border-radius: 32px;
+	padding: 18px;
+	box-sizing: border-box;
+	clip-path: inset(0 round 32px);
 	-webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
 	-webkit-mask-composite: xor;
 	mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -1187,7 +1262,7 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	background: radial-gradient(circle 280px at var(--mx, 50%) var(--my, 30%), var(--lg-glare), transparent 75%);
 }
 .cb-login-card:hover .cb-lg-glare { opacity: 1; }
-.cb-login-card.cb-lg-shake { animation: cb-lg-shake .38s ease-in-out; }
+.cb-login-wrap.cb-lg-shake { animation: cb-lg-shake .38s ease-in-out; }
 @keyframes cb-lg-shake {
 	0%, 100% { transform: translateX(0); }
 	20%, 60% { transform: translateX(-6px); }
@@ -1723,8 +1798,9 @@ body.cb-login-left {
 @media (prefers-reduced-motion: reduce) {
 	.cb-lg-wave,
 	.cb-login-bg-img,
-	.cb-login-card.cb-lg-shake { animation: none; }
+	.cb-login-wrap.cb-lg-shake { animation: none; }
 	.cb-lg-wallpaper,
+	.cb-login-wrap,
 	.cb-login-card,
 	.cb-lg-capsule-thumb,
 	.cb-lg-lang-thumb { transition: none; }

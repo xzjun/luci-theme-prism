@@ -5581,6 +5581,102 @@
 		const card = document.getElementById('maincontent');
 		if (!card || !document.body.classList.contains('cb-login')) return;
 		document.body.classList.add('cb-lg-enhanced');
+		const wrap = card.parentElement;
+
+		/* --- thick-glass edge refraction (Chromium enhancement) ---
+		   Safari/iOS cannot do backdrop-filter: url(), so they keep
+		   the CSS chromatic ring (.cb-login-card::after). Chromium
+		   gets a sibling layer whose backdrop is bent by an SVG
+		   feDisplacementMap: the map encodes the rounded-rect edge
+		   normal, strongest at the rim and fading over ~22px, so
+		   only the edge band refracts and the centre is untouched.
+		   R/G/B use slightly different scales for chromatic
+		   aberration. The map is generated locally (no assets) at
+		   half resolution and regenerated when the card resizes
+		   (left-panel mode, rotation, window resize). */
+		const setupRefraction = () => {
+			if (!wrap || !window.CSS || !CSS.supports ||
+			    !CSS.supports('backdrop-filter', 'url(#cb-lg-refract)')) return;
+			const NS = 'http://www.w3.org/2000/svg';
+			const svg = document.createElementNS(NS, 'svg');
+			svg.setAttribute('width', '0');
+			svg.setAttribute('height', '0');
+			svg.setAttribute('aria-hidden', 'true');
+			svg.style.position = 'absolute';
+			const chan = (id, scale, matrix) =>
+				'<feDisplacementMap in="SourceGraphic" in2="map" scale="' + scale +
+				'" xChannelSelector="R" yChannelSelector="G" result="d' + id + '"/>' +
+				'<feColorMatrix in="d' + id + '" type="matrix" values="' + matrix +
+				'" result="c' + id + '"/>';
+			svg.innerHTML =
+				'<filter id="cb-lg-refract" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+				'<feImage id="cb-lg-refract-map" result="map" preserveAspectRatio="none"/>' +
+				chan('r', 38, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0') +
+				chan('g', 44, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0') +
+				chan('b', 50, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0') +
+				'<feComposite in="cr" in2="cg" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="crg"/>' +
+				'<feComposite in="crg" in2="cb" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/>' +
+				'</filter>';
+			document.body.appendChild(svg);
+			const layer = document.createElement('div');
+			layer.className = 'cb-lg-refraction';
+			layer.setAttribute('aria-hidden', 'true');
+			wrap.appendChild(layer);
+			/* Some engines claim support but drop the value; verify
+			   before keeping the layer, else CSS ring alone shows. */
+			layer.style.backdropFilter = 'url(#cb-lg-refract) saturate(1.35) contrast(1.04)';
+			if (!layer.style.backdropFilter) { layer.remove(); svg.remove(); return; }
+			const feImage = svg.querySelector('#cb-lg-refract-map');
+			const sdf = (x, y, w, h, r) => {
+				const qx = Math.abs(x - w / 2) - (w / 2 - r);
+				const qy = Math.abs(y - h / 2) - (h / 2 - r);
+				return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) +
+					Math.min(Math.max(qx, qy), 0) - r;
+			};
+			let lastW = 0, lastH = 0, timer = 0;
+			const render = () => {
+				const w = card.offsetWidth, h = card.offsetHeight;
+				if (!w || !h || (Math.abs(w - lastW) < 2 && Math.abs(h - lastH) < 2)) return;
+				lastW = w; lastH = h;
+				const s = 0.5, r = 32, band = 22;
+				const c = document.createElement('canvas');
+				c.width = Math.max(2, Math.round(w * s));
+				c.height = Math.max(2, Math.round(h * s));
+				const ctx = c.getContext('2d');
+				const img = ctx.createImageData(c.width, c.height);
+				for (let j = 0; j < c.height; j++) {
+					for (let i = 0; i < c.width; i++) {
+						const px = (i + .5) / s, py = (j + .5) / s;
+						const d = -sdf(px, py, w, h, r); /* depth from rim */
+						let nx = 0, ny = 0, mag = 0;
+						if (d < band) {
+							nx = sdf(px + 1, py, w, h, r) - sdf(px - 1, py, w, h, r);
+							ny = sdf(px, py + 1, w, h, r) - sdf(px, py - 1, w, h, r);
+							const l = Math.hypot(nx, ny) || 1;
+							nx /= l; ny /= l;
+							mag = Math.pow(Math.max(0, 1 - d / band), 1.5) * .5;
+						}
+						const idx = (j * c.width + i) * 4;
+						img.data[idx] = 128 + nx * mag * 255;
+						img.data[idx + 1] = 128 + ny * mag * 255;
+						img.data[idx + 2] = 128;
+						img.data[idx + 3] = 255;
+					}
+				}
+				ctx.putImageData(img, 0, 0);
+				feImage.setAttribute('href', c.toDataURL());
+				feImage.setAttribute('width', w);
+				feImage.setAttribute('height', h);
+			};
+			render();
+			if (window.ResizeObserver) {
+				new ResizeObserver(() => {
+					clearTimeout(timer);
+					timer = setTimeout(render, 150);
+				}).observe(card);
+			}
+		};
+		try { setupRefraction(); } catch (e) { /* CSS ring remains */ }
 
 		const savedLang = store.get('carbon.login.lang', '');
 		let lang = (savedLang === 'zh' || savedLang === 'en')
@@ -5672,7 +5768,7 @@
 				form.insertBefore(fields, form.firstChild);
 				if (alert) {
 					fields.appendChild(alert);
-					card.classList.add('cb-lg-shake');
+					if (wrap) wrap.classList.add('cb-lg-shake');
 				}
 				if (actions) form.appendChild(actions);
 				card.classList.add('cb-lg-enhanced');
@@ -5870,10 +5966,11 @@
 				card.style.setProperty('--my', y + 'px');
 				const rotateY = ((x / rect.width) - .5) * 4;
 				const rotateX = ((y / rect.height) - .5) * -4;
-				card.style.transform = 'perspective(1100px) rotateX(' + rotateX.toFixed(2) + 'deg) rotateY(' + rotateY.toFixed(2) + 'deg)';
+				/* Tilt the wrap so the refraction layer follows. */
+				if (wrap) wrap.style.transform = 'perspective(1100px) rotateX(' + rotateX.toFixed(2) + 'deg) rotateY(' + rotateY.toFixed(2) + 'deg)';
 			});
 			card.addEventListener('mouseleave', () => {
-				card.style.transform = 'perspective(1100px) rotateX(0deg) rotateY(0deg)';
+				if (wrap) wrap.style.transform = 'perspective(1100px) rotateX(0deg) rotateY(0deg)';
 			});
 		}
 

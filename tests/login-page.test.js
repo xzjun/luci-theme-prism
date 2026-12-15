@@ -148,6 +148,32 @@ test('login card opacity setting scales the glass, fields keep a floor', () => {
 	assert.match(css, /--lg-seg-scale: calc\(\.35 \+ \.65 \* var\(--lg-card-opacity\)\);/);
 });
 
+test('thick-glass edge refraction: CSS ring everywhere, SVG displacement on Chromium', () => {
+	/* CSS fallback ring (Safari/iOS): chromatic conic gradient masked
+	   to the edge band, strength grows as card opacity drops so the
+	   rim stays visible at opacity 0 */
+	assert.match(css, /--lg-refract-strength: calc\(\.4 \+ \.6 \* \(1 - var\(--lg-card-opacity\)\)\);/);
+	assert.match(css, /--lg-refract-ring: conic-gradient\(from 215deg/);
+	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?--lg-refract-ring: conic-gradient/);
+	assert.match(css, /\.cb-login-card::after \{[\s\S]*?background: var\(--lg-refract-ring\);[\s\S]*?opacity: var\(--lg-refract-strength\);[\s\S]*?mask-composite: exclude;/);
+	assert.match(css, /--lg-refract-shadow:[\s\S]*?inset 2px 0 7px rgba\(251, 113, 133/);
+	/* Chromium layer: sibling overlay masked to the outer 18px */
+	assert.match(css, /\.cb-lg-refraction \{[\s\S]*?padding: 18px;[\s\S]*?clip-path: inset\(0 round 32px\);[\s\S]*?pointer-events: none;/);
+	/* JS: feature-detected, locally generated displacement map,
+	   per-channel scales for chromatic aberration, resize-aware */
+	const login = js.slice(js.indexOf('initLoginPage'));
+	assert.ok(login.includes("CSS.supports('backdrop-filter', 'url(#cb-lg-refract)')"));
+	assert.ok(login.includes('feDisplacementMap') && login.includes('feColorMatrix'));
+	assert.ok(login.includes("layer.className = 'cb-lg-refraction'"));
+	assert.ok(login.includes('wrap.appendChild(layer)'), 'sibling of card, not child');
+	assert.ok(login.includes('ResizeObserver'));
+	assert.ok(login.includes('c.toDataURL()'), 'map generated locally, no external asset');
+	/* tilt/shake move the wrap so the refraction layer follows */
+	assert.ok(login.includes('wrap.style.transform'));
+	assert.ok(login.includes("wrap.classList.add('cb-lg-shake')"));
+	assert.match(css, /\.cb-login-wrap\.cb-lg-shake \{ animation: cb-lg-shake/);
+});
+
 test('version is 1.2.9-r1 everywhere', () => {
 	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.9$/m);
 	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.9-r1');
