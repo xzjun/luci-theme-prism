@@ -5680,14 +5680,28 @@
 			   as belt and braces. Non-Chromium engines with a photo
 			   background get the clone pseudo-refraction instead;
 			   silk mode keeps the CSS lens. */
-			const isChromium = !!navigator.userAgentData;
+			/* userAgentData is a SecureContext API: on the plain-http
+			   LAN login page (http://192.168.x.x) desktop Chrome does
+			   not expose it, which wrongly sent Windows Chrome down
+			   the clone path. Fall back to the UA token, excluding
+			   the iOS browsers (CriOS/EdgiOS/OPiOS/FxiOS are WebKit
+			   underneath despite the brand). */
+			const ua = navigator.userAgent || '';
+			const isChromium = !!navigator.userAgentData ||
+				(/(?:Chrome|Chromium|Edg|OPR)\//.test(ua) &&
+					!/(?:CriOS|EdgiOS|OPiOS|FxiOS)\//.test(ua));
+			/* Clone geometry differs by engine (diagnostic page,
+			   verified on iPad + Windows Chrome): WebKit reads the
+			   feImage size as bbox fractions (1x1 = whole clone),
+			   Gecko reads pixels like Chromium. */
+			const isWebKit = /AppleWebKit\//.test(ua) && !isChromium;
 			const bgImg = document.querySelector('.cb-login-bg-img');
 			const bgUrl = bgImg && bgImg.getAttribute('data-bg-url');
 			const useBackdrop = isChromium && window.CSS && CSS.supports &&
 				CSS.supports('backdrop-filter', 'url(#liquidGlassFilter)');
 			if (!useBackdrop && !bgUrl) return;
 			const NS = 'http://www.w3.org/2000/svg';
-			const svg = document.createElementNS(NS, 'svg');
+			let svg = document.createElementNS(NS, 'svg');
 			svg.setAttribute('width', '0');
 			svg.setAttribute('height', '0');
 			svg.setAttribute('aria-hidden', 'true');
@@ -5717,7 +5731,6 @@
 				'</filter></defs>';
 			document.body.appendChild(svg);
 			const feImage = svg.querySelector('#cb-lg-refract-map');
-			const filterEl = svg.querySelector('filter');
 			let cloneEl = null;
 			let lastW = 0, lastH = 0, timer = 0;
 			/* Displacement map for a cssW×cssH surface whose card
@@ -5763,25 +5776,44 @@
 					}
 				}
 				ctx.putImageData(img, 0, 0);
+				const mapUrl = c.toDataURL('image/png');
 				if (useBackdrop) {
 					feImage.setAttribute('width', cssW);
 					feImage.setAttribute('height', cssH);
-				} else {
-					/* WebKit: feImage geometry is in bbox fractions,
-					   so 1×1 stretches the map over the whole clone;
-					   pixel values there magnified the map hundreds
-					   of times and displaced the whole card. */
-					feImage.setAttribute('width', '1');
-					feImage.setAttribute('height', '1');
-				}
-				const mapUrl = c.toDataURL('image/png');
-				feImage.setAttribute('href', mapUrl);
-				feImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', mapUrl);
-				if (!useBackdrop && cloneEl) {
-					/* Rotate the id so Safari re-renders instead of
-					   serving the cached filter output (rotation). */
+					feImage.setAttribute('href', mapUrl);
+					feImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', mapUrl);
+				} else if (cloneEl) {
+					/* Clone filter is rebuilt from markup on every
+					   redraw, exactly like the diagnostic variant
+					   verified continuous on iPad WebKit: feImage
+					   href present at parse time, single
+					   displacement. The r3 form (href set
+					   dynamically on a live feImage, three-channel
+					   composite, filter id renamed in place) left
+					   WebKit with an empty displacement map, which
+					   shifts the whole clone by ~scale/2 with
+					   rainbow fringing. A fresh node + fresh id
+					   also defeats Safari's filter-output cache
+					   without renaming a live filter. Geometry:
+					   WebKit reads feImage size as bbox fractions
+					   (1x1 = whole clone; pixel values magnify the
+					   map hundreds of times), Gecko reads pixels. */
 					filterId = 'liquidGlassCloneFilter' + (++filterSeq);
-					filterEl.id = filterId;
+					const feW = isWebKit ? 1 : cssW;
+					const feH = isWebKit ? 1 : cssH;
+					const next = document.createElementNS(NS, 'svg');
+					next.setAttribute('width', '0');
+					next.setAttribute('height', '0');
+					next.setAttribute('aria-hidden', 'true');
+					next.style.cssText = 'position:fixed;pointer-events:none;opacity:0';
+					next.innerHTML =
+						'<defs><filter id="' + filterId + '" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">' +
+						'<feImage x="0" y="0" width="' + feW + '" height="' + feH + '" preserveAspectRatio="none" href="' + mapUrl + '" result="rawDispMap"/>' +
+						'<feGaussianBlur in="rawDispMap" stdDeviation="1.0" result="dispMap"/>' +
+						'<feDisplacementMap in="SourceGraphic" in2="dispMap" scale="56" xChannelSelector="R" yChannelSelector="G" edgeMode="duplicate"/>' +
+						'</filter></defs>';
+					svg.replaceWith(next);
+					svg = next;
 					cloneEl.style.filter = 'url(#' + filterId + ') blur(var(--lg-refract-blur))' +
 						' saturate(var(--lg-lens-saturate)) contrast(var(--lg-lens-contrast))';
 				}

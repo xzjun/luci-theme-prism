@@ -318,7 +318,12 @@ test('appearance syncs toolbar capsule <-> login page via UCI', () => {
 test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	const login = js.slice(js.indexOf('initLoginPage'));
 	/* Chromium gate: Safari lies in CSS.supports (WebKit 245510) */
-	assert.ok(login.includes('const isChromium = !!navigator.userAgentData;'));
+	assert.ok(login.includes('!!navigator.userAgentData ||'));
+	/* userAgentData is SecureContext-only: http LAN Chrome needs the
+	   UA fallback, iOS browsers excluded (WebKit underneath) */
+	assert.ok(login.includes('(?:Chrome|Chromium|Edg|OPR)'));
+	assert.ok(login.includes('(?:CriOS|EdgiOS|OPiOS|FxiOS)'));
+	assert.ok(login.includes("const isWebKit = /AppleWebKit\\//.test(ua) && !isChromium;"));
 	assert.ok(login.includes('const useBackdrop = isChromium'));
 	/* unprefixed backdrop line uses lens tokens (Safari 18+ override) */
 	assert.ok(css.includes('backdrop-filter: blur(var(--lg-lens-blur)) saturate(var(--lg-lens-saturate)) contrast(var(--lg-lens-contrast));'));
@@ -336,8 +341,11 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	/* clone filter is independent: WebKit feImage geometry is in
 	   bbox fractions, dual href, rotating id against filter cache */
 	assert.ok(login.includes("'liquidGlassCloneFilter0'"));
-	assert.ok(login.includes("feImage.setAttribute('width', '1')"));
-	assert.ok(login.includes("setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', mapUrl)"));
+	/* clone filter rebuilt from markup per redraw (href at parse
+	   time, single displacement, fresh node/id): the r3 dynamic-href
+	   + renamed-id form left WebKit an empty map = uniform shift */
+	assert.ok(login.includes('const feW = isWebKit ? 1 : cssW;'));
+	assert.ok(login.includes('svg.replaceWith(next);'));
 	assert.ok(login.includes("'liquidGlassCloneFilter' + (++filterSeq)"));
 	assert.ok(login.includes('cloneEl.style.filter'));
 	/* alignment measures the fixed background box, rotation-safe */
@@ -350,10 +358,10 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	assert.ok(login.indexOf("getElementById('cb-lg-capsule')") < login.indexOf('try { setupRefraction(); }'));
 });
 
-test('version is 1.2.13-r3 everywhere', () => {
+test('version is 1.2.13-r4 everywhere', () => {
 	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.13$/m);
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=3$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.13-r3');
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=4$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.13-r4');
 	assert.ok(fs.existsSync('docs/releases/v1.2.13.md'));
 });
 
