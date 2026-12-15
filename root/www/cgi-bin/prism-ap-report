@@ -6,7 +6,15 @@
 # the Prism dashboard can tell Wi-Fi clients apart from wired ones:
 #
 #   POST /cgi-bin/prism-ap-report?ap=<name>
-#   X-Prism-Token: <prism.ap_report.token>
+#   Authorization: Bearer <prism.ap_report.token>
+#
+# The token rides the standard Authorization header, not a custom
+# X- header: uhttpd only forwards a fixed whitelist of request
+# headers into the CGI environment (proc.c proc_header_env), so
+# HTTP_X_PRISM_TOKEN never arrives and every report 403s even with
+# the right token. Authorization is on that whitelist
+# (HTTP_AUTHORIZATION). The legacy X-Prism-Token is still accepted
+# for servers that do forward it / older AP scripts.
 #   body: mac <TAB> ssid <TAB> band(2g|5g|6g|60g) <TAB> signal-dBm
 #         one line per station; an empty body clears the AP's list.
 #
@@ -35,8 +43,15 @@ case "$token" in
 esac
 [ "${#token}" -ge 16 ] && [ "${#token}" -le 128 ] ||
 	reply '403 Forbidden' 'reporting is off'
-# Length first, then a full compare; the token only gates LAN writes.
-[ "$HTTP_X_PRISM_TOKEN" = "$token" ] ||
+# Presented token: Authorization: Bearer first (the only channel
+# uhttpd guarantees), legacy X-Prism-Token as fallback.
+presented=''
+case "$HTTP_AUTHORIZATION" in
+	[Bb][Ee][Aa][Rr][Ee][Rr]' '*) presented=${HTTP_AUTHORIZATION#* } ;;
+esac
+[ -n "$presented" ] || presented=$HTTP_X_PRISM_TOKEN
+# Full compare; the token only gates LAN writes.
+[ "$presented" = "$token" ] ||
 	reply '403 Forbidden' 'bad token'
 
 ap=$(printf '%s' "$QUERY_STRING" |

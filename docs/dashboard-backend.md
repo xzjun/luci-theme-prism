@@ -203,7 +203,10 @@ Wi-Fi of their own (soft router + AP-mode router). The AP runs
 `prism-ap-report` (served from `/luci-static/prism/ap-report.sh`),
 which POSTs MAC/SSID/band/signal TSV lines to
 `/cgi-bin/prism-ap-report?ap=<name>` with the
-`prism.ap_report.token` in the `X-Prism-Token` header; the CGI
+`prism.ap_report.token` as `Authorization: Bearer <token>`
+(uhttpd only forwards a whitelist of headers to CGI, so a custom
+`X-` header never arrives; the CGI still accepts the legacy
+`X-Prism-Token` where a server forwards it); the CGI
 validates every line and writes `/tmp/prism-ap/<name>.tsv` with a
 `#at=<epoch>` header. No token configured = receiver off (403).
 This method re-validates the files and drops reports older than

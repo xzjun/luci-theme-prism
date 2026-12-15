@@ -21,8 +21,12 @@
 # Payload: one TSV line per associated station
 #   mac <TAB> ssid <TAB> band(2g|5g|6g|60g) <TAB> signal-dBm
 # POSTed to http://$ROUTER/cgi-bin/prism-ap-report?ap=$AP_NAME with
-# the token in the X-Prism-Token header. Plain HTTP on the LAN: the
-# token only gates who may write station lists, keep it private.
+# the token as "Authorization: Bearer <token>". It must be that
+# standard header: uhttpd only forwards a fixed whitelist of
+# headers to CGI, so a custom X- header never reaches the receiver
+# and the report is rejected (403) despite a correct token.
+# Plain HTTP on the LAN: the token only gates who may write
+# station lists, keep it private.
 
 CONFIG=${PRISM_AP_REPORT_CONF:-/etc/prism-ap-report.conf}
 # shellcheck disable=SC1090
@@ -132,16 +136,16 @@ report_once() {
 	# it clears this AP's previous list on the router.
 	if command -v curl >/dev/null 2>&1; then
 		printf '%s' "$payload" | curl -fsS --connect-timeout 3 \
-			--max-time 5 -H "X-Prism-Token: $TOKEN" \
+			--max-time 5 -H "Authorization: Bearer $TOKEN" \
 			-H 'Content-Type: text/plain' --data-binary @- \
 			"$url" >/dev/null
 	elif command -v uclient-fetch >/dev/null 2>&1; then
 		printf '%s' "$payload" | uclient-fetch -q -O /dev/null \
-			--header="X-Prism-Token: $TOKEN" \
+			--header="Authorization: Bearer $TOKEN" \
 			--post-data="$(printf '%s' "$payload")" "$url"
 	elif command -v wget >/dev/null 2>&1; then
 		printf '%s' "$payload" | wget -q -O /dev/null \
-			--header="X-Prism-Token: $TOKEN" \
+			--header="Authorization: Bearer $TOKEN" \
 			--post-data="$(printf '%s' "$payload")" "$url"
 	else
 		log "no curl/uclient-fetch/wget available to send the report"

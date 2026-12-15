@@ -969,23 +969,38 @@ test('ap-report CGI requires the token and validates every line', () => {
 		input: body, encoding: 'utf8',
 		env: { ...process.env, PATH: bin + ':' + process.env.PATH,
 			REQUEST_METHOD: 'POST', QUERY_STRING: 'ap=xiaomi-ap',
-			CONTENT_LENGTH: String(Buffer.byteLength(body)), ...env }
+			CONTENT_LENGTH: String(Buffer.byteLength(body)),
+			HTTP_AUTHORIZATION: '', HTTP_X_PRISM_TOKEN: '', ...env }
 	});
 	const body = 'A6:83:E7:2C:91:0F\tHome-5G\t5g\t-58\n' +
 		'junk line\n' +
 		'aa:bb:cc:dd:ee:ff\tHome\t2g\t-70\n' +
 		'a6:83:e7:2c:91:0f\tDupe\t5g\t-40\n';
 	assert.match(run({}, body), /403 Forbidden/, 'no token header rejected');
-	assert.match(run({ HTTP_X_PRISM_TOKEN: 'wrong' }, body),
-		/403 Forbidden/, 'wrong token rejected');
+	assert.match(run({ HTTP_AUTHORIZATION: 'Bearer wrong' }, body),
+		/403 Forbidden/, 'wrong Bearer token rejected');
+	assert.match(run({ HTTP_AUTHORIZATION: 'testtoken0123456789abcdef' }, body),
+		/403 Forbidden/, 'bare token without Bearer scheme rejected');
 	assert.ok(!fs.existsSync(path.join(reportDir, 'xiaomi-ap.tsv')),
 		'rejected reports write nothing');
-	assert.match(run({ HTTP_X_PRISM_TOKEN: 'testtoken0123456789abcdef' }, body),
-		/200 OK/);
+	/* uhttpd only forwards whitelisted headers to CGI, so the AP
+	 * script must send Authorization: Bearer — a custom X- header
+	 * never arrives and every report 403s (real-device bug). */
+	const apScript = fs.readFileSync(path.join(ROOT,
+		'htdocs/luci-static/prism/ap-report.sh'), 'utf8');
+	assert.match(apScript, /Authorization: Bearer \$TOKEN/,
+		'AP script sends the token as Authorization: Bearer');
+	assert.doesNotMatch(apScript, /X-Prism-Token: \$TOKEN/,
+		'AP script must not send the token in a custom X- header');
+	assert.match(run({ HTTP_AUTHORIZATION:
+		'Bearer testtoken0123456789abcdef' }, body), /200 OK/,
+		'correct Bearer token accepted');
 	const saved = fs.readFileSync(path.join(reportDir, 'xiaomi-ap.tsv'), 'utf8');
 	assert.match(saved, /^#at=\d+ ap=xiaomi-ap\n/);
 	assert.deepEqual(saved.trim().split('\n').slice(1), [
 		'a6:83:e7:2c:91:0f\tHome-5G\t5g\t-58',
 		'aa:bb:cc:dd:ee:ff\tHome\t2g\t-70'
 	], 'macs normalised, junk and duplicates dropped');
+	assert.match(run({ HTTP_X_PRISM_TOKEN: 'testtoken0123456789abcdef' }, body),
+		/200 OK/, 'legacy X-Prism-Token still accepted where forwarded');
 });

@@ -88,10 +88,16 @@ chmod +x /etc/init.d/prism-ap-report
   「未知 / 经 AP」。
 - **时效**：上报超过 180 秒没更新就自动失效，仪表盘回到
   「未知 / 经 AP」，不会拿旧名单冒充。AP 关机、脚本停了都一样。
-- **安全**：上报走局域网明文 HTTP，令牌只用来挡住无关设备
+- **安全**：上报走局域网明文 HTTP，令牌以
+  `Authorization: Bearer <令牌>` 头发送，只用来挡住无关设备
   乱写名单，不要把令牌发给别人；怀疑泄露就在设置页重新生成，
   然后更新 AP 上的配置。接收端对每行数据都做校验，
   最多收 256 台站、64 KB。
+- **403 排查**：令牌两边一致却仍 403，多半是 AP 上的脚本太旧——
+  旧版用自定义头 `X-Prism-Token` 发送，而 uhttpd 只把白名单内
+  的请求头传给 CGI，自定义头到不了接收端。主题升级后在 AP 上
+  重新下载脚本（第 2 步的 `wget` + `chmod +x`，配置不用改），
+  再跑 `prism-ap-report once && echo OK`。
 - **数据来源**：脚本优先用 `iw dev <接口> station dump`，
   没有 `iw` 时退到 `ubus call iwinfo assoclist`。
   只上报 MAC / SSID / 频段 / 信号，不上报流量内容。
