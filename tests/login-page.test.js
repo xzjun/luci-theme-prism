@@ -310,6 +310,9 @@ test('appearance syncs toolbar capsule <-> login page via UCI', () => {
 	/* menu-carbon loads with the theme version, not LuCI's */
 	const footer = fs.readFileSync('ucode/template/themes/carbon/footer.ut', 'utf8');
 	assert.ok(footer.includes("L.env.resource_version = '{{ carbon_version }}'; L.require('menu-carbon')"));
+	/* footer reads the version file itself, so it must import readfile
+	   (ucode has no global readfile; header.ut imports it the same way) */
+	assert.ok(footer.includes("import { readfile } from 'fs';"));
 });
 
 test('Safari refraction gate and photo clone pseudo-refraction', () => {

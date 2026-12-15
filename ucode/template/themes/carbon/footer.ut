@@ -4,6 +4,8 @@
 -#}
 
 {%
+	import { readfile } from 'fs';
+
 	const is_login = (duser != null);
 	/* Same version source as header.ut, for the menu-carbon load below. */
 	let carbon_version = trim(readfile('/usr/share/carbon/version') ?? '');
