@@ -420,6 +420,10 @@ msgid "Expand sidebar"
 msgstr "Kenar çubuğunu genişlet"
 
 #: htdocs/luci-static/carbon/carbon.js
+msgid "Failed to save appearance."
+msgstr "Görünüm kaydedilemedi."
+
+#: htdocs/luci-static/carbon/carbon.js
 msgid "Failed to save layout."
 msgstr "Düzen kaydedilemedi."
 

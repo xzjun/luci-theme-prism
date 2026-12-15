@@ -101,6 +101,7 @@
 	"Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only).": "请输入 HTTPS 镜像前缀，例如 https://mirror.example.com/（仅限字母、数字及 . _ ~ % + -）。",
 	"Expand": "展开",
 	"Expand sidebar": "展开侧边栏",
+	"Failed to save appearance.": "保存外观失败。",
 	"Failed to save layout.": "保存布局失败。",
 	"Failed to save menu.": "保存菜单失败。",
 	"Free": "可用",

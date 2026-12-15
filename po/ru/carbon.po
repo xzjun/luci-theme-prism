@@ -420,6 +420,10 @@ msgid "Expand sidebar"
 msgstr "Развернуть боковую панель"
 
 #: htdocs/luci-static/carbon/carbon.js
+msgid "Failed to save appearance."
+msgstr "Не удалось сохранить внешний вид."
+
+#: htdocs/luci-static/carbon/carbon.js
 msgid "Failed to save layout."
 msgstr "Не удалось сохранить макет."
 

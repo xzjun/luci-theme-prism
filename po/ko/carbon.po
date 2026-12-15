@@ -420,6 +420,10 @@ msgid "Expand sidebar"
 msgstr "사이드바 펼치기"
 
 #: htdocs/luci-static/carbon/carbon.js
+msgid "Failed to save appearance."
+msgstr "모양을 저장하지 못했습니다."
+
+#: htdocs/luci-static/carbon/carbon.js
 msgid "Failed to save layout."
 msgstr "레이아웃 저장에 실패했습니다."
 

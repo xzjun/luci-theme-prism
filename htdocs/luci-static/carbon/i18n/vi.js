@@ -101,6 +101,7 @@
 	"Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only).": "Nhập tiền tố máy chủ gương HTTPS như https://mirror.example.com/ (chỉ chữ cái, chữ số và . _ ~ % + -).",
 	"Expand": "Mở rộng",
 	"Expand sidebar": "Mở rộng thanh bên",
+	"Failed to save appearance.": "Không lưu được giao diện.",
 	"Failed to save layout.": "Không thể lưu bố cục.",
 	"Failed to save menu.": "Không thể lưu menu.",
 	"Free": "Trống",

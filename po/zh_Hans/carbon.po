@@ -420,6 +420,10 @@ msgid "Expand sidebar"
 msgstr "展开侧边栏"
 
 #: htdocs/luci-static/carbon/carbon.js
+msgid "Failed to save appearance."
+msgstr "保存外观失败。"
+
+#: htdocs/luci-static/carbon/carbon.js
 msgid "Failed to save layout."
 msgstr "保存布局失败。"
 

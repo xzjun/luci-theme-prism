@@ -101,6 +101,7 @@
 	"Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only).": "https://mirror.example.com/ 과 같은 HTTPS 미러 접두사를 입력하세요(영문자, 숫자, . _ ~ % + - 만 사용).",
 	"Expand": "펼치기",
 	"Expand sidebar": "사이드바 펼치기",
+	"Failed to save appearance.": "모양을 저장하지 못했습니다.",
 	"Failed to save layout.": "레이아웃 저장에 실패했습니다.",
 	"Failed to save menu.": "메뉴 저장에 실패했습니다.",
 	"Free": "여유",

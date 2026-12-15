@@ -42,7 +42,7 @@ render "$T/header.ut" en login | grep -q 'cb-login-card' || fail "login layout"
 render "$T/header.ut" en login | grep -q 'topology.js' && fail "login page loads topology.js"
 render "$T/header.ut" en login | grep -q 'Test Router' && fail "login page shows the device model"
 render "$T/header.ut" en | grep -q '<small>Test Router</small>' || fail "sidebar shows the device model"
-render "$T/footer.ut" en | grep -q "L.require('menu-carbon')" || fail "footer"
+render "$T/footer.ut" en | grep -q "L.env.resource_version = '$v'; L.require('menu-carbon')" || fail "footer menu-carbon loads with theme version"
 render "$T/header.ut" en | grep -q 'src="/luci-static/carbon/logo.svg" alt="">' || fail "default logo"
 mkdir -p /www/luci-static/carbon/custom
 printf '\211PNG\r\n\032\n' > /www/luci-static/carbon/custom/logo.png
@@ -99,4 +99,5 @@ rm /usr/share/carbon/version
 out=$(render "$T/header.ut" en)
 printf '%s' "$out" | grep -q 'carbon.js?v=dev"' || fail "missing version file falls back to dev"
 printf '%s' "$out" | grep -q 'topology.js?v=dev"' || fail "missing version file topology.js falls back to dev"
+render "$T/footer.ut" en | grep -q "L.env.resource_version = 'dev'; L.require('menu-carbon')" || fail "missing version file menu-carbon falls back to dev"
 echo "templates render OK ($v)"

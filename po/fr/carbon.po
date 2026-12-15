@@ -420,6 +420,10 @@ msgid "Expand sidebar"
 msgstr "Développer la barre latérale"
 
 #: htdocs/luci-static/carbon/carbon.js
+msgid "Failed to save appearance."
+msgstr "Échec de l’enregistrement de l’apparence."
+
+#: htdocs/luci-static/carbon/carbon.js
 msgid "Failed to save layout."
 msgstr "Échec de l’enregistrement de la disposition."
 

@@ -582,9 +582,12 @@
 	   data-carbon-appearance (authenticated pages read UCI, the
 	   login page reads the mirrored state file). The toolbar
 	   capsule persists through the backend hook menu-carbon passes
-	   to initShell; the login-page capsule only overrides the
-	   current visit. Old per-browser localStorage keys are dropped
-	   so a stale value cannot shadow the router setting. */
+	   to initShell. The login page cannot write UCI before login,
+	   so its capsule flips the current visit and stashes the
+	   choice in carbon.login.pendingAppearance; initShell applies
+	   it through the same backend hook after login. Old
+	   per-browser localStorage keys are dropped so a stale value
+	   cannot shadow the router setting. */
 	try {
 		window.localStorage.removeItem('carbon.appearance');
 		window.localStorage.removeItem('carbon.login.appearance');
@@ -603,8 +606,21 @@
 			if (typeof C.appearance.save === 'function') {
 				try {
 					const r = C.appearance.save(appearanceMode);
-					if (r && r.catch) r.catch(() => { /* keep session value */ });
-				} catch (e) { /* keep session value */ }
+					if (r && r.catch) {
+						/* Surface the failure instead of silently keeping
+						   a session-only value the login page never sees. */
+						return r.then(() => true, (err) => {
+							showNavStatus((err && err.code === 'denied')
+								? t('Permission denied. Log out and log in again once after updating Carbon, then retry.')
+								: t('Failed to save appearance.'));
+							return false;
+						});
+					}
+					return r;
+				} catch (e) {
+					showNavStatus(t('Failed to save appearance.'));
+					return Promise.resolve(false);
+				}
 			}
 		},
 		apply() {
@@ -619,14 +635,17 @@
 	C.appearance.apply();
 
 	/* Login page: same shared value, applied as html.dark before
-	   first paint (data-login="1" marks the login page); its
-	   capsule is visit-only and never persists. */
+	   first paint (data-login="1" marks the login page). Its
+	   capsule flips this visit immediately and records the choice
+	   as pending; initShell persists it to UCI after login, so
+	   the pick then holds on every device. */
 	const isLoginPage = rootEl.getAttribute('data-login') === '1';
 	let loginAppearanceMode = appearanceMode;
 	C.loginAppearance = {
 		get() { return loginAppearanceMode; },
 		set(v) {
 			loginAppearanceMode = (v === 'light' || v === 'dark') ? v : 'auto';
+			store.set('carbon.login.pendingAppearance', loginAppearanceMode);
 			C.loginAppearance.apply();
 		},
 		apply() {
@@ -1149,6 +1168,20 @@
 		opts = opts || {};
 		if (typeof opts.saveAppearance === 'function')
 			C.appearance.save = opts.saveAppearance;
+		/* A choice made on the login page (which cannot write UCI
+		   before login) is persisted now that the backend hook is
+		   available; the pending key clears only once it lands. */
+		const pendingAppearance = store.get('carbon.login.pendingAppearance', '');
+		if (pendingAppearance === 'auto' || pendingAppearance === 'light' || pendingAppearance === 'dark') {
+			const clearPending = () => {
+				try { window.localStorage.removeItem('carbon.login.pendingAppearance'); } catch (e) { /* ignore */ }
+			};
+			if (typeof C.appearance.save === 'function') {
+				const r = C.appearance.set(pendingAppearance);
+				if (r && r.then) r.then((ok) => { if (ok !== false) clearPending(); });
+				else clearPending();
+			}
+		}
 		C.initTabs(document.getElementById('maincontent'));
 		C.initRealtimeCharts(document.getElementById('maincontent'));
 		C.initLeaseAvatars(document.getElementById('maincontent'));
@@ -5664,8 +5697,16 @@
 				'" result="' + id + 'Src"/>' +
 				'<feDisplacementMap in="' + id + 'Src" in2="dispMap" scale="' + scale +
 				'" xChannelSelector="R" yChannelSelector="G" edgeMode="duplicate" result="' + id + 'Disp"/>';
+			/* The clone path gets its own filter: WebKit reads the
+			   feImage width/height as objectBoundingBox fractions
+			   even under primitiveUnits="userSpaceOnUse", while
+			   Chromium reads pixels — one shared filter cannot
+			   satisfy both. Safari also caches filter output by
+			   id, so the clone filter id rotates on every redraw. */
+			let filterSeq = 0;
+			let filterId = useBackdrop ? 'liquidGlassFilter' : 'liquidGlassCloneFilter0';
 			svg.innerHTML =
-				'<defs><filter id="liquidGlassFilter" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">' +
+				'<defs><filter id="' + filterId + '" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">' +
 				'<feImage id="cb-lg-refract-map" x="0" y="0" preserveAspectRatio="none" result="rawDispMap"/>' +
 				'<feGaussianBlur in="rawDispMap" stdDeviation="1.0" result="dispMap"/>' +
 				chan('red', 56, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0') +
@@ -5676,6 +5717,8 @@
 				'</filter></defs>';
 			document.body.appendChild(svg);
 			const feImage = svg.querySelector('#cb-lg-refract-map');
+			const filterEl = svg.querySelector('filter');
+			let cloneEl = null;
 			let lastW = 0, lastH = 0, timer = 0;
 			/* Displacement map for a cssW×cssH surface whose card
 			   rect (cardW×cardH) sits at offset (ox, oy) inside it:
@@ -5720,9 +5763,28 @@
 					}
 				}
 				ctx.putImageData(img, 0, 0);
-				feImage.setAttribute('width', cssW);
-				feImage.setAttribute('height', cssH);
-				feImage.setAttribute('href', c.toDataURL('image/png'));
+				if (useBackdrop) {
+					feImage.setAttribute('width', cssW);
+					feImage.setAttribute('height', cssH);
+				} else {
+					/* WebKit: feImage geometry is in bbox fractions,
+					   so 1×1 stretches the map over the whole clone;
+					   pixel values there magnified the map hundreds
+					   of times and displaced the whole card. */
+					feImage.setAttribute('width', '1');
+					feImage.setAttribute('height', '1');
+				}
+				const mapUrl = c.toDataURL('image/png');
+				feImage.setAttribute('href', mapUrl);
+				feImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', mapUrl);
+				if (!useBackdrop && cloneEl) {
+					/* Rotate the id so Safari re-renders instead of
+					   serving the cached filter output (rotation). */
+					filterId = 'liquidGlassCloneFilter' + (++filterSeq);
+					filterEl.id = filterId;
+					cloneEl.style.filter = 'url(#' + filterId + ') blur(var(--lg-refract-blur))' +
+						' saturate(var(--lg-lens-saturate)) contrast(var(--lg-lens-contrast))';
+				}
 				return true;
 			};
 			const cardSize = () => [
@@ -5765,7 +5827,7 @@
 			   (barely visible). Any failure removes the clone and
 			   the CSS lens underneath shows. */
 			const OVERSCAN = 64;
-			const clone = document.createElement('div');
+			const clone = cloneEl = document.createElement('div');
 			clone.className = 'cb-lg-pseudo-clone';
 			clone.setAttribute('aria-hidden', 'true');
 			clone.style.backgroundImage =
@@ -5779,19 +5841,27 @@
 				clone.remove(); tint.remove(); svg.remove();
 				card.classList.remove('cb-lg-pseudo-on');
 			};
-			let naturalW = 0, naturalH = 0, raf = 0;
+			let naturalW = 0, naturalH = 0, raf = 0, alignTimer = 0;
 			const align = () => {
 				if (!naturalW) return;
-				const vw = window.innerWidth, vh = window.innerHeight;
+				/* Measure the real fixed background box, not
+				   innerWidth/innerHeight: on iPad Safari the fixed
+				   box follows the layout viewport (under the
+				   toolbar), so the visual viewport size skews the
+				   cover scale and origin by tens of px. */
+				const bgRect = bgImg.getBoundingClientRect();
+				const vw = bgRect.width, vh = bgRect.height;
+				if (!vw || !vh) return;
 				const scale = Math.max(vw / naturalW, vh / naturalH);
 				const bw = naturalW * scale, bh = naturalH * scale;
 				const rect = card.getBoundingClientRect();
+				const dx = rect.left - bgRect.left, dy = rect.top - bgRect.top;
 				clone.style.backgroundSize =
 					vw + 'px ' + vh + 'px, ' + bw + 'px ' + bh + 'px';
 				clone.style.backgroundPosition =
-					(OVERSCAN - rect.left) + 'px ' + (OVERSCAN - rect.top) + 'px, ' +
-					((vw - bw) / 2 - rect.left + OVERSCAN) + 'px ' +
-					((vh - bh) / 2 - rect.top + OVERSCAN) + 'px';
+					(OVERSCAN - dx) + 'px ' + (OVERSCAN - dy) + 'px, ' +
+					((vw - bw) / 2 - dx + OVERSCAN) + 'px ' +
+					((vh - bh) / 2 - dy + OVERSCAN) + 'px';
 			};
 			const render = () => {
 				const [cardW, cardH] = cardSize();
@@ -5811,15 +5881,30 @@
 				card.classList.add('cb-lg-pseudo-on');
 				/* If the engine drops the element filter the clone
 				   would show sharp and unbent; fall back to lens. */
-				if (!/liquidGlassFilter/.test(getComputedStyle(clone).filter || '')) {
+				if (!/liquidGlass/.test(getComputedStyle(clone).filter || '')) {
 					teardown();
 					return;
 				}
+				/* Rotation is the unreliable case: resize can fire
+				   before layout settles and a centred card may not
+				   change size, so listen to every viewport signal
+				   and re-align once more after it settles. */
+				const queueAlignSettled = () => {
+					queueAlign();
+					clearTimeout(alignTimer);
+					alignTimer = setTimeout(align, 350);
+				};
 				window.addEventListener('scroll', queueAlign, { passive: true });
-				window.addEventListener('resize', queueAlign);
+				window.addEventListener('resize', queueAlignSettled);
+				window.addEventListener('orientationchange', queueAlignSettled);
+				if (window.visualViewport) {
+					window.visualViewport.addEventListener('resize', queueAlignSettled);
+					window.visualViewport.addEventListener('scroll', queueAlign);
+				}
 				window.addEventListener('load', render);
 				if (window.ResizeObserver) {
 					new ResizeObserver(() => {
+						queueAlign();
 						clearTimeout(timer);
 						timer = setTimeout(render, 150);
 					}).observe(card);
@@ -5828,15 +5913,15 @@
 			probe.onerror = teardown;
 			probe.src = bgUrl;
 		};
-		try { setupRefraction(); } catch (e) { /* CSS lens remains */ }
-
 		const savedLang = store.get('carbon.login.lang', '');
 		let lang = (savedLang === 'zh' || savedLang === 'en')
 			? savedLang
 			: (/^zh/i.test(document.documentElement.getAttribute('lang') || '') ? 'zh' : 'en');
 		const L = () => LOGIN_I18N[lang];
 
-		/* --- appearance capsule --- */
+		/* --- appearance capsule ---
+		   Bound before refraction setup and guarded on its own, so
+		   a refraction failure can never leave the capsule dead. */
 		const capsule = document.getElementById('cb-lg-capsule');
 		const syncCapsule = () => {
 			if (!capsule) return;
@@ -5849,12 +5934,16 @@
 				btn.setAttribute('aria-label', L()[m]);
 			});
 		};
-		if (capsule) capsule.querySelectorAll('[data-lg-mode]').forEach((btn) => {
-			btn.addEventListener('click', () => {
-				C.loginAppearance.set(btn.getAttribute('data-lg-mode'));
-				syncCapsule();
+		try {
+			if (capsule) capsule.querySelectorAll('[data-lg-mode]').forEach((btn) => {
+				btn.addEventListener('click', () => {
+					C.loginAppearance.set(btn.getAttribute('data-lg-mode'));
+					syncCapsule();
+				});
 			});
-		});
+		} catch (e) { /* capsule stays decorative */ }
+
+		try { setupRefraction(); } catch (e) { /* CSS lens remains */ }
 
 		/* --- restructure LuCI's own form fields --- */
 		const form = card.querySelector('form');

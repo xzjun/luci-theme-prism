@@ -101,6 +101,7 @@
 	"Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only).": "https://mirror.example.com/ gibi bir HTTPS yansı öneki girin (yalnızca harf, rakam ve . _ ~ % + -).",
 	"Expand": "Genişlet",
 	"Expand sidebar": "Kenar çubuğunu genişlet",
+	"Failed to save appearance.": "Görünüm kaydedilemedi.",
 	"Failed to save layout.": "Düzen kaydedilemedi.",
 	"Failed to save menu.": "Menü kaydedilemedi.",
 	"Free": "Boş",

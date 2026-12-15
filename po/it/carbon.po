@@ -420,6 +420,10 @@ msgid "Expand sidebar"
 msgstr "Espandi barra laterale"
 
 #: htdocs/luci-static/carbon/carbon.js
+msgid "Failed to save appearance."
+msgstr "Salvataggio dell’aspetto non riuscito."
+
+#: htdocs/luci-static/carbon/carbon.js
 msgid "Failed to save layout."
 msgstr "Salvataggio del layout non riuscito."
 

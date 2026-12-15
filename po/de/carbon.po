@@ -420,6 +420,10 @@ msgid "Expand sidebar"
 msgstr "Seitenleiste ausklappen"
 
 #: htdocs/luci-static/carbon/carbon.js
+msgid "Failed to save appearance."
+msgstr "Erscheinungsbild konnte nicht gespeichert werden."
+
+#: htdocs/luci-static/carbon/carbon.js
 msgid "Failed to save layout."
 msgstr "Layout konnte nicht gespeichert werden."
 

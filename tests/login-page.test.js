@@ -299,7 +299,17 @@ test('appearance syncs toolbar capsule <-> login page via UCI', () => {
 	/* no duplicate settings-page entry */
 	assert.ok(!settings.includes('loginAppearanceSection'));
 	const seg = js.slice(js.indexOf('C.loginAppearance ='), js.indexOf('C.loginAppearance.apply();', js.indexOf('C.loginAppearance =')));
-	assert.ok(!seg.includes('save'), 'login capsule visit-only');
+	assert.ok(!seg.includes('save'), 'login capsule cannot write UCI directly');
+	/* login-page pick stashes pending, initShell persists after login */
+	assert.ok(js.includes("store.set('carbon.login.pendingAppearance', loginAppearanceMode)"));
+	assert.ok(js.includes("store.get('carbon.login.pendingAppearance', '')"));
+	assert.ok(js.includes("removeItem('carbon.login.pendingAppearance')"));
+	assert.ok(js.includes('C.appearance.set(pendingAppearance)'));
+	/* save failures surface instead of silently staying session-only */
+	assert.ok(js.includes("t('Failed to save appearance.')"));
+	/* menu-carbon loads with the theme version, not LuCI's */
+	const footer = fs.readFileSync('ucode/template/themes/carbon/footer.ut', 'utf8');
+	assert.ok(footer.includes("L.env.resource_version = '{{ carbon_version }}'; L.require('menu-carbon')"));
 });
 
 test('Safari refraction gate and photo clone pseudo-refraction', () => {
@@ -317,15 +327,30 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	assert.ok(header.includes('data-bg-url="{{ login_bg_url }}"'));
 	assert.ok(login.includes("addEventListener('scroll', queueAlign"));
 	assert.ok(login.includes('probe.onerror = teardown'));
-	assert.match(css, /\.cb-lg-pseudo-clone \{[\s\S]*?inset: -64px;[\s\S]*?filter: url\(#liquidGlassFilter\) blur\(var\(--lg-refract-blur\)\)/);
-	assert.match(css, /\.cb-lg-pseudo-tint \{[\s\S]*?background: var\(--lg-card-bg-lens\);/);
+	assert.match(css, /\.cb-lg-pseudo-clone \{[\s\S]*?inset: -64px;[\s\S]*?filter: url\(#liquidGlassCloneFilter0\) blur\(var\(--lg-refract-blur\)\) saturate\(var\(--lg-lens-saturate\)\)/);
+	assert.match(css, /\.cb-lg-pseudo-tint \{[\s\S]*?background: var\(--lg-card-bg\);/);
 	assert.match(css, /\.cb-login-card\.cb-lg-pseudo-on \{[\s\S]*?overflow: hidden;/);
+	/* clone filter is independent: WebKit feImage geometry is in
+	   bbox fractions, dual href, rotating id against filter cache */
+	assert.ok(login.includes("'liquidGlassCloneFilter0'"));
+	assert.ok(login.includes("feImage.setAttribute('width', '1')"));
+	assert.ok(login.includes("setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', mapUrl)"));
+	assert.ok(login.includes("'liquidGlassCloneFilter' + (++filterSeq)"));
+	assert.ok(login.includes('cloneEl.style.filter'));
+	/* alignment measures the fixed background box, rotation-safe */
+	assert.ok(login.includes('bgImg.getBoundingClientRect()'));
+	assert.ok(!login.includes('window.innerWidth, vh = window.innerHeight'));
+	assert.ok(login.includes("addEventListener('orientationchange', queueAlignSettled)"));
+	assert.ok(login.includes('window.visualViewport.addEventListener'));
+	assert.ok(login.includes('setTimeout(align, 350)'));
+	/* capsule binds before refraction setup, independently guarded */
+	assert.ok(login.indexOf("getElementById('cb-lg-capsule')") < login.indexOf('try { setupRefraction(); }'));
 });
 
-test('version is 1.2.13-r2 everywhere', () => {
+test('version is 1.2.13-r3 everywhere', () => {
 	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.13$/m);
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=2$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.13-r2');
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=3$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.13-r3');
 	assert.ok(fs.existsSync('docs/releases/v1.2.13.md'));
 });
 

@@ -101,6 +101,7 @@
 	"Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only).": "Inserisci un prefisso mirror HTTPS come https://mirror.example.com/ (solo lettere, cifre e . _ ~ % + -).",
 	"Expand": "Espandi",
 	"Expand sidebar": "Espandi barra laterale",
+	"Failed to save appearance.": "Salvataggio dell’aspetto non riuscito.",
 	"Failed to save layout.": "Salvataggio del layout non riuscito.",
 	"Failed to save menu.": "Salvataggio del menu non riuscito.",
 	"Free": "Libera",

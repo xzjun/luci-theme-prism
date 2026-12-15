@@ -1289,7 +1289,9 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
    displacement samples real pixels outside the rim, bent by the
    same SVG filter on the element itself (Safari supports
    filter: url(), just not backdrop-filter: url()). The tint above
-   it replicates the lens alpha; content stacks above both and the
+   it replicates the refraction-path alpha (--lg-card-bg, not the
+   heavier lens alpha, which would bury the bent edge at opacity
+   1); content stacks above both and the
    card clips the clone to its radius. Removing the clone (filter
    dropped, image failed, no JS) falls back to the lens above. */
 .cb-login-card.cb-lg-pseudo-on {
@@ -1304,14 +1306,17 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	z-index: 0;
 	background-repeat: no-repeat;
 	pointer-events: none;
-	filter: url(#liquidGlassFilter) blur(var(--lg-refract-blur)) saturate(var(--lg-saturate)) contrast(var(--lg-contrast));
+	/* JS replaces this with the clone's own rotating filter id;
+	   lens saturation/contrast keep the clone from reading more
+	   orange than the unboosted wallpaper outside the card. */
+	filter: url(#liquidGlassCloneFilter0) blur(var(--lg-refract-blur)) saturate(var(--lg-lens-saturate)) contrast(var(--lg-lens-contrast));
 }
 .cb-lg-pseudo-tint {
 	position: absolute;
 	inset: 0;
 	z-index: 1;
 	border-radius: 32px;
-	background: var(--lg-card-bg-lens);
+	background: var(--lg-card-bg);
 	pointer-events: none;
 }
 .cb-login-card.cb-lg-pseudo-on > *:not(.cb-lg-pseudo-clone):not(.cb-lg-pseudo-tint):not(.cb-lg-capsule):not(.cb-lg-glare) {

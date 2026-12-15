@@ -5,6 +5,10 @@
 
 {%
 	const is_login = (duser != null);
+	/* Same version source as header.ut, for the menu-carbon load below. */
+	let carbon_version = trim(readfile('/usr/share/carbon/version') ?? '');
+	if (!match(carbon_version, /^[0-9A-Za-z._-]{1,40}$/))
+		carbon_version = 'dev';
 	const login_lang = match(lc(dispatcher.lang ?? 'en'), /^zh/) ? 'zh' : 'en';
 	let firmware = '';
 	if (is_login) {
@@ -49,7 +53,11 @@
 				</footer>
 			</main>
 		</div>
-		<script>L.require('menu-carbon')</script>
+		{# L.require appends ?v=<L.env.resource_version>, which tracks the
+		   LuCI version, not Carbon's — a theme upgrade could keep serving
+		   the cached menu-carbon.js. Point it at the theme version for
+		   this one load, then restore it for LuCI's own modules. #}
+		<script>(function () { var rv = L.env.resource_version; L.env.resource_version = '{{ carbon_version }}'; L.require('menu-carbon'); L.env.resource_version = rv; })()</script>
 	{% endif %}
 	</body>
 </html>

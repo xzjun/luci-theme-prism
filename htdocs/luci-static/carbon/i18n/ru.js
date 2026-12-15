@@ -101,6 +101,7 @@
 	"Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only).": "Введите префикс HTTPS-зеркала, например https://mirror.example.com/ (только буквы, цифры и . _ ~ % + -).",
 	"Expand": "Развернуть",
 	"Expand sidebar": "Развернуть боковую панель",
+	"Failed to save appearance.": "Не удалось сохранить внешний вид.",
 	"Failed to save layout.": "Не удалось сохранить макет.",
 	"Failed to save menu.": "Не удалось сохранить меню.",
 	"Free": "Свободно",

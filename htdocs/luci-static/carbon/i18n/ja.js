@@ -101,6 +101,7 @@
 	"Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only).": "https://mirror.example.com/ のような HTTPS ミラーのプレフィックスを入力してください（英数字と . _ ~ % + - のみ）。",
 	"Expand": "展開",
 	"Expand sidebar": "サイドバーを展開",
+	"Failed to save appearance.": "外観の保存に失敗しました。",
 	"Failed to save layout.": "レイアウトの保存に失敗しました。",
 	"Failed to save menu.": "メニューの保存に失敗しました。",
 	"Free": "空き",
