@@ -24,7 +24,7 @@
   set -eu
   key=/tmp/carbon-apk.pem
   wget -O "$key" https://github.com/xzjun/luci-theme-carbon/releases/latest/download/carbon-apk.pem
-  printf '%s  %s\n' c5187568040b024559e6dddbd752c4661455b0ccfb94a66b013f05eb28ef9a0b "$key" | sha256sum -c -
+  printf '%s  %s\n' b7eee68bb2dfcbf6eddb8e19413f8e40cc9f9b2607256328a1a4359fe9b40d63 "$key" | sha256sum -c -
   mkdir -p /etc/apk/keys
   cp "$key" /etc/apk/keys/carbon-apk.pem
   chmod 644 /etc/apk/keys/carbon-apk.pem
@@ -34,7 +34,7 @@
 路由器无法下载时，在电脑下载公钥后，用 SCP（例如 `scp -O carbon-apk.pem root@192.168.1.1:/tmp/`）传到 `/tmp`，跳过上面的 `wget`，继续校验和复制。公钥文件 SHA-256：
 
 ```text
-c5187568040b024559e6dddbd752c4661455b0ccfb94a66b013f05eb28ef9a0b
+b7eee68bb2dfcbf6eddb8e19413f8e40cc9f9b2607256328a1a4359fe9b40d63
 ```
 
 固件升级时需要保留此公钥。可在 **系统 → 备份/升级 → 配置** 的保留文件列表加入 `/etc/apk/keys/carbon-apk.pem`；恢复出厂设置或不保留配置刷机后重新导入。卸载主题不会移除手动导入的公钥。不再信任本项目时，删除这一个公钥文件即可；不要删除官方密钥。APK 的信任是按密钥而不是按包名授权，请仅从本项目获取公钥和发布包。
