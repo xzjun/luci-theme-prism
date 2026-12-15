@@ -951,6 +951,26 @@ form.inline { display: inline; margin: 0; }
    two mechanisms cannot leak into each other.
    ========================================================================== */
 
+/* Safari (iPad) rejects calc() inside filter functions: with plain
+   custom properties, blur(var(--lg-lens-blur)) substitutes to
+   blur(calc(...)) and the WHOLE -webkit-backdrop-filter declaration
+   is dropped, so on iPad the card kept no blur at any opacity and
+   the slider looked dead in dark mode (light still showed via its
+   white alpha). Registering the opacity-derived tokens makes them
+   compute to plain numbers/lengths/percentages before substitution,
+   so blur(0.35px) saturate(165%) reaches Safari calc-free.
+   @property is supported from Safari 16.4; older engines simply
+   keep the previous behaviour. */
+@property --lg-card-opacity { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --lg-low { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --lg-high { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --lg-blur { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --lg-lens-blur { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --lg-saturate { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
+@property --lg-contrast { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
+@property --lg-lens-saturate { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
+@property --lg-lens-contrast { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
+
 body.cb-login {
 	/* Card opacity setting (0..1, default 1): injected by the template
 	   from the state file. Card background/edge/shadow/blur scale with
@@ -1001,6 +1021,10 @@ body.cb-login {
 	--lg-lens-blur: calc(2.5px * var(--lg-low) + 21.5px * var(--lg-high));
 	--lg-saturate: calc(100% + 50% * var(--lg-low) + 35% * var(--lg-high));
 	--lg-contrast: calc(100% + 8% * var(--lg-low));
+	/* Safari lens equivalents, as tokens so no calc() ever appears
+	   literally inside a backdrop-filter declaration (see above). */
+	--lg-lens-saturate: calc(100% + 65% * var(--lg-low) + 20% * var(--lg-high));
+	--lg-lens-contrast: calc(100% + 6% * var(--lg-low));
 	--lg-field-bg: rgba(255, 255, 255, calc(.06 + .24 * var(--lg-low) + .15 * var(--lg-high)));
 	--lg-field-bg-focus: rgba(255, 255, 255, calc(.14 + .22 * var(--lg-low) + .34 * var(--lg-high)));
 	--lg-field-border: rgba(255, 255, 255, calc(.65 * var(--lg-border-scale) + .2 * var(--lg-high)));
@@ -1052,33 +1076,39 @@ html.dark body.cb-login {
 	--lg-text: #ffffff;
 	--lg-text-2: rgba(248, 250, 252, .95);
 	--lg-text-3: rgba(241, 245, 249, .88);
+	/* Dark alpha travel is deliberately wider than light: near-black
+	   alphas over a photo (plus the dark silk/overlay tint) read as
+	   solid long before white alphas do, so the old .222->.54 range
+	   looked like the slider did nothing in dark mode. Now ~0.2 is
+	   genuinely clear (.10/.07/.09) and 1 is a fuller frost
+	   (.66/.58/.58), matching the light card's perceived travel. */
 	--lg-card-bg: linear-gradient(155deg,
-		rgba(8, 12, 24, calc(.222 * var(--lg-low) + .318 * var(--lg-high))),
-		rgba(5, 8, 18, calc(.154 * var(--lg-low) + .326 * var(--lg-high))) 50%,
-		rgba(10, 14, 28, calc(.199 * var(--lg-low) + .281 * var(--lg-high))));
+		rgba(8, 12, 24, calc(.10 * var(--lg-low) + .56 * var(--lg-high))),
+		rgba(5, 8, 18, calc(.07 * var(--lg-low) + .51 * var(--lg-high))) 50%,
+		rgba(10, 14, 28, calc(.09 * var(--lg-low) + .49 * var(--lg-high))));
 	--lg-card-shadow:
-		0 30px 72px -10px rgba(0, 0, 0, .58),
-		inset 0 1px 1px rgba(255, 255, 255, .42);
+		0 30px 72px -10px rgba(0, 0, 0, calc(.58 * var(--lg-low))),
+		inset 0 1px 1px rgba(255, 255, 255, calc(.42 * var(--lg-low)));
 	--lg-card-edge: linear-gradient(145deg,
 		rgba(255, 255, 255, .58), rgba(255, 255, 255, .18) 40%,
 		rgba(255, 255, 255, .15) 65%, rgba(255, 255, 255, .48));
 	--lg-glare: rgba(185, 210, 255, calc(.16 * var(--lg-low)));
-	--lg-field-bg: rgba(6, 10, 20, calc(.08 + .082 * var(--lg-low) + .238 * var(--lg-high)));
-	--lg-field-bg-focus: rgba(10, 15, 30, calc(.16 + .2 * var(--lg-low) + .24 * var(--lg-high)));
+	--lg-field-bg: rgba(6, 10, 20, calc(.04 + .04 * var(--lg-low) + .30 * var(--lg-high)));
+	--lg-field-bg-focus: rgba(10, 15, 30, calc(.08 + .12 * var(--lg-low) + .40 * var(--lg-high)));
 	--lg-field-border: rgba(255, 255, 255, calc(.2 * var(--lg-border-scale) + .1 * var(--lg-high)));
 	--lg-field-shadow: 0 4px 12px rgba(0, 0, 0, .16), inset 0 .5px 1px rgba(255, 255, 255, .18);
 	--lg-field-focus-border: rgba(165, 205, 255, .75);
 	--lg-field-focus-ring: 0 0 0 3px rgba(130, 175, 255, .2);
 	--lg-placeholder: rgba(226, 232, 240, .62);
 	--lg-sep: rgba(255, 255, 255, calc(.14 * var(--lg-low)));
-	--lg-seg-bg: rgba(6, 10, 20, calc(.28 * var(--lg-seg-scale) + .22 * var(--lg-high)));
+	--lg-seg-bg: rgba(6, 10, 20, calc(.18 * var(--lg-seg-scale) + .30 * var(--lg-high)));
 	--lg-seg-border: rgba(255, 255, 255, calc(.26 * var(--lg-border-scale)));
 	--lg-seg-shadow: inset 0 1px 2px rgba(0, 0, 0, .25);
 	--lg-thumb-bg: rgba(255, 255, 255, calc(.22 * var(--lg-seg-scale)));
 	--lg-thumb-shadow: 0 2px 8px rgba(0, 0, 0, .35), inset 0 1px 1px rgba(255, 255, 255, .28);
 	--lg-seg-text: rgba(226, 232, 240, .65);
 	--lg-seg-text-active: #fff;
-	--lg-lang-bg: rgba(6, 10, 20, calc(.28 * var(--lg-seg-scale) + .22 * var(--lg-high)));
+	--lg-lang-bg: rgba(6, 10, 20, calc(.18 * var(--lg-seg-scale) + .30 * var(--lg-high)));
 	--lg-lang-border: rgba(255, 255, 255, calc(.26 * var(--lg-border-scale)));
 	--lg-lang-thumb-shadow: 0 2px 10px rgba(0, 0, 0, .32), inset 0 1px 1px rgba(255, 255, 255, .28);
 	--lg-lang-text: rgba(226, 232, 240, .72);
@@ -1212,7 +1242,7 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	   ultra-clear lens. Chromium gets real edge refraction when JS
 	   adds .cb-lg-refract-on after generating the displacement map;
 	   without JS this fallback alone still renders the glass card. */
-	-webkit-backdrop-filter: blur(var(--lg-lens-blur)) saturate(calc(100% + 65% * var(--lg-low) + 20% * var(--lg-high))) contrast(calc(100% + 6% * var(--lg-low)));
+	-webkit-backdrop-filter: blur(var(--lg-lens-blur)) saturate(var(--lg-lens-saturate)) contrast(var(--lg-lens-contrast));
 	backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate)) contrast(var(--lg-contrast));
 	transition:
 		background .55s cubic-bezier(.22, 1, .36, 1),

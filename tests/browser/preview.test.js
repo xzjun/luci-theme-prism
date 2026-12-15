@@ -2266,6 +2266,49 @@ test('phone drawer traps the page behind it and restores focus', async () => {
 	await context.close();
 });
 
+test('login card opacity slider travels in both light and dark mode', async () => {
+	const { page, context, errors } = await open('/src/preview/login.html?lang=en', { width: 1280, height: 900 });
+	try {
+		await page.waitForSelector('.cb-login-card');
+		await page.addStyleTag({ content: '*{transition:none!important;animation:none!important}' });
+		const rows = await page.evaluate(() => {
+			const card = document.querySelector('.cb-login-card');
+			const out = {};
+			for (const dark of [false, true]) {
+				document.documentElement.classList.toggle('dark', dark);
+				out[dark ? 'dark' : 'light'] = [0, 0.2, 1].map((op) => {
+					document.body.style.setProperty('--lg-card-opacity', String(op));
+					const cs = getComputedStyle(card);
+					const alphas = [...cs.backgroundImage.matchAll(/rgba\(\d+, \d+, \d+, ([\d.]+)\)/g)].map((m) => Number(m[1]));
+					const blur = Number((cs.backdropFilter.match(/blur\(([\d.]+)px\)/) || [])[1]);
+					return { op, alphas, blur };
+				});
+			}
+			return out;
+		});
+		/* @property registration: tokens compute to plain values, so
+		   Safari never sees calc() inside a filter function */
+		const tokens = await page.evaluate(() => {
+			document.documentElement.classList.add('dark');
+			document.body.style.setProperty('--lg-card-opacity', '0.2');
+			const bs = getComputedStyle(document.body);
+			return ['--lg-low', '--lg-high', '--lg-blur', '--lg-lens-blur', '--lg-lens-saturate']
+				.map((n) => bs.getPropertyValue(n).trim());
+		});
+		assert.deepEqual(tokens, ['1', '0', '0.35px', '0.6px', '165%']);
+		assert.deepEqual(errors, []);
+		for (const mode of ['light', 'dark']) {
+			const [zero, clear, frost] = rows[mode];
+			assert.ok(zero.alphas.every((a) => a === 0), mode + ' opacity 0 fully transparent: ' + zero.alphas);
+			assert.equal(zero.blur, 0, mode + ' opacity 0 no blur');
+			assert.ok(clear.alphas.every((a) => a > 0 && a <= 0.34), mode + ' opacity 0.2 clear: ' + clear.alphas);
+			assert.ok(frost.alphas.every((a, i) => a >= clear.alphas[i] + 0.3),
+				mode + ' opacity 1 much fuller than 0.2: ' + clear.alphas + ' -> ' + frost.alphas);
+			assert.equal(frost.blur, 24, mode + ' opacity 1 frost blur');
+		}
+	} finally { await context.close(); }
+});
+
 async function styleSnapshot(url, width) {
 	const { page, context, errors } = await open(url, { width, height: 900 });
 	try {

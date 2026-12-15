@@ -180,17 +180,36 @@ test('login card opacity setting scales the glass, fields keep a floor', () => {
 	assert.match(css, /--lg-high: clamp\(0, calc\(\(var\(--lg-card-opacity\) - \.2\) \* 1\.25\), 1\);/);
 	assert.match(css, /rgba\(255, 255, 255, calc\(\.34 \* var\(--lg-low\) \+ \.48 \* var\(--lg-high\)\)\)/);
 	assert.match(css, /rgba\(255, 255, 255, calc\(\.28 \* var\(--lg-low\)/);
-	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?rgba\(8, 12, 24, calc\(\.222 \* var\(--lg-low\)/);
-	assert.match(css, /rgba\(5, 8, 18, calc\(\.154 \* var\(--lg-low\)/);
+	/* dark travel is wider: near-black alphas over a photo read as
+	   solid early, so ~0.2 must be genuinely clear (.10/.07/.09)
+	   and 1 a fuller frost (.66/.58/.58) or the slider looks dead */
+	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?rgba\(8, 12, 24, calc\(\.10 \* var\(--lg-low\) \+ \.56 \* var\(--lg-high\)\)\)/);
+	assert.match(css, /rgba\(5, 8, 18, calc\(\.07 \* var\(--lg-low\) \+ \.51 \* var\(--lg-high\)\)\)/);
+	assert.match(css, /rgba\(10, 14, 28, calc\(\.09 \* var\(--lg-low\) \+ \.49 \* var\(--lg-high\)\)\)/);
+	/* dark shadow scales away at opacity 0 too */
+	assert.match(css, /rgba\(0, 0, 0, calc\(\.58 \* var\(--lg-low\)\)\)/);
 	/* 0.75px hairline edge at full strength at every opacity */
 	assert.match(css, /--lg-card-edge: linear-gradient\(145deg,\s*rgba\(255, 255, 255, \.92\), rgba\(255, 255, 255, \.35\) 40%/);
 	assert.match(css, /\.cb-login-card::before \{[\s\S]*?padding: \.75px;/);
 	/* controls: preview alphas .30 light / .162 dark at ~0.2,
 	   readability floor at 0 */
 	assert.match(css, /--lg-field-bg: rgba\(255, 255, 255, calc\(\.06 \+ \.24 \* var\(--lg-low\)/);
-	assert.match(css, /--lg-field-bg: rgba\(6, 10, 20, calc\(\.08 \+ \.082 \* var\(--lg-low\)/);
+	assert.match(css, /--lg-field-bg: rgba\(6, 10, 20, calc\(\.04 \+ \.04 \* var\(--lg-low\) \+ \.30 \* var\(--lg-high\)\)\);/);
 	/* translucent glass submit, dark text in light mode */
 	assert.match(css, /--lg-btn-bg: linear-gradient\(180deg, rgba\(255, 255, 255, \.72\), rgba\(255, 255, 255, \.48\)\);/);
+	/* iPad Safari drops a backdrop-filter whose filter functions
+	   contain calc() after var() substitution, so the opacity
+	   tokens are @property-registered (compute to plain values)
+	   and no calc() appears literally in a backdrop declaration */
+	for (const [name, syntax] of [['--lg-card-opacity', '<number>'], ['--lg-low', '<number>'],
+		['--lg-high', '<number>'], ['--lg-blur', '<length>'], ['--lg-lens-blur', '<length>'],
+		['--lg-saturate', '<percentage>'], ['--lg-lens-saturate', '<percentage>']])
+		assert.ok(css.includes('@property ' + name + ' { syntax: "' + syntax + '";'),
+			name + ' registered for Safari');
+	assert.ok(css.includes('-webkit-backdrop-filter: blur(var(--lg-lens-blur)) saturate(var(--lg-lens-saturate)) contrast(var(--lg-lens-contrast));'));
+	for (const line of css.split('\n'))
+		if (line.includes('backdrop-filter:'))
+			assert.ok(!line.includes('calc('), 'no calc() in backdrop-filter: ' + line.trim());
 	assert.match(css, /--lg-btn-color: #060911;/);
 });
 
