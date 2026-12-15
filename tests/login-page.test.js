@@ -64,7 +64,18 @@ test('glass card metrics match the design', () => {
 	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?--lg-blur: calc\(\.35px \* var\(--lg-low\) \+ 23\.65px \* var\(--lg-high\)\);/);
 	assert.match(css, /--lg-saturate: calc\(100% \+ 50% \* var\(--lg-low\) \+ 35% \* var\(--lg-high\)\);/);
 	assert.match(css, /-webkit-backdrop-filter: blur\(var\(--lg-lens-blur\)\)/);
-	assert.match(css, /\.cb-login-card\.cb-lg-refract-on \{\s*backdrop-filter: url\(#liquidGlassFilter\) blur\(var\(--lg-blur\)\) saturate\(var\(--lg-saturate\)\) contrast\(var\(--lg-contrast\)\);/);
+	assert.match(css, /\.cb-login-card\.cb-lg-refract-on \{\s*background: var\(--lg-card-bg\);\s*backdrop-filter: url\(#liquidGlassFilter\) blur\(var\(--lg-refract-blur\)\) saturate\(var\(--lg-saturate\)\) contrast\(var\(--lg-contrast\)\);/);
+	/* refraction blur caps at 7px at opacity 1 (24px averaged the
+	   bevel bend away); lens blur/alpha endpoints rise instead so
+	   iPad Safari matches the Windows solid-frost look at 1 */
+	assert.match(css, /--lg-refract-blur: calc\(2\.5px \* var\(--lg-low\) \+ 4\.5px \* var\(--lg-high\)\);/);
+	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?--lg-refract-blur: calc\(\.35px \* var\(--lg-low\) \+ 6\.65px \* var\(--lg-high\)\);/);
+	assert.match(css, /--lg-lens-blur: calc\(2\.5px \* var\(--lg-low\) \+ 39\.5px \* var\(--lg-high\)\);/);
+	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?--lg-lens-blur: calc\(\.6px \* var\(--lg-low\) \+ 41\.4px \* var\(--lg-high\)\);/);
+	assert.match(css, /--lg-lens-saturate: calc\(100% \+ 65% \* var\(--lg-low\) - 5% \* var\(--lg-high\)\);/);
+	assert.match(css, /--lg-card-bg-lens: linear-gradient\(155deg,\s*rgba\(255, 255, 255, calc\(\.34 \* var\(--lg-low\) \+ \.56 \* var\(--lg-high\)\)\),\s*rgba\(255, 255, 255, calc\(\.28 \* var\(--lg-low\) \+ \.56 \* var\(--lg-high\)\)\) 50%,\s*rgba\(255, 255, 255, calc\(\.32 \* var\(--lg-low\) \+ \.52 \* var\(--lg-high\)\)\)\);/);
+	assert.match(css, /html\.dark body\.cb-login \{[\s\S]*?--lg-card-bg-lens: linear-gradient\(155deg,\s*rgba\(8, 12, 24, calc\(\.10 \* var\(--lg-low\) \+ \.70 \* var\(--lg-high\)\)\),\s*rgba\(5, 8, 18, calc\(\.07 \* var\(--lg-low\) \+ \.67 \* var\(--lg-high\)\)\) 50%,\s*rgba\(10, 14, 28, calc\(\.09 \* var\(--lg-low\) \+ \.65 \* var\(--lg-high\)\)\)\);/);
+	assert.match(css, /\.cb-login-card \{[\s\S]*?background: var\(--lg-card-bg-lens\);/);
 	assert.match(css, /html\.dark body\.cb-login/);
 	assert.match(css, /@keyframes cb-lg-silk/);
 	assert.match(css, /prefers-reduced-motion/);
@@ -203,7 +214,8 @@ test('login card opacity setting scales the glass, fields keep a floor', () => {
 	   and no calc() appears literally in a backdrop declaration */
 	for (const [name, syntax] of [['--lg-card-opacity', '<number>'], ['--lg-low', '<number>'],
 		['--lg-high', '<number>'], ['--lg-blur', '<length>'], ['--lg-lens-blur', '<length>'],
-		['--lg-saturate', '<percentage>'], ['--lg-lens-saturate', '<percentage>']])
+		['--lg-saturate', '<percentage>'], ['--lg-lens-saturate', '<percentage>'],
+		['--lg-refract-blur', '<length>']])
 		assert.ok(css.includes('@property ' + name + ' { syntax: "' + syntax + '";'),
 			name + ' registered for Safari');
 	assert.ok(css.includes('-webkit-backdrop-filter: blur(var(--lg-lens-blur)) saturate(var(--lg-lens-saturate)) contrast(var(--lg-lens-contrast));'));
@@ -265,10 +277,10 @@ test('light text clarity halo and bare CPU line', () => {
 	assert.ok(js.includes("arch.textContent = arch.getAttribute('data-arch')"));
 });
 
-test('version is 1.2.12-r1 everywhere', () => {
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.12$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.12-r1');
-	assert.ok(fs.existsSync('docs/releases/v1.2.12.md'));
+test('version is 1.2.13-r1 everywhere', () => {
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.13$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.13-r1');
+	assert.ok(fs.existsSync('docs/releases/v1.2.13.md'));
 });
 
 test('sidebar/dashboard subtitle: model, else CPU/arch, never DMI placeholder', () => {

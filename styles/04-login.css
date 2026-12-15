@@ -26,6 +26,7 @@
 @property --lg-contrast { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
 @property --lg-lens-saturate { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
 @property --lg-lens-contrast { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
+@property --lg-refract-blur { syntax: "<length>"; inherits: true; initial-value: 0px; }
 
 body.cb-login {
 	/* Card opacity setting (0..1, default 1): injected by the template
@@ -59,6 +60,17 @@ body.cb-login {
 		rgba(255, 255, 255, calc(.34 * var(--lg-low) + .48 * var(--lg-high))),
 		rgba(255, 255, 255, calc(.28 * var(--lg-low) + .40 * var(--lg-high))) 50%,
 		rgba(255, 255, 255, calc(.32 * var(--lg-low) + .36 * var(--lg-high))));
+	/* Safari lens card background: Safari's backdrop blur renders
+	   far weaker than Chromium's at the same radius, so at opacity 1
+	   photo detail stayed sharp through the iPad card while Windows
+	   read as solid frost. The lens variant raises only the high
+	   (opacity 1) alpha endpoint (.90/.84/.84) to mask that detail;
+	   the ~0.2 preview point is identical. Chromium refraction
+	   switches back to --lg-card-bg below. */
+	--lg-card-bg-lens: linear-gradient(155deg,
+		rgba(255, 255, 255, calc(.34 * var(--lg-low) + .56 * var(--lg-high))),
+		rgba(255, 255, 255, calc(.28 * var(--lg-low) + .56 * var(--lg-high))) 50%,
+		rgba(255, 255, 255, calc(.32 * var(--lg-low) + .52 * var(--lg-high))));
 	--lg-card-shadow:
 		0 24px 60px -12px rgba(15, 23, 42, .2),
 		0 6px 18px -6px rgba(15, 23, 42, .06),
@@ -74,12 +86,17 @@ body.cb-login {
 	   text without fogging), blur up to 24px at opacity 1, none at
 	   0. Dark keeps the clearer .35px preview blur below. */
 	--lg-blur: calc(2.5px * var(--lg-low) + 21.5px * var(--lg-high));
-	--lg-lens-blur: calc(2.5px * var(--lg-low) + 21.5px * var(--lg-high));
+	--lg-lens-blur: calc(2.5px * var(--lg-low) + 39.5px * var(--lg-high));
+	/* Refraction blur caps at 7px: at the old 24px the displacement
+	   bend (32px bevel) was averaged away and the edge refraction
+	   vanished at high opacity; the alpha endpoint alone carries
+	   the solid frosted look. */
+	--lg-refract-blur: calc(2.5px * var(--lg-low) + 4.5px * var(--lg-high));
 	--lg-saturate: calc(100% + 50% * var(--lg-low) + 35% * var(--lg-high));
 	--lg-contrast: calc(100% + 8% * var(--lg-low));
 	/* Safari lens equivalents, as tokens so no calc() ever appears
 	   literally inside a backdrop-filter declaration (see above). */
-	--lg-lens-saturate: calc(100% + 65% * var(--lg-low) + 20% * var(--lg-high));
+	--lg-lens-saturate: calc(100% + 65% * var(--lg-low) - 5% * var(--lg-high));
 	--lg-lens-contrast: calc(100% + 6% * var(--lg-low));
 	--lg-field-bg: rgba(255, 255, 255, calc(.06 + .24 * var(--lg-low) + .15 * var(--lg-high)));
 	--lg-field-bg-focus: rgba(255, 255, 255, calc(.14 + .22 * var(--lg-low) + .34 * var(--lg-high)));
@@ -128,7 +145,8 @@ html.dark body.cb-login {
 	--lg-text-shadow-2: var(--lg-text-shadow);
 	--lg-input-shadow: var(--lg-text-shadow);
 	--lg-blur: calc(.35px * var(--lg-low) + 23.65px * var(--lg-high));
-	--lg-lens-blur: calc(.6px * var(--lg-low) + 23.4px * var(--lg-high));
+	--lg-lens-blur: calc(.6px * var(--lg-low) + 41.4px * var(--lg-high));
+	--lg-refract-blur: calc(.35px * var(--lg-low) + 6.65px * var(--lg-high));
 	--lg-text: #ffffff;
 	--lg-text-2: rgba(248, 250, 252, .95);
 	--lg-text-3: rgba(241, 245, 249, .88);
@@ -142,6 +160,11 @@ html.dark body.cb-login {
 		rgba(8, 12, 24, calc(.10 * var(--lg-low) + .56 * var(--lg-high))),
 		rgba(5, 8, 18, calc(.07 * var(--lg-low) + .51 * var(--lg-high))) 50%,
 		rgba(10, 14, 28, calc(.09 * var(--lg-low) + .49 * var(--lg-high))));
+	/* Dark lens endpoint .80/.74/.74, see light --lg-card-bg-lens. */
+	--lg-card-bg-lens: linear-gradient(155deg,
+		rgba(8, 12, 24, calc(.10 * var(--lg-low) + .70 * var(--lg-high))),
+		rgba(5, 8, 18, calc(.07 * var(--lg-low) + .67 * var(--lg-high))) 50%,
+		rgba(10, 14, 28, calc(.09 * var(--lg-low) + .65 * var(--lg-high))));
 	--lg-card-shadow:
 		0 30px 72px -10px rgba(0, 0, 0, calc(.58 * var(--lg-low))),
 		inset 0 1px 1px rgba(255, 255, 255, calc(.42 * var(--lg-low)));
@@ -292,7 +315,7 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
 	align-items: center;
 	padding: 40px 32px 24px;
 	border-radius: 32px;
-	background: var(--lg-card-bg);
+	background: var(--lg-card-bg-lens);
 	box-shadow: var(--lg-card-shadow);
 	/* Safari/iOS fallback (no backdrop-filter: url() support):
 	   ultra-clear lens. Chromium gets real edge refraction when JS
@@ -310,7 +333,8 @@ html.dark body.cb-login-bg .cb-lg-wallpaper-dark { opacity: .22; }
    centre stays undistorted. Applied at every card opacity,
    including 0. */
 .cb-login-card.cb-lg-refract-on {
-	backdrop-filter: url(#liquidGlassFilter) blur(var(--lg-blur)) saturate(var(--lg-saturate)) contrast(var(--lg-contrast));
+	background: var(--lg-card-bg);
+	backdrop-filter: url(#liquidGlassFilter) blur(var(--lg-refract-blur)) saturate(var(--lg-saturate)) contrast(var(--lg-contrast));
 }
 .cb-login-card::before {
 	content: "";

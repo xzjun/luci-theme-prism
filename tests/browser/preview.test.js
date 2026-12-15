@@ -2292,10 +2292,10 @@ test('login card opacity slider travels in both light and dark mode', async () =
 			document.documentElement.classList.add('dark');
 			document.body.style.setProperty('--lg-card-opacity', '0.2');
 			const bs = getComputedStyle(document.body);
-			return ['--lg-low', '--lg-high', '--lg-blur', '--lg-lens-blur', '--lg-lens-saturate']
+			return ['--lg-low', '--lg-high', '--lg-blur', '--lg-lens-blur', '--lg-lens-saturate', '--lg-refract-blur']
 				.map((n) => bs.getPropertyValue(n).trim());
 		});
-		assert.deepEqual(tokens, ['1', '0', '0.35px', '0.6px', '165%']);
+		assert.deepEqual(tokens, ['1', '0', '0.35px', '0.6px', '165%', '0.35px']);
 		assert.deepEqual(errors, []);
 		for (const mode of ['light', 'dark']) {
 			const [zero, clear, frost] = rows[mode];
@@ -2304,7 +2304,7 @@ test('login card opacity slider travels in both light and dark mode', async () =
 			assert.ok(clear.alphas.every((a) => a > 0 && a <= 0.34), mode + ' opacity 0.2 clear: ' + clear.alphas);
 			assert.ok(frost.alphas.every((a, i) => a >= clear.alphas[i] + 0.3),
 				mode + ' opacity 1 much fuller than 0.2: ' + clear.alphas + ' -> ' + frost.alphas);
-			assert.equal(frost.blur, 24, mode + ' opacity 1 frost blur');
+			assert.equal(frost.blur, 7, mode + ' opacity 1 refraction blur capped at 7px');
 		}
 	} finally { await context.close(); }
 });
