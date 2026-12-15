@@ -45,23 +45,25 @@ jobs:
 
       - name: Lint
         run: |
-          node --check htdocs/luci-static/carbon/carbon.js
-          node --check htdocs/luci-static/carbon/topology.js
-          node --check htdocs/luci-static/carbon/brands.js
-          for f in htdocs/luci-static/carbon/i18n/*.js; do node --check "$f"; done
+          node --check htdocs/luci-static/prism/prism.js
+          node --check htdocs/luci-static/prism/topology.js
+          node --check htdocs/luci-static/prism/brands.js
+          for f in htdocs/luci-static/prism/i18n/*.js; do node --check "$f"; done
           python3 -I scripts/build-css.py --check
           python3 -I scripts/gen-i18n.py --check --github
           sh scripts/check-version.sh
-          node -e "new Function(require('fs').readFileSync('htdocs/luci-static/resources/menu-carbon.js', 'utf8'))"
-          node -e "new Function(require('fs').readFileSync('htdocs/luci-static/resources/view/system/carbon-update.js', 'utf8'))"
+          node -e "new Function(require('fs').readFileSync('htdocs/luci-static/resources/menu-prism.js', 'utf8'))"
+          node -e "new Function(require('fs').readFileSync('htdocs/luci-static/resources/view/system/prism-update.js', 'utf8'))"
           node --test tests/*.test.js
-          python3 -m json.tool root/usr/share/rpcd/acl.d/luci-theme-carbon.json > /dev/null
-          python3 -m json.tool root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json > /dev/null
-          python3 -m json.tool root/usr/share/luci/menu.d/luci-theme-carbon.json > /dev/null
+          python3 -m json.tool root/usr/share/rpcd/acl.d/luci-theme-prism.json > /dev/null
+          python3 -m json.tool root/usr/share/rpcd/acl.d/luci-theme-prism-update.json > /dev/null
+          python3 -m json.tool root/usr/share/luci/menu.d/luci-theme-prism.json > /dev/null
           for f in scripts/*.sh tests/*.sh root/etc/uci-defaults/* root/usr/libexec/rpcd/*; do sh -n "$f"; done
-          cmp keys/carbon-apk.pem root/usr/share/carbon/keys/carbon-apk.pem
-          if [ -f keys/carbon-empty.adb ] || [ -f root/usr/share/carbon/keys/carbon-empty.adb ]; then
-            cmp keys/carbon-empty.adb root/usr/share/carbon/keys/carbon-empty.adb
+          cmp keys/prism-apk.pem root/usr/share/prism/keys/prism-apk.pem
+          cmp keys/carbon-apk.pem root/usr/share/prism/keys/carbon-apk.pem
+          cmp keys/prism-apk.pem keys/carbon-apk.pem
+          if [ -f keys/prism-empty.adb ] || [ -f root/usr/share/prism/keys/prism-empty.adb ]; then
+            cmp keys/prism-empty.adb root/usr/share/prism/keys/prism-empty.adb
           fi
 
       - name: Minify release assets
@@ -77,7 +79,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: installer
-          path: dist/carbon-install.sh
+          path: |
+            dist/prism-install.sh
+            dist/carbon-install.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -144,7 +148,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
-          path: feed/luci-theme-carbon
+          path: feed/luci-theme-prism
 
       - uses: actions/setup-node@v4
         with:
@@ -154,11 +158,11 @@ jobs:
       # Tooling is installed outside the feed so the SDK never scans it.
       - name: Minify release assets
         run: |
-          tools="$RUNNER_TEMP/carbon-tools"
+          tools="$RUNNER_TEMP/prism-tools"
           mkdir -p "$tools"
-          cp feed/luci-theme-carbon/package.json feed/luci-theme-carbon/package-lock.json feed/luci-theme-carbon/scripts/minify.mjs "$tools/"
+          cp feed/luci-theme-prism/package.json feed/luci-theme-prism/package-lock.json feed/luci-theme-prism/scripts/minify.mjs "$tools/"
           npm ci --prefix "$tools" --no-audit --no-fund
-          node "$tools/minify.mjs" feed/luci-theme-carbon
+          node "$tools/minify.mjs" feed/luci-theme-prism
 
       - name: Check out SDK action
         uses: actions/checkout@v4
@@ -192,8 +196,8 @@ jobs:
         env:
           ARCH: ${{ matrix.sdk }}
           FEED_DIR: ${{ github.workspace }}/feed
-          FEEDNAME: carbon
-          PACKAGES: luci-theme-carbon
+          FEEDNAME: prism
+          PACKAGES: luci-theme-prism
           NO_REFRESH_CHECK: 1
           NO_SHFMT_CHECK: 1
           V: s
@@ -201,7 +205,7 @@ jobs:
       - name: Collect package
         run: |
           mkdir -p out
-          find bin -type f -name 'luci-theme-carbon*' \( -name '*.ipk' -o -name '*.apk' \) -exec cp {} out/ \;
+          find bin -type f -name 'luci-theme-prism*' \( -name '*.ipk' -o -name '*.apk' \) -exec cp {} out/ \;
           ls -la out
           [ -n "$(ls out)" ] || { echo "::error::no package produced"; exit 1; }
 
@@ -212,7 +216,7 @@ jobs:
           docker run --rm \
             --mount "type=bind,source=$GITHUB_WORKSPACE,target=/work,readonly" \
             alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 \
-            sh -c 'apk add --no-cache openssl && sh /work/feed/luci-theme-carbon/tests/apk-signing.sh /work/out/*.apk'
+            sh -c 'apk add --no-cache openssl && sh /work/feed/luci-theme-prism/tests/apk-signing.sh /work/out/*.apk'
 
       - uses: actions/upload-artifact@v4
         with:
@@ -240,7 +244,7 @@ jobs:
         run: |
           mkdir -p assets
           cp artifacts/sdk-*/* assets/
-          cp keys/carbon-apk.pem assets/
+          cp keys/prism-apk.pem keys/carbon-apk.pem assets/
           cp docs/apk-install.md assets/APK-INSTALL.md
           ls -la assets
 
@@ -254,7 +258,7 @@ jobs:
             exit 1
           fi
           umask 077
-          key_dir=$(mktemp -d "$RUNNER_TEMP/carbon-signing.XXXXXX")
+          key_dir=$(mktemp -d "$RUNNER_TEMP/prism-signing.XXXXXX")
           trap 'rm -rf "$key_dir"' EXIT
           printf '%s\n' "$APK_SIGNING_KEY" > "$key_dir/private.pem"
           unset APK_SIGNING_KEY
@@ -263,21 +267,22 @@ jobs:
             --mount "type=bind,source=$key_dir,target=/signing,readonly" \
             --workdir /work \
             alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 \
-            sh -c 'sh scripts/sign-apk.sh /signing/private.pem keys/carbon-apk.pem assets/*.apk && sh scripts/make-empty-index.sh /signing/private.pem keys/carbon-apk.pem /work/carbon-empty.adb'
+            sh -c 'sh scripts/sign-apk.sh /signing/private.pem keys/prism-apk.pem assets/*.apk && sh scripts/make-empty-index.sh /signing/private.pem keys/prism-apk.pem /work/prism-empty.adb'
 
       # The installer embeds the signed APK and the SDK IPK so it installs through
       # apk/opkg (online updates work) and verifies the APK with the bundled key.
       - name: Build installer with the release packages
         run: |
           set -eu
-          set -- assets/luci-theme-carbon-*.apk
+          set -- assets/luci-theme-prism-*.apk
           [ "$#" = 1 ] && [ -s "$1" ] || { echo "::error::expected exactly one release APK"; exit 1; }
           apk=$1
-          set -- assets/luci-theme-carbon_*_all.ipk
+          set -- assets/luci-theme-prism_*_all.ipk
           [ "$#" = 1 ] && [ -s "$1" ] || { echo "::error::expected exactly one release IPK"; exit 1; }
-          sh scripts/build-installer.sh installer --apk "$apk" --ipk "$1" --index carbon-empty.adb
-          rm -f carbon-empty.adb
-          cp installer/carbon-install.sh assets/carbon-install.sh
+          sh scripts/build-installer.sh installer --apk "$apk" --ipk "$1" --index prism-empty.adb
+          rm -f prism-empty.adb
+          cp installer/prism-install.sh assets/prism-install.sh
+          cp installer/prism-install.sh assets/carbon-install.sh
           (cd assets && sha256sum ./* > SHA256SUMS)
 
       - name: Create GitHub release
@@ -289,6 +294,6 @@ jobs:
           gh release create "$RELEASE_TAG" assets/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --title "Carbon $RELEASE_TAG" \
+            --title "Prism $RELEASE_TAG" \
             --notes-file notes.md \
             --generate-notes
