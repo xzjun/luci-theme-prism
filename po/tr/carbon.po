@@ -135,6 +135,10 @@ msgstr "Görünüm"
 msgid "Auto"
 msgstr "Otomatik"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Automatic (by IP address)."
+msgstr "Otomatik (IP adresine göre)."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Back"
 msgstr "Geri"
@@ -206,6 +210,18 @@ msgstr "Basit kenar çubuğunda hangi sayfaların görüneceğini seçin ve sır
 msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
 msgstr "Genel bakış sayfasında hangi panellerin görüneceğini seçin ve bölümler halinde düzenleyin. Cihazlar arasında ve yazılım güncellemelerinde yönlendiricide saklanır."
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City name (empty = automatic)"
+msgstr "Şehir adı (boş = otomatik)"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City not found. Check the name and try again; the previous weather location was kept."
+msgstr "Şehir bulunamadı. Adı kontrol edip tekrar deneyin; önceki hava durumu konumu korundu."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City shown in the login page weather bar. Leave empty to locate automatically by IP address; set a city if a proxy makes the automatic location wrong."
+msgstr "Giriş sayfası hava durumu çubuğunda gösterilen şehir. IP adresiyle otomatik konum için boş bırakın; bir vekil sunucu otomatik konumu yanlış yapıyorsa şehir ayarlayın."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Clear"
 msgstr "Temizle"
@@ -269,6 +285,10 @@ msgstr "Temel izleme"
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
 msgstr "Bing duvar kağıdı indirilemedi. İnterneti, DNS'i ve yönlendirici saatini kontrol edin; otomatik olarak yeniden denenecek."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
+msgstr "Şehir sorgulanamadı. İnternet erişimini, DNS ve yönlendirici saatini kontrol edin; önceki hava durumu konumu korundu."
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "CPU"
@@ -586,6 +606,10 @@ msgstr "Giriş arka planı kaydedildi."
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login card position"
 msgstr "Giriş kartı konumu"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login page weather uses %s."
+msgstr "Giriş sayfası hava durumu %s kullanıyor."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -1120,6 +1144,14 @@ msgstr "WAN IP"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "WAN IPv6"
 msgstr "WAN IPv6"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Weather location"
+msgstr "Hava durumu konumu"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Weather location saved: %s"
+msgstr "Hava durumu konumu kaydedildi: %s"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."

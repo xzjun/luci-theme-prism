@@ -135,6 +135,10 @@ msgstr "Apparence"
 msgid "Auto"
 msgstr "Auto"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Automatic (by IP address)."
+msgstr "Automatique (par adresse IP)."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Back"
 msgstr "Retour"
@@ -206,6 +210,18 @@ msgstr "Choisissez les pages affichées dans la barre latérale Simple et organi
 msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
 msgstr "Choisissez les panneaux affichés dans Vue d’ensemble et organisez-les par sections. Enregistré sur ce routeur pour tous les appareils et conservé après les mises à jour."
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City name (empty = automatic)"
+msgstr "Nom de la ville (vide = automatique)"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City not found. Check the name and try again; the previous weather location was kept."
+msgstr "Ville introuvable. Vérifiez le nom et réessayez ; le lieu météo précédent a été conservé."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City shown in the login page weather bar. Leave empty to locate automatically by IP address; set a city if a proxy makes the automatic location wrong."
+msgstr "Ville affichée dans la barre météo de la page de connexion. Laissez vide pour une localisation automatique par IP ; indiquez une ville si un proxy fausse la localisation automatique."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Clear"
 msgstr "Effacer"
@@ -269,6 +285,10 @@ msgstr "Suivi principal"
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
 msgstr "Impossible de télécharger le fond d'écran Bing. Vérifiez internet, le DNS et l'heure du routeur ; nouvel essai automatique."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
+msgstr "Impossible de rechercher la ville. Vérifiez l'accès Internet, le DNS et l'heure du routeur ; le lieu météo précédent a été conservé."
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "CPU"
@@ -586,6 +606,10 @@ msgstr "Arrière-plan enregistré."
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login card position"
 msgstr "Position de la carte de connexion"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login page weather uses %s."
+msgstr "La météo de la page de connexion utilise %s."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -1120,6 +1144,14 @@ msgstr "IP WAN"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "WAN IPv6"
 msgstr "IPv6 WAN"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Weather location"
+msgstr "Lieu météo"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Weather location saved: %s"
+msgstr "Lieu météo enregistré : %s"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."

@@ -1092,14 +1092,20 @@ function loginBgBackend() {
 	const curlLog = path.join(dir, 'curl.log');
 	fs.writeFileSync(curlLog, '');
 	const curlStub = `#!/bin/sh
-out=''; url=''
+out=''; url=''; data=''
 while [ "$#" -gt 0 ]; do
-	case "$1" in -o) out=$2; shift ;; https://*) url=$1 ;; esac
+	case "$1" in -o) out=$2; shift ;; --data-urlencode) data="$data $2"; shift ;; https://*) url=$1 ;; esac
 	shift
 done
 printf '%s\\n' "$url" >> "${curlLog}"
 [ ! -f "${dir}/bing-fail" ] || exit 7
 case "$url" in
+	*geocoding-api.open-meteo.com*)
+		[ ! -f "${dir}/geocode-fail" ] || exit 7
+		case "$data" in
+			*name=Nowhere*) printf '%s' '{"generationtime_ms":0.5}' > "$out" ;;
+			*) printf '%s' '{"results":[{"id":1795565,"name":"深圳","latitude":22.54554,"longitude":114.0683,"country":"中国"}]}' > "$out" ;;
+		esac ;;
 	*HPImageArchive*)
 		if [ -f "${dir}/bing-bad" ]; then
 			printf '%s' '{"images":[{"urlbase":"https://evil.example/x","title":"Bad","copyright":"Bad"}]}' > "$out"
@@ -1286,6 +1292,35 @@ test('login card position saves to UCI, mirrors to the state file and survives m
 	assert.equal(b.readUci('carbon.login_background.position'), 'center');
 });
 
+test('manual weather city geocodes on the router, mirrors coords and keeps old value on failure', () => {
+	const b = loginBgBackend();
+	let r = b.call({ action: 'set_weather', mode: '', city: '深圳' });
+	assert.equal(r.weather_city, '深圳');
+	assert.equal(r.weather_name, '深圳');
+	assert.equal(r.weather_lat, '22.54554');
+	assert.equal(r.weather_lon, '114.0683');
+	assert.equal(b.readUci('carbon.login_background.weather_lat'), '22.54554');
+	assert.deepEqual(b.state().slice(5, 8), ['22.54554', '114.0683', '深圳']);
+	assert.ok(b.curlUrls().some(u => u.includes('geocoding-api.open-meteo.com')));
+	/* mode/position switches keep the weather lines */
+	r = b.call({ action: 'set_position', mode: 'left' });
+	assert.equal(r.weather_name, '深圳');
+	assert.deepEqual(b.state().slice(4, 8), ['left', '22.54554', '114.0683', '深圳']);
+	/* unknown city and network failure keep the previous location */
+	assert.deepEqual(b.call({ action: 'set_weather', mode: '', city: 'Nowhere' }), { error: 'weather_city_not_found' });
+	assert.equal(b.readUci('carbon.login_background.weather_name'), '深圳');
+	b.flag('geocode-fail');
+	assert.deepEqual(b.call({ action: 'set_weather', mode: '', city: '北京' }), { error: 'weather_network' });
+	assert.equal(b.readUci('carbon.login_background.weather_name'), '深圳');
+	b.unflag('geocode-fail');
+	/* empty city clears back to automatic IP location */
+	r = b.call({ action: 'set_weather', mode: '', city: '  ' });
+	assert.equal(r.weather_city, '');
+	assert.equal(r.weather_name, '');
+	assert.equal(b.readUci('carbon.login_background.weather_lat'), null);
+	assert.deepEqual(b.state().slice(5, 8), ['', '', '']);
+});
+
 test('settings ACL and RPC schema expose set_login_background for writing only', () => {
 	const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-theme-carbon-update.json', 'utf8'))['luci-theme-carbon-update'];
 	assert.ok(acl.write.ubus['luci.carbon_update'].includes('set_login_background'));
@@ -1296,7 +1331,7 @@ test('settings ACL and RPC schema expose set_login_background for writing only',
 		const rpc = path.join(dir, 'luci.carbon_update');
 		fs.writeFileSync(rpc, SCRIPT.replace('. /usr/share/libubox/jshn.sh', `. "${JSHN}"`));
 		const schema = JSON.parse(execFileSync(process.env.CARBON_TEST_SH || 'sh', [rpc, 'list'], { encoding: 'utf8' }));
-		assert.deepEqual(schema.set_login_background, { action: '', mode: '' });
+		assert.deepEqual(schema.set_login_background, { action: '', mode: '', city: '' });
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}

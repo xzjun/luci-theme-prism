@@ -183,6 +183,8 @@
 .cb-loginbg-actions > .cb-lb,
 .cb-loginbg-actions > select { height: 34px; margin: 0; }
 .cb-loginbg-buttons { display: flex; gap: .6rem; flex-wrap: wrap; }
+.cb-weather-row { display: flex; gap: .6rem; align-items: center; }
+.cb-weather-row input { flex: 1; min-width: 10rem; height: 34px; margin: 0; }
 
 /* "?" toggletip next to a heading: hover / keyboard focus shows, click pins */
 .cb-hint { position: relative; display: inline-flex; }

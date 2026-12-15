@@ -21,7 +21,7 @@ const setContentWidth = call('set_content_width', [ 'width' ]);
 const setDashboard = call('set_dashboard', [ 'action', 'hero', 'topology', 'sections', 'monitor', 'tiles', 'details' ]);
 const setSimpleMenu = call('set_simple_menu', [ 'action', 'common', 'system' ]);
 const setLogo = call('logo', [ 'action' ]);
-const setLoginBackground = call('set_login_background', [ 'action', 'mode' ]);
+const setLoginBackground = call('set_login_background', [ 'action', 'mode', 'city' ]);
 
 /* Must match the rpcd backend and its ACL (the only file cgi-upload may write). */
 const LOGO_UPLOAD = '/tmp/carbon-logo.upload';
@@ -75,6 +75,8 @@ const errors = {
 	login_bg_size: N_('The login background image must be at most 8 MB.'),
 	login_bg_type: N_('Unsupported file. Use a PNG, JPEG, WebP or GIF image.'),
 	invalid_login_bg: N_('Invalid login background setting.'),
+	weather_city_not_found: N_('City not found. Check the name and try again; the previous weather location was kept.'),
+	weather_network: N_('Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept.'),
 	bing_network: N_('Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically.')
 };
 const message = code => errors[code] ? tr(errors[code]) : String(code || '');
@@ -218,8 +220,8 @@ function loginBgSection(data) {
 		}
 	});
 	const uploadButton = E('button', { 'class': 'cbi-button cbi-button-action', 'click': () => input.click() }, tr('Upload image…'));
-	const refreshButton = E('button', { 'class': 'cbi-button cbi-button-action', 'click': () => apply(() => setLoginBackground('refresh', ''), tr('Bing wallpaper refreshed.')) }, tr('Refresh now'));
-	const removeButton = E('button', { 'class': 'cbi-button cbi-button-reset', 'click': () => apply(() => setLoginBackground('remove_custom', ''), tr('Custom login background removed.')) }, tr('Remove custom image'));
+	const refreshButton = E('button', { 'class': 'cbi-button cbi-button-action', 'click': () => apply(() => setLoginBackground('refresh', '', ''), tr('Bing wallpaper refreshed.')) }, tr('Refresh now'));
+	const removeButton = E('button', { 'class': 'cbi-button cbi-button-reset', 'click': () => apply(() => setLoginBackground('remove_custom', '', ''), tr('Custom login background removed.')) }, tr('Remove custom image'));
 
 	let pickerInput = null;
 	const syncValue = () => {
@@ -246,7 +248,7 @@ function loginBgSection(data) {
 		const res = await request.post(L.env.cgi_base + '/cgi-upload', form, { timeout: 0 });
 		if (res.status === 403) return { error: 'logo_denied' };
 		if (!res.ok) throw new Error(res.statusText || ('HTTP ' + res.status));
-		return setLoginBackground('upload', '');
+		return setLoginBackground('upload', '', '');
 	}
 	async function apply(action, done) {
 		uploadButton.disabled = refreshButton.disabled = removeButton.disabled = true;
@@ -271,7 +273,7 @@ function loginBgSection(data) {
 	}
 	const onSelect = (next) => {
 		if (!writable() || next === mode) { syncValue(); return; }
-		return apply(() => setLoginBackground('set_mode', next),
+		return apply(() => setLoginBackground('set_mode', next, ''),
 			next === 'bing' ? tr('Bing daily wallpaper enabled.') : tr('Login background saved.'));
 	};
 	const picker = window.Carbon && typeof window.Carbon.listbox === 'function' ? window.Carbon.listbox({
@@ -317,7 +319,7 @@ function loginPositionSection(data) {
 		input.disabled = true;
 		state.textContent = tr('Saving…');
 		try {
-			const result = await setLoginBackground('set_position', next);
+			const result = await setLoginBackground('set_position', next, '');
 			if (result && result.error) state.textContent = message(result.error);
 			else {
 				position = result && result.login_position === 'left' ? 'left' : 'center';
@@ -347,6 +349,60 @@ function loginPositionSection(data) {
 		title: tr('Login card position'), labelFor: 'carbon-login-position', status: state,
 		tip: tr('Where the login card sits on the login page. On narrow screens it always stays centered.'),
 		control: input
+	});
+}
+
+/* ---- login weather location: manual city beats IP lookup (proxy exits) ---- */
+function weatherSection(data) {
+	let city = data.weather_city || '';
+	let name = data.weather_name || '';
+	const state = note();
+	const paint = () => {
+		state.textContent = name ?
+			tr('Login page weather uses %s.', name) :
+			tr('Automatic (by IP address).');
+	};
+	const input = E('input', {
+		'type': 'text', 'id': 'carbon-weather-city', 'class': 'cbi-input-text',
+		'placeholder': tr('City name (empty = automatic)'),
+		'maxlength': 80, 'autocomplete': 'off',
+		'keydown': (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } }
+	});
+	input.value = city;
+	const saveButton = E('button', { 'class': 'cbi-button cbi-button-action', 'click': () => save() }, tr('Save'));
+	async function save() {
+		if (!writable() || input.disabled) return;
+		const next = input.value.trim();
+		input.disabled = saveButton.disabled = true;
+		state.textContent = tr('Saving…');
+		try {
+			const result = await setLoginBackground('set_weather', '', next);
+			if (result && result.error) {
+				state.textContent = message(result.error);
+				input.value = city;
+			}
+			else {
+				city = (result && result.weather_city) || '';
+				name = (result && result.weather_name) || '';
+				input.value = city;
+				paint();
+				if (name) state.textContent = tr('Weather location saved: %s', name);
+			}
+		}
+		catch (e) {
+			state.textContent = /denied|forbidden|403|-32002|ubus code 6/i.test(String(e && e.message || e)) ? message('logo_denied') : e.message;
+			input.value = city;
+		}
+		finally {
+			input.disabled = saveButton.disabled = !writable();
+		}
+	}
+	input.disabled = saveButton.disabled = !writable();
+	paint();
+	return row({
+		title: tr('Weather location'), labelFor: 'carbon-weather-city', status: state,
+		tip: tr('City shown in the login page weather bar. Leave empty to locate automatically by IP address; set a city if a proxy makes the automatic location wrong.'),
+		control: E('div', { 'class': 'cb-weather-row' }, [input, saveButton])
 	});
 }
 
@@ -669,7 +725,7 @@ return view.extend({
 		const customHome = data.home_info?.hasOverview && data.home_info.path && data.home_info.path !== 'admin/status/overview';
 		return E('div', { 'class': 'cbi-map cb-update' }, [
 			E('h2', {}, tr('Carbon Theme Settings')),
-			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), loginPositionSection(data), widthSection(data)]),
+			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), loginPositionSection(data), weatherSection(data), widthSection(data)]),
 			group(tr('Customize'), [dashboardSection(data), simpleMenuSection(data)]),
 			group(tr('Updates'), [updates.main, updates.notes, mirrorSection(data), updates.log])
 		]);

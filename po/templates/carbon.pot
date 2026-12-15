@@ -134,6 +134,10 @@ msgstr ""
 msgid "Auto"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Automatic (by IP address)."
+msgstr ""
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Back"
 msgstr ""
@@ -205,6 +209,18 @@ msgstr ""
 msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
 msgstr ""
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City name (empty = automatic)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City not found. Check the name and try again; the previous weather location was kept."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City shown in the login page weather bar. Leave empty to locate automatically by IP address; set a city if a proxy makes the automatic location wrong."
+msgstr ""
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Clear"
 msgstr ""
@@ -267,6 +283,10 @@ msgstr ""
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
 msgstr ""
 
 #: htdocs/luci-static/carbon/carbon.js
@@ -584,6 +604,10 @@ msgstr ""
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login card position"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login page weather uses %s."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
@@ -1118,6 +1142,14 @@ msgstr ""
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "WAN IPv6"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Weather location"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Weather location saved: %s"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js

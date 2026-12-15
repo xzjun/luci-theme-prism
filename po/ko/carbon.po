@@ -135,6 +135,10 @@ msgstr "모양"
 msgid "Auto"
 msgstr "자동"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Automatic (by IP address)."
+msgstr "자동(IP 주소 기준)."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Back"
 msgstr "뒤로"
@@ -206,6 +210,18 @@ msgstr "간편 사이드바에 표시할 페이지를 선택하고 순서를 정
 msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
 msgstr "개요에 표시할 패널과 섹션 구성을 선택합니다. 이 라우터에 저장되어 여러 기기와 펌웨어 업그레이드 후에도 유지됩니다."
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City name (empty = automatic)"
+msgstr "도시 이름(비우면 자동)"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City not found. Check the name and try again; the previous weather location was kept."
+msgstr "도시를 찾을 수 없습니다. 이름을 확인하고 다시 시도하세요. 이전 날씨 위치가 유지되었습니다."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City shown in the login page weather bar. Leave empty to locate automatically by IP address; set a city if a proxy makes the automatic location wrong."
+msgstr "로그인 페이지 날씨 바에 표시할 도시입니다. 비워 두면 IP 주소로 자동 위치를 찾고, 프록시 때문에 자동 위치가 틀리면 도시를 설정하세요."
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Clear"
 msgstr "지우기"
@@ -269,6 +285,10 @@ msgstr "핵심 모니터링"
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
 msgstr "Bing 배경화면을 다운로드하지 못했습니다. 인터넷, DNS, 라우터 시간을 확인하세요. 자동으로 다시 시도합니다."
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
+msgstr "도시를 조회할 수 없습니다. 인터넷 연결, DNS, 라우터 시간을 확인하세요. 이전 날씨 위치가 유지되었습니다."
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "CPU"
@@ -586,6 +606,10 @@ msgstr "로그인 배경을 저장했습니다."
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login card position"
 msgstr "로그인 카드 위치"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login page weather uses %s."
+msgstr "로그인 페이지 날씨는 %s을(를) 사용합니다."
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -1120,6 +1144,14 @@ msgstr "WAN IP"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "WAN IPv6"
 msgstr "WAN IPv6"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Weather location"
+msgstr "날씨 위치"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Weather location saved: %s"
+msgstr "날씨 위치 저장됨: %s"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."

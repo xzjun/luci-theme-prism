@@ -64,10 +64,20 @@
 	   mirrors into the custom directory instead of UCI. Default mode (or a
 	   missing image) renders exactly the stock gradient. */
 	let login_bg_url = '', login_bg_credit = '', login_position = 'center';
+	let login_weather_lat = '', login_weather_lon = '', login_weather_city = '';
 	if (is_login) {
 		const bg_lines = split(readfile(`/www${media}/custom/login-bg.txt`) ?? '', '\n');
 		const bg_mode = trim(bg_lines[0] ?? '');
 		if (trim(bg_lines[4] ?? '') == 'left') login_position = 'left';
+		/* Manual weather city (lines 6-8; absent in older state files).
+		   Coordinates are whitelist-validated before reaching the page. */
+		const w_lat = trim(bg_lines[5] ?? ''), w_lon = trim(bg_lines[6] ?? '');
+		if (match(w_lat, /^-?[0-9]{1,2}(\.[0-9]{1,8})?$/) &&
+		    match(w_lon, /^-?[0-9]{1,3}(\.[0-9]{1,8})?$/)) {
+			login_weather_lat = w_lat;
+			login_weather_lon = w_lon;
+			login_weather_city = trim(bg_lines[7] ?? '');
+		}
 		const bg_file = (name) => {
 			const st = stat(`/www${media}/custom/${name}`);
 			if (st?.type != 'file') return '';
@@ -88,15 +98,44 @@
 	}
 
 	/* Liquid Glass login page: real hostname/architecture, page language.
-	   Architecture comes from /etc/openwrt_release (DISTRIB_ARCH), falling
-	   back to the board target/system strings. */
+	   The architecture line shows the CPU model with core/thread counts
+	   (like the dashboard, minus frequency/temperature), parsed from
+	   /proc/cpuinfo; platforms without a model name fall back to
+	   DISTRIB_ARCH, then the board target/system strings. */
 	const login_lang = match(lc(dispatcher.lang ?? 'en'), /^zh/) ? 'zh' : 'en';
 	let login_arch = '';
 	if (is_login) {
-		const arch_m = match(readfile('/etc/openwrt_release') ?? '', /DISTRIB_ARCH='([^']+)'/);
-		login_arch = arch_m ? arch_m[1] : striptags(boardinfo.release?.target ?? boardinfo.system ?? '');
-		if (!match(login_arch, /^[A-Za-z0-9._+\/-]{1,40}$/))
-			login_arch = '';
+		let cpu_model = '', cpu_threads = 0, cpu_cores = 0, cpu_siblings = 0;
+		for (let line in split(readfile('/proc/cpuinfo') ?? '', '\n')) {
+			const kv = split(line, ':', 2);
+			if (length(kv) < 2) continue;
+			const key = trim(kv[0]), val = trim(kv[1]);
+			if (key == 'processor') cpu_threads++;
+			else if (key == 'model name' && !cpu_model) cpu_model = val;
+			else if (key == 'cpu cores' && !cpu_cores) cpu_cores = int(val);
+			else if (key == 'siblings' && !cpu_siblings) cpu_siblings = int(val);
+		}
+		/* "Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz" → model only */
+		cpu_model = trim(replace(cpu_model, /\s*(CPU\s*)?@.*$/, ''));
+		if (cpu_model && length(cpu_model) <= 80 &&
+		    match(cpu_model, /^[A-Za-z0-9][A-Za-z0-9 ()\[\].,\/+_-]*$/)) {
+			login_arch = cpu_model;
+			if (cpu_threads > 0) {
+				/* cores per package × packages (threads / siblings) */
+				let cores = cpu_cores;
+				if (cores > 0 && cpu_siblings > 0 && cpu_threads % cpu_siblings == 0)
+					cores = cpu_cores * (cpu_threads / cpu_siblings);
+				login_arch += cores > 0 && cores <= cpu_threads
+					? ` x ${cores}C ${cpu_threads}T`
+					: ` x ${cpu_threads}T`;
+			}
+		}
+		if (!login_arch) {
+			const arch_m = match(readfile('/etc/openwrt_release') ?? '', /DISTRIB_ARCH='([^']+)'/);
+			login_arch = arch_m ? arch_m[1] : striptags(boardinfo.release?.target ?? boardinfo.system ?? '');
+			if (!match(login_arch, /^[A-Za-z0-9._+\/-]{1,40}$/))
+				login_arch = '';
+		}
 	}
 
 	/* Theme string catalogue for the active LuCI language, if bundled. */
@@ -174,14 +213,14 @@
 				<div class="cb-lg-avatar"><div class="cb-lg-avatar-inner"><img class="cb-login-logo" src="{{ carbon_logo }}" alt=""{{ carbon_custom ? ' data-custom' : '' }}></div></div>
 				<div class="cb-lg-host">
 					<h1>{{ hostname }}</h1>
-					{% if (login_arch): %}<p class="cb-lg-arch" id="cb-lg-arch" data-arch="{{ entityencode(login_arch, true) }}">{{ login_lang == 'zh' ? '架构：' : 'Arch: ' }}{{ login_arch }}</p>{% endif %}
+					{% if (login_arch): %}<p class="cb-lg-arch" id="cb-lg-arch" data-arch="{{ entityencode(login_arch, true) }}">{{ login_lang == 'zh' ? '架构：' : 'Arch: ' }}{{ entityencode(login_arch) }}</p>{% endif %}
 				</div>
 				<div class="cb-lg-infobar cb-lg-js-only" id="cb-lg-infobar">
 					<div class="cb-lg-infobar-left">
 						<div class="cb-lg-clock-row"><span class="cb-lg-clock" id="cb-lg-clock">--:--:--</span><span class="cb-lg-weekday" id="cb-lg-weekday"></span></div>
 						<div class="cb-lg-date-row"><span id="cb-lg-solar"></span><span id="cb-lg-date-dot">·</span><span class="cb-lg-lunar" id="cb-lg-lunar"></span></div>
 					</div>
-					<div class="cb-lg-weather" id="cb-lg-weather">
+					<div class="cb-lg-weather" id="cb-lg-weather"{% if (login_weather_lat): %} data-weather-lat="{{ login_weather_lat }}" data-weather-lon="{{ login_weather_lon }}" data-weather-city="{{ entityencode(login_weather_city, true) }}"{% endif %}>
 						<div class="cb-lg-weather-icon" id="cb-lg-weather-icon"></div>
 						<div class="cb-lg-weather-text">
 							<span class="cb-lg-weather-temp" id="cb-lg-weather-temp"></span>

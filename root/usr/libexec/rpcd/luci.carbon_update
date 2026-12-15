@@ -626,8 +626,13 @@ logo() {
 # Modes: default (current gradient), custom (uploaded image), bing (daily
 # wallpaper). Files in $logo_dir: login-bg.<ext>, bing-bg.jpg and the state
 # file login-bg.txt (mode / Bing title / copyright / fetch date / card
-# position, one per line) that the unauthenticated login template reads.
+# position / weather latitude / longitude / city name, one per line) that
+# the unauthenticated login template reads. Older state files simply end
+# after the position line; the weather lines stay empty then.
 # Card position (center|left) lives in carbon.login_background.position.
+# A manual weather city (carbon.login_background.weather_*) overrides the
+# login page's IP-based lookup, which picks the proxy exit location when
+# the browser goes through a proxy.
 ensure_custom_dir() {
 	[ ! -L "$logo_dir" ] && mkdir -p "$logo_dir" && chmod 755 "$logo_dir"
 }
@@ -644,6 +649,14 @@ login_position() {
 		*) printf center ;;
 	esac
 }
+valid_coord() { # $1 value, $2 max abs
+	printf '%s\n' "$1" | grep -Eq '^-?[0-9]{1,3}(\.[0-9]{1,8})?$' &&
+	awk -v v="$1" -v m="$2" 'BEGIN { exit !(v >= -m && v <= m) }'
+}
+weather_lat() { v=$(uci -q get carbon.login_background.weather_lat 2>/dev/null); valid_coord "$v" 90 && printf '%s' "$v"; }
+weather_lon() { v=$(uci -q get carbon.login_background.weather_lon 2>/dev/null); valid_coord "$v" 180 && printf '%s' "$v"; }
+weather_name() { sanitize_line "$(uci -q get carbon.login_background.weather_name 2>/dev/null)"; }
+weather_query() { sanitize_line "$(uci -q get carbon.login_background.weather_city 2>/dev/null)"; }
 login_bg_meta() {
 	bg_title=''; bg_copyright=''; bg_date=''
 	[ -f "$logo_dir/login-bg.txt" ] && [ ! -L "$logo_dir/login-bg.txt" ] || return 0
@@ -670,6 +683,9 @@ write_login_bg_state() {
 		printf '%s\n' "$bg_copyright"
 		printf '%s\n' "$bg_date"
 		printf '%s\n' "$(login_position)"
+		printf '%s\n' "$(weather_lat)"
+		printf '%s\n' "$(weather_lon)"
+		printf '%s\n' "$(weather_name)"
 	} > "$logo_dir/.login-bg.txt.new" && chmod 644 "$logo_dir/.login-bg.txt.new" &&
 	mv -f "$logo_dir/.login-bg.txt.new" "$logo_dir/login-bg.txt"
 }
@@ -705,6 +721,10 @@ login_bg_fields() {
 	json_add_string login_bg_bing_title "$bg_title"
 	json_add_string login_bg_bing_date "$bg_date"
 	json_add_string login_position "$(login_position)"
+	json_add_string weather_city "$(weather_query)"
+	json_add_string weather_name "$(weather_name)"
+	json_add_string weather_lat "$(weather_lat)"
+	json_add_string weather_lon "$(weather_lon)"
 }
 login_bg_reply() {
 	json_init
@@ -724,6 +744,54 @@ save_login_position() {
 	uci set carbon.login_background=login_background &&
 	uci set "carbon.login_background.position=$1" &&
 	uci commit carbon || { uci -q revert carbon.login_background || :; return 1; }
+}
+save_weather_city() { # query, resolved name, lat, lon
+	[ -f /etc/config/carbon ] || touch /etc/config/carbon || return 1
+	uci set carbon.login_background=login_background &&
+	uci set "carbon.login_background.weather_city=$1" &&
+	uci set "carbon.login_background.weather_name=$2" &&
+	uci set "carbon.login_background.weather_lat=$3" &&
+	uci set "carbon.login_background.weather_lon=$4" &&
+	uci commit carbon || { uci -q revert carbon.login_background || :; return 1; }
+}
+clear_weather_city() {
+	uci -q delete carbon.login_background.weather_city || :
+	uci -q delete carbon.login_background.weather_name || :
+	uci -q delete carbon.login_background.weather_lat || :
+	uci -q delete carbon.login_background.weather_lon || :
+	uci commit carbon 2>/dev/null || :
+}
+# Resolve a city name via Open-Meteo geocoding (router-side, so the proxy
+# the browser uses cannot skew it). Sets geo_name/geo_lat/geo_lon.
+# Returns 1 on network failure, 2 when the city is not found.
+geocode_city() {
+	ensure_custom_dir || return 1
+	geo_tmp="$logo_dir/.geocode.new"
+	rm -f "$geo_tmp"
+	curl --fail --silent --show-error --proto '=https' -G \
+		--connect-timeout 5 --speed-limit 1 --speed-time 15 \
+		--max-time 15 --max-filesize 262144 -o "$geo_tmp" \
+		--data-urlencode "name=$1" \
+		--data-urlencode 'count=1' --data-urlencode 'language=zh' \
+		--data-urlencode 'format=json' \
+		'https://geocoding-api.open-meteo.com/v1/search' 2>/dev/null ||
+		{ rm -f "$geo_tmp"; return 1; }
+	[ -s "$geo_tmp" ] && [ "$(wc -c < "$geo_tmp")" -le 262144 ] ||
+		{ rm -f "$geo_tmp"; return 1; }
+	if command -v jsonfilter >/dev/null 2>&1; then
+		geo_name=$(jsonfilter -i "$geo_tmp" -e '@.results[0].name' 2>/dev/null)
+		geo_lat=$(jsonfilter -i "$geo_tmp" -e '@.results[0].latitude' 2>/dev/null)
+		geo_lon=$(jsonfilter -i "$geo_tmp" -e '@.results[0].longitude' 2>/dev/null)
+	else
+		geo_name=$(sed -n 's/.*"name":"\([^"]*\)".*/\1/p' "$geo_tmp" | head -n 1)
+		geo_lat=$(sed -n 's/.*"latitude":\(-\{0,1\}[0-9.]*\).*/\1/p' "$geo_tmp" | head -n 1)
+		geo_lon=$(sed -n 's/.*"longitude":\(-\{0,1\}[0-9.]*\).*/\1/p' "$geo_tmp" | head -n 1)
+	fi
+	rm -f "$geo_tmp"
+	[ -n "$geo_name" ] || return 2
+	valid_coord "$geo_lat" 90 && valid_coord "$geo_lon" 180 || return 2
+	geo_name=$(sanitize_line "$geo_name")
+	[ -n "$geo_name" ] || return 2
 }
 ensure_bing_cron() {
 	dir=${cron_file%/*}
@@ -790,10 +858,11 @@ bing_refresh() {
 	return 0
 }
 set_login_background() {
-	action=''; mode=''
+	action=''; mode=''; city=''
 	json_load "$input" 2>/dev/null || { error_reply invalid_login_bg; return; }
 	json_get_var action action
 	json_get_var mode mode
+	json_get_var city city
 	case "$action" in
 		set_mode)
 			case "$mode" in default|custom|bing) ;; *) error_reply invalid_login_bg; return ;; esac
@@ -827,6 +896,28 @@ set_login_background() {
 			write_login_bg_state "$(login_bg_mode)" || { error_reply state; return; }
 			login_bg_reply
 			;;
+		set_weather)
+			city=$(sanitize_line "$city")
+			# trim surrounding spaces
+			city=$(printf '%s' "$city" | sed 's/^ *//; s/ *$//')
+			if [ -z "$city" ]; then
+				clear_weather_city
+				write_login_bg_state "$(login_bg_mode)" || { error_reply state; return; }
+				login_bg_reply
+				return
+			fi
+			[ "${#city}" -le 80 ] || { error_reply weather_city_not_found; return; }
+			geocode_city "$city"
+			case $? in
+				0) ;;
+				2) error_reply weather_city_not_found; return ;;
+				*) error_reply weather_network; return ;;
+			esac
+			save_weather_city "$city" "$geo_name" "$geo_lat" "$geo_lon" ||
+				{ error_reply state; return; }
+			write_login_bg_state "$(login_bg_mode)" || { error_reply state; return; }
+			login_bg_reply
+			;;
 		refresh)
 			[ "$(login_bg_mode)" != bing ] || ensure_bing_cron
 			bing_fetch || { error_reply bing_network; return; }
@@ -846,7 +937,7 @@ set_login_background() {
 }
 
 case "$1" in
-	list) printf '%s\n' '{"status":{},"check":{},"upgrade":{"version":""},"configure":{"mirror":""},"logo":{"action":""},"set_default_home":{"enabled":""},"set_content_width":{"width":""},"set_dashboard":{"action":"","hero":"","topology":"","sections":"","monitor":"","tiles":"","details":""},"set_simple_menu":{"action":"","common":"","system":""},"set_login_background":{"action":"","mode":""}}' ;;
+	list) printf '%s\n' '{"status":{},"check":{},"upgrade":{"version":""},"configure":{"mirror":""},"logo":{"action":""},"set_default_home":{"enabled":""},"set_content_width":{"width":""},"set_dashboard":{"action":"","hero":"","topology":"","sections":"","monitor":"","tiles":"","details":""},"set_simple_menu":{"action":"","common":"","system":""},"set_login_background":{"action":"","mode":"","city":""}}' ;;
 	call)
 		input=$(cat)
 		prepare || { error_reply state; exit 0; }

@@ -77,14 +77,40 @@ test('JS enhances LuCI own form instead of faking a login', () => {
 
 test('settings page exposes login card position next to login background', () => {
 	assert.ok(settings.includes('function loginPositionSection(data)'));
-	assert.ok(settings.includes("setLoginBackground('set_position', next)"));
+	assert.ok(settings.includes("setLoginBackground('set_position', next, '')"));
 	assert.ok(settings.includes('loginBgSection(data), loginPositionSection(data)'));
 	assert.ok(settings.includes("tr('Login card position')"));
 	assert.ok(settings.includes("tr('Center')") && settings.includes("tr('Left')"));
 });
 
-test('version is 1.2.7-r1 everywhere', () => {
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.7$/m);
-	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.7-r1');
-	assert.ok(fs.existsSync('docs/releases/v1.2.7.md'));
+test('manual weather city, tall left card and CPU model line', () => {
+	/* settings: weather city row next to card position, errors surfaced */
+	assert.ok(settings.includes('function weatherSection(data)'));
+	assert.ok(settings.includes('loginPositionSection(data), weatherSection(data)'));
+	assert.ok(settings.includes("setLoginBackground('set_weather', '', next)"));
+	assert.ok(settings.includes('weather_city_not_found') && settings.includes('weather_network'));
+	/* template: coords from state lines 6-8, whitelist-validated */
+	assert.ok(header.includes('bg_lines[5]') && header.includes('bg_lines[7]'));
+	assert.ok(header.includes('data-weather-lat=') && header.includes('data-weather-city='));
+	/* JS: manual coords win over IP lookup, loopback guard stays first */
+	const login = js.slice(js.indexOf('initLoginPage'));
+	assert.ok(login.includes("getAttribute('data-weather-lat')"));
+	assert.ok(login.indexOf('127') < login.indexOf("getAttribute('data-weather-lat')"),
+		'loopback weather guard runs before manual coords');
+	assert.ok(login.indexOf("getAttribute('data-weather-lat')") < login.indexOf('ipwho.is'),
+		'manual city checked before IP lookup');
+	/* left card stretches near full height, content centered */
+	assert.match(css, /@media \(min-width: 721px\) \{[\s\S]*?body\.cb-login-left \.cb-login-card \{[^}]*min-height: calc\(100dvh - 64px\)/);
+	assert.match(css, /body\.cb-login-left \.cb-login-card \{[^}]*justify-content: center/);
+	/* CPU model + cores/threads from cpuinfo, arch fallback kept */
+	assert.ok(header.includes("readfile('/proc/cpuinfo')"));
+	assert.ok(header.includes("'model name'") && header.includes("'cpu cores'") && header.includes("'siblings'"));
+	assert.ok(header.includes('C ${cpu_threads}T'));
+	assert.ok(header.includes('DISTRIB_ARCH'), 'fallback for platforms without a model name');
+});
+
+test('version is 1.2.8-r1 everywhere', () => {
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.2\.8$/m);
+	assert.equal(fs.readFileSync('root/usr/share/carbon/version', 'utf8').trim(), '1.2.8-r1');
+	assert.ok(fs.existsSync('docs/releases/v1.2.8.md'));
 });

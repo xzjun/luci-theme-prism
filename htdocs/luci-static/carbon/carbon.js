@@ -5770,7 +5770,7 @@
 				.then((r) => { if (timer) clearTimeout(timer); return r.ok ? r.json() : null; })
 				.catch(() => { if (timer) clearTimeout(timer); return null; });
 		};
-		const weatherByCoords = (lat, lon) => {
+		const weatherByCoords = (lat, lon, manual) => {
 			fetchJson('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current_weather=true')
 				.then((d) => {
 					if (d && d.current_weather) {
@@ -5779,6 +5779,7 @@
 						renderWeather();
 					}
 				});
+			if (manual) return; /* configured city name already shown */
 			[['zh-CN', 'cityZh'], ['en', 'cityEn']].forEach(([accept, field]) => {
 				fetchJson('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lon + '&zoom=10&accept-language=' + accept, 3500)
 					.then((d) => {
@@ -5795,6 +5796,16 @@
 			   or hostname, never loopback. */
 			if (!/^https?:$/.test(location.protocol) ||
 			    /^(localhost|127\.\d+\.\d+\.\d+|::1|\[::1\])$/.test(location.hostname)) return;
+			/* Manual city from theme settings wins over IP lookup, which
+			   reports the proxy exit location when one is in use. */
+			const box = el('cb-lg-weather');
+			const mLat = box && box.getAttribute('data-weather-lat');
+			const mLon = box && box.getAttribute('data-weather-lon');
+			if (mLat && mLon && /^-?\d{1,3}(\.\d+)?$/.test(mLat) && /^-?\d{1,3}(\.\d+)?$/.test(mLon)) {
+				weather.cityZh = weather.cityEn = box.getAttribute('data-weather-city') || '';
+				weatherByCoords(mLat, mLon, true);
+				return;
+			}
 			/* GPS only exists in secure contexts; on plain http LAN the
 			   IP lookup below is the path that works. */
 			if (window.isSecureContext && navigator.geolocation) {

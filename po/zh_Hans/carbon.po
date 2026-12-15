@@ -135,6 +135,10 @@ msgstr "外观"
 msgid "Auto"
 msgstr "自动"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Automatic (by IP address)."
+msgstr "自动（按 IP 地址定位）。"
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Back"
 msgstr "返回"
@@ -206,6 +210,18 @@ msgstr "选择简洁侧栏显示的页面并调整顺序。配置保存在路由
 msgid "Choose which panels appear on Overview and arrange them in sections. Saved on this router across devices and firmware upgrades."
 msgstr "选择概览页显示的面板并调整各区块顺序。配置保存在路由器上，跨设备同步并在固件升级后保留。"
 
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City name (empty = automatic)"
+msgstr "城市名（留空 = 自动定位）"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City not found. Check the name and try again; the previous weather location was kept."
+msgstr "未找到该城市，请检查名称后重试；已保留原有天气位置。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "City shown in the login page weather bar. Leave empty to locate automatically by IP address; set a city if a proxy makes the automatic location wrong."
+msgstr "登录页天气条显示的城市。留空则按 IP 地址自动定位；如果代理导致自动定位不准，请手动设置城市。"
+
 #: htdocs/luci-static/carbon/carbon.js
 msgid "Clear"
 msgstr "清除"
@@ -269,6 +285,10 @@ msgstr "核心监控"
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
 msgstr "无法下载 Bing 壁纸。请检查网络、DNS 和路由器时间；稍后会自动重试。"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
+msgstr "城市查询失败，请检查网络、DNS 和路由器时间；已保留原有天气位置。"
 
 #: htdocs/luci-static/carbon/carbon.js
 msgid "CPU"
@@ -586,6 +606,10 @@ msgstr "登录背景已保存。"
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Login card position"
 msgstr "登录框位置"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Login page weather uses %s."
+msgstr "登录页天气使用 %s。"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Logo"
@@ -1120,6 +1144,14 @@ msgstr "外网 IP"
 #: htdocs/luci-static/carbon/carbon.js
 msgid "WAN IPv6"
 msgstr "外网 IPv6"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Weather location"
+msgstr "天气位置"
+
+#: htdocs/luci-static/resources/view/system/carbon-update.js
+msgid "Weather location saved: %s"
+msgstr "天气位置已保存：%s"
 
 #: htdocs/luci-static/resources/view/system/carbon-update.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
