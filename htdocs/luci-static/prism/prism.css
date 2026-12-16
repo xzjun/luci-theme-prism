@@ -256,8 +256,10 @@ form.inline { display: inline; margin: 0; }
 	   thumb, segment label colour and the incoming pane (either
 	   page, either direction) all run on it, so nothing finishes
 	   before the rest. Slow on purpose — the .34s/.55s/.62s mix
-	   read as fast and out of step. */
-	--cb-merged-dur: .9s;
+	   read as fast and out of step, and even .9s still read as
+	   fast on the real router, so it runs at
+	   half that speed: 1.8s. */
+	--cb-merged-dur: 1.8s;
 	--cb-merged-ease: cubic-bezier(.32, .72, 0, 1);
 	--cb-merged-anim: var(--cb-merged-dur) var(--cb-merged-ease);
 
@@ -1278,7 +1280,7 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 /* merged Prism page: dashboard / theme-settings panes switched in place
    by the two-segment capsule beside refresh (no tab bar). Both pages
    enter with the exact same motion — same direction, same distance,
-   same .9s clock as the capsule thumb (--cb-merged-anim) — whichever
+   same 1.8s clock as the capsule thumb (--cb-merged-anim) — whichever
    way the switch goes, so the two pages read as one animation instead
    of a left one and a right one. Slide only, never an opacity fade:
    the outgoing pane hides instantly, so fading in left a transparent

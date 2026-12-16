@@ -296,8 +296,8 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'morph drops only backdrop blur: solid surfaces / removed shadows brightened the page for 360ms');
 	assert.match(prismJsBrand, /remove\('cb-side-animating'\), 375\)/,
 		'blur returns as the morph lands, not as a delayed brightness flash');
-	assert.match(shellCss, /--cb-merged-dur: \.9s;/,
-		'merged switch runs on one slow .9s clock');
+	assert.match(shellCss, /--cb-merged-dur: 1\.8s;/,
+		'merged switch runs on one slow 1.8s clock (half the .9s speed)');
 	assert.match(shellCss, /@keyframes cb-merged-pane-in-right \{\s*from \{ transform: translateY\(28px\); \}/,
 		'settings pane rises in with the shared motion');
 	assert.match(shellCss, /@keyframes cb-merged-pane-in-left \{\s*from \{ transform: translateY\(28px\); \}/,

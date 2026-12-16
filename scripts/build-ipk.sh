@@ -64,7 +64,7 @@ fi
 chmod 755 /usr/libexec/rpcd/luci.prism_update 2>/dev/null
 rm -f /tmp/luci-indexcache* 2>/dev/null
 rm -rf /tmp/luci-modulecache 2>/dev/null
-/etc/init.d/rpcd restart 2>/dev/null
+/etc/init.d/rpcd reload 2>/dev/null
 exit 0
 EOF
 

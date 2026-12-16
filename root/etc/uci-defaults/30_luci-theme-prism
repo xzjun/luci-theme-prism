@@ -9,15 +9,18 @@ chmod 755 /usr/libexec/rpcd/luci.prism_dashboard 2>/dev/null || true
 chmod 755 /www/cgi-bin/prism-ap-report 2>/dev/null || true
 
 # rpcd reads acl.d and the rpcd object list at startup: without a
-# restart an upgrade that adds an ACL method (e.g. ap_stations)
+# refresh an upgrade that adds an ACL method (e.g. ap_stations)
 # leaves the running rpcd denying it until reboot, and the
-# dashboard silently falls back to "unknown / via AP". Restart
-# rpcd and drop LuCI menu/module caches on every install/upgrade
-# (the ipk/installer postinst already does this; the apk online
-# upgrade path relies on uci-defaults).
+# dashboard silently falls back to "unknown / via AP". Reload
+# rpcd (SIGHUP: re-scan objects/ACLs while freezing and restoring
+# sessions) and drop LuCI menu/module caches on every
+# install/upgrade. Never restart here: rpcd sessions live in
+# memory, so a restart logs the user out mid-upgrade before they
+# can click "Reload page". (The ipk/installer postinst already
+# does this; the apk online upgrade path relies on uci-defaults.)
 rm -f /tmp/luci-indexcache* 2>/dev/null
 rm -rf /tmp/luci-modulecache 2>/dev/null
-[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd restart >/dev/null 2>&1
+[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd reload >/dev/null 2>&1
 
 # --- Carbon -> Prism settings migration (keep the carbon files) ----------
 # Copy only when the prism side is absent, so re-runs and later prism-side
@@ -116,7 +119,7 @@ if [ -f /usr/share/luci/menu.d/luci-theme-carbon.json ] || \
 		if [ ! -f /usr/share/luci/menu.d/luci-theme-carbon.json ]; then
 			rm -f /tmp/luci-indexcache* 2>/dev/null
 			rm -rf /tmp/luci-modulecache 2>/dev/null
-			[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd restart >/dev/null 2>&1
+			[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd reload >/dev/null 2>&1
 		fi
 		exit 0
 	) </dev/null >/dev/null 2>&1 &
