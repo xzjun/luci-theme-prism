@@ -35,6 +35,10 @@ msgstr "%d 分钟"
 msgid "%d min %d s"
 msgstr "%d 分钟 %d 秒"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "%d of %d modules shown"
+msgstr "显示 %d / %d 个模块"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "Wi‑Fi 连接 %d 台"
@@ -202,7 +206,7 @@ msgid "Application categories (inferred)"
 msgstr "应用分类（推断）"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Application traffic (DPI)"
 msgstr "应用层流量识别"
 
@@ -343,7 +347,7 @@ msgid "click to switch"
 msgstr "点击切换"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Clients"
 msgstr "客户端"
 
@@ -367,6 +371,10 @@ msgstr "收起面板以预览效果"
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse sidebar"
 msgstr "收起侧边栏"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Collapse sub-items"
+msgstr "收起子项"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Common"
@@ -447,6 +455,10 @@ msgstr "城市查询失败，请检查网络、DNS 和路由器时间；已保�
 msgid "CPU"
 msgstr "CPU"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "CPU ring"
+msgstr "CPU 环"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Current city: %s (%s)"
 msgstr "当前城市：%s（%s）"
@@ -492,6 +504,10 @@ msgstr "自定义仪表盘"
 msgid "Customize menu"
 msgstr "自定义菜单"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Customize panel"
+msgstr "自定义面板"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -518,7 +534,7 @@ msgstr "默认"
 msgid "Default city"
 msgstr "默认城市"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Default dashboard layout restored."
 msgstr "已恢复默认仪表盘布局。"
 
@@ -613,6 +629,10 @@ msgstr "下载镜像"
 msgid "Downloading update…"
 msgstr "正在下载更新…"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Drag to reorder"
+msgstr "拖动排序"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Early morning"
 msgstr "凌晨"
@@ -641,6 +661,10 @@ msgstr "展开"
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand sidebar"
 msgstr "展开侧边栏"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Expand sub-items"
+msgstr "展开子项"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Failed to save appearance."
@@ -838,7 +862,7 @@ msgid "Internet access restored for %s."
 msgstr "已恢复 %s 上网。"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Internet information"
 msgstr "上网信息"
 
@@ -881,9 +905,12 @@ msgid "Keep at least one menu item."
 msgstr "至少保留一个菜单项。"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Keep at least one panel visible."
 msgstr "至少保留一个面板。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Keep at least one sub-item visible."
+msgstr "至少保留一个子项。"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Known to this router"
@@ -931,7 +958,6 @@ msgstr "实时速率"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Live Traffic"
 msgstr "实时流量"
 
@@ -1031,6 +1057,14 @@ msgid "Memory"
 msgstr "内存"
 
 #: htdocs/luci-static/prism/prism.js
+msgid "Memory bar"
+msgstr "内存条"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Memory ring"
+msgstr "内存环"
+
+#: htdocs/luci-static/prism/prism.js
 msgid "Menu"
 msgstr "菜单"
 
@@ -1051,12 +1085,10 @@ msgid "Morning"
 msgstr "上午"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move down"
 msgstr "下移"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move up"
 msgstr "上移"
 
@@ -1087,7 +1119,6 @@ msgstr "网络设备"
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Network topology"
 msgstr "网络拓扑"
 
@@ -1357,7 +1388,7 @@ msgid "Phone"
 msgstr "手机"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Physical interfaces"
 msgstr "物理接口"
 
@@ -1379,19 +1410,32 @@ msgstr "布局预设"
 msgid "Printer"
 msgstr "打印机"
 
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
 msgstr "Prism 仪表盘"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Prism dashboard modules"
 msgstr "Prism 仪表盘模块"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Prism panel settings"
+msgstr "Prism 面板设置"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Prism 主题"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Prism theme settings could not be loaded."
+msgstr "无法加载 Prism 主题设置。"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1517,7 +1561,6 @@ msgstr "路由器核心"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Router overview"
 msgstr "路由器概览"
 
@@ -1531,6 +1574,7 @@ msgstr "周六"
 msgid "Save"
 msgstr "保存"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Saved."
 msgstr "已保存。"
@@ -1677,6 +1721,10 @@ msgstr "静态租约"
 msgid "Storage"
 msgstr "存储"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Storage ring"
+msgstr "存储环"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Streaming media"
 msgstr "流媒体"
@@ -1706,12 +1754,17 @@ msgid "Sunset"
 msgstr "日落"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Swap"
 msgstr "交换空间"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Switch city or location mode"
 msgstr "点击切换城市或定位模式"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Switch to Prism theme to customize the panel."
+msgstr "请切换到 Prism 主题以自定义面板。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the simple menu."
@@ -1722,7 +1775,7 @@ msgid "System"
 msgstr "系统"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "System resources"
 msgstr "系统资源"
 
@@ -2000,7 +2053,7 @@ msgid "Weak"
 msgstr "弱"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Weather & environment"
 msgstr "天气与环境"
 

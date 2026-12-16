@@ -1458,12 +1458,32 @@
 		document.body.appendChild(ghost);
 		if (typeof opts.onStart === 'function') opts.onStart();
 
+		/* lift-in: scale/shadow ramp over ~180ms instead of popping in
+		 * at full size; shadow rides a CSS transition on the ghost */
+		const liftStart = (window.performance && performance.now) ? performance.now() : Date.now();
+		const liftScale = () => {
+			if (reducedMotion()) return 1;
+			const now = (window.performance && performance.now) ? performance.now() : Date.now();
+			const t = Math.min(1, (now - liftStart) / 180);
+			const eased = 1 - Math.pow(1 - t, 3);
+			return 1 + 0.03 * eased;
+		};
 		const paintGhost = () => {
 			const dx = (curX - grabOffsetX - itemRect.left) * 0.14;
 			const dy = curY - grabOffsetY - itemRect.top;
-			ghost.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0) scale(1.02)';
+			ghost.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0) scale(' + liftScale().toFixed(3) + ')';
 		};
 		paintGhost();
+		requestAnimationFrame(() => {
+			ghost.classList.add('cb-drag-ghost-lifted');
+			/* keep painting through the lift ramp even if the pointer rests */
+			const ramp = () => {
+				if (ended || liftScale() >= 1.03) return;
+				paintGhost();
+				requestAnimationFrame(ramp);
+			};
+			requestAnimationFrame(ramp);
+		});
 
 		const getAllSiblings = () => {
 			const list = [];
@@ -1503,7 +1523,13 @@
 			if (target.group === curGroup && nextIndex === curIndex) return;
 
 			const animate = canWaapi() && !reducedMotion();
+			/* record visual tops, then cancel in-flight FLIP animations:
+			 * measuring rects mid-animation compounds the offset and the
+			 * rows jitter instead of gliding out of the way */
 			const prevTops = animate ? new Map(getAllSiblings().map((el) => [el, el.getBoundingClientRect().top])) : null;
+			if (prevTops) prevTops.forEach((top, el) => {
+				if (el.getAnimations) el.getAnimations().forEach((a) => a.cancel());
+			});
 
 			if (beforeEl) target.el.insertBefore(item, beforeEl);
 			else target.el.appendChild(item);
@@ -1523,7 +1549,7 @@
 						el.animate([
 							{ transform: 'translate3d(0,' + dy + 'px,0)' },
 							{ transform: 'translate3d(0,0,0)' }
-						], { duration: 200, easing: EASE_OUT });
+						], { duration: 300, easing: 'cubic-bezier(0.22, 1.36, 0.36, 1)' });
 					}
 				});
 			}
@@ -1557,24 +1583,32 @@
 			window.removeEventListener('keydown', onKeyDown, true);
 			window.removeEventListener('contextmenu', preventDefault, true);
 
-			const ghostRect = ghost.getBoundingClientRect();
-			ghost.remove();
-			item.classList.remove('cb-drag-slot');
-			document.body.classList.remove('cb-dragging');
-
+			/* settle: glide the ghost into its slot with a slight spring
+			 * overshoot, then hand over (callers repaint on onEnd, which
+			 * used to destroy the drop animation before it could play) */
 			const finalRect = item.getBoundingClientRect();
-			if (!cancelled && canWaapi() && !reducedMotion()) {
-				const dx = ghostRect.left - finalRect.left;
-				const dy = ghostRect.top - finalRect.top;
-				if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-					item.animate([
-						{ transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(1.02)' },
-						{ transform: 'translate3d(0,0,0) scale(1)' }
-					], { duration: 170, easing: EASE_OUT });
-				}
+			const done = () => {
+				ghost.remove();
+				item.classList.remove('cb-drag-slot');
+				document.body.classList.remove('cb-dragging');
+				if (typeof opts.onEnd === 'function')
+					opts.onEnd(changed && !cancelled, cancelled);
+			};
+			if (reducedMotion()) { done(); return; }
+			ghost.classList.remove('cb-drag-ghost-lifted');
+			if (cancelled) {
+				ghost.style.transition = 'transform .18s ' + EASE_OUT + ', opacity .18s ' + EASE_OUT;
+				ghost.style.opacity = '0';
+				const cur = ghost.style.transform;
+				ghost.style.transform = cur.replace(/scale\([0-9.]+\)/, 'scale(0.98)');
+				setTimeout(done, 190);
+				return;
 			}
-			if (typeof opts.onEnd === 'function')
-				opts.onEnd(changed && !cancelled, cancelled);
+			const settleX = finalRect.left - itemRect.left;
+			const settleY = finalRect.top - itemRect.top;
+			ghost.style.transition = 'transform .26s cubic-bezier(0.22, 1.36, 0.36, 1)';
+			ghost.style.transform = 'translate3d(' + settleX.toFixed(1) + 'px,' + settleY.toFixed(1) + 'px,0) scale(1)';
+			setTimeout(done, 270);
 		}
 
 		const preventDefault = (e) => e.preventDefault();
@@ -1610,6 +1644,8 @@
 		window.addEventListener('contextmenu', preventDefault, true);
 		return { cancel: () => finish(true) };
 	}
+	/* shared with the Prism panel settings drawer (prism-update view) */
+	C._startSortableDrag = startSortableDrag;
 
 	function suppressNextClick() {
 		let cleared = false;
@@ -2543,6 +2579,423 @@
 		});
 	};
 
+	/* ---- Prism panel settings drawer (shared) ----
+	 * One drawer, two entries: the dashboard toolbar button (beside the
+	 * refresh indicator) and System -> Prism Theme Settings -> Customize.
+	 * Module switches + order persist browser-locally under the same key
+	 * dashboard.js applies; onChange lets the dashboard repaint live and
+	 * the settings row refresh its count/reset state. */
+	C.panelLayout = (function () {
+		const KEY = 'prism.dashboard.modules.v1';
+		const modules = () => [
+			['hero', t('Router overview')],
+			['weather', t('Weather & environment')],
+			['internet', t('Internet information')],
+			['topology', t('Network topology') + ' (LAN / Wi-Fi)'],
+			['traffic', t('Live Traffic') + ' (WAN / LAN)'],
+			['resources', t('System resources')],
+			['apps', t('Application traffic (DPI)')],
+			['clients', t('Clients')],
+			['ports', t('Physical interfaces') + ' / USB']
+		];
+		/* second-level items inside a module: System resources expands
+		 * in the drawer so its rings / memory bar / kv rows can be
+		 * switched and reordered like the modules themselves */
+		const subitems = (key) => key === 'resources' ? [
+			['cpu-ring', t('CPU ring')],
+			['mem-ring', t('Memory ring')],
+			['disk-ring', t('Storage ring')],
+			['mem-bar', t('Memory bar')],
+			['load', t('Load average')],
+			['uptime', t('Uptime')],
+			['swap', t('Swap')],
+			['connections', t('Connections')],
+			['temperature', t('Temperature')]
+		] : null;
+		const defaultItems = (key) => (subitems(key) || [])
+			.map(m => ({ key: m[0], on: true }));
+		const normalizeItems = (key, raw) => {
+			const defs = subitems(key);
+			if (!defs) return null;
+			if (!Array.isArray(raw)) return defaultItems(key);
+			const known = {}, seen = {}, out = [];
+			defs.forEach(m => { known[m[0]] = true; });
+			raw.forEach(m => {
+				if (m && known[m.key] && !seen[m.key]) {
+					seen[m.key] = true;
+					out.push({ key: m.key, on: m.on !== false });
+				}
+			});
+			defs.forEach((m, idx) => { if (!seen[m[0]]) out.splice(Math.min(idx, out.length), 0, { key: m[0], on: true }); });
+			return out.some(m => m.on) ? out : defaultItems(key);
+		};
+		const entry = (key, on, items) => {
+			const out = { key: key, on: on };
+			const normalized = normalizeItems(key, items);
+			if (normalized) out.items = normalized;
+			return out;
+		};
+		const defaults = () => modules().map(m => entry(m[0], true, null));
+		const load = () => {
+			try {
+				const parsed = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+				if (!Array.isArray(parsed)) return defaults();
+				const known = {}, seen = {}, out = [];
+				modules().forEach(m => { known[m[0]] = true; });
+				parsed.forEach(m => {
+					if (m && known[m.key] && !seen[m.key]) {
+						seen[m.key] = true;
+						out.push(entry(m.key, m.on !== false, m.items));
+					}
+				});
+				modules().forEach((m, idx) => { if (!seen[m[0]]) out.splice(Math.min(idx, out.length), 0, entry(m[0], true, null)); });
+				return out.some(m => m.on) ? out : defaults();
+			}
+			catch (e) { return defaults(); }
+		};
+		return {
+			KEY: KEY, modules: modules, subitems: subitems,
+			defaults: defaults, load: load,
+			isDefault: (layout) => JSON.stringify(layout) === JSON.stringify(defaults()),
+			save: (layout) => { try { window.localStorage.setItem(KEY, JSON.stringify(layout)); } catch (e) { /* private mode */ } },
+			reset: () => { try { window.localStorage.removeItem(KEY); } catch (e) { /* ignore */ } }
+		};
+	})();
+
+	/* LuCI-style E() for the drawer code shared with the settings view */
+	const panelE = (tag, attrs, children) => {
+		const el = document.createElement(tag);
+		if (attrs) Object.keys(attrs).forEach((k) => {
+			const v = attrs[k];
+			if (v == null || v === false) return;
+			if (k === 'class') el.className = v;
+			else if (typeof v === 'function') el.addEventListener(k, v);
+			else el.setAttribute(k, v === true ? '' : v);
+		});
+		(children == null ? [] : Array.isArray(children) ? children : [children]).forEach((c) => {
+			if (c == null || c === false) return;
+			el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+		});
+		return el;
+	};
+
+	let panelDrawer = null;
+	C.openPanelSettings = function (opener, opts) {
+		opts = opts || {};
+		const canWrite = () => typeof opts.writable === 'function' ? !!opts.canWrite() : opts.writable !== false;
+		const clone = (v) => JSON.parse(JSON.stringify(v));
+		const notify = () => { if (typeof opts.onChange === 'function') opts.onChange(clone(layout)); };
+		let layout = C.panelLayout.load();
+		const MODULES = C.panelLayout.modules();
+		const isDefault = () => C.panelLayout.isDefault(layout);
+		const save = () => { C.panelLayout.save(layout); notify(); };
+		/* second-level sub-items start expanded so they can be
+		 * dragged right away; the chevron collapses them */
+		const expanded = { resources: true };
+		if (panelDrawer || document.querySelector('.cb-sheet')) return;
+		if (document.body.classList.contains('cb-nav-open') &&
+			typeof C._closeNavDrawer === 'function')
+			C._closeNavDrawer();
+
+		const titleId = 'cb-dashmod-title';
+		const drawerState = panelE('div', { 'class': 'cb-sheet-status', 'role': 'status', 'aria-live': 'polite' });
+		const count = panelE('span', { 'class': 'cb-sheet-count' });
+		const list = panelE('div', { 'class': 'cb-dashmod-list' });
+		const closeButton = panelE('button', {
+			'type': 'button', 'class': 'cb-sheet-close',
+			'aria-label': t('Close'), 'title': t('Close'), 'click': () => close()
+		}, ['×']);
+		const resetButton = panelE('button', {
+			'type': 'button', 'class': 'cbi-button cbi-button-reset',
+			'click': () => {
+				layout = C.panelLayout.defaults();
+				C.panelLayout.reset();
+				notify();
+				paint();
+				drawerState.textContent = t('Default dashboard layout restored.');
+			}
+		}, t('Restore default'));
+		const doneButton = panelE('button', {
+			'type': 'button', 'class': 'cbi-button cbi-button-save', 'click': () => close()
+		}, t('Close'));
+		const scrim = panelE('div', { 'class': 'cb-sheet-scrim', 'click': () => close() });
+		const sheet = panelE('aside', {
+			'class': 'cb-sheet cb-dashmod-sheet', 'role': 'dialog',
+			'aria-modal': 'true', 'aria-labelledby': titleId
+		}, [
+			panelE('div', { 'class': 'cb-sheet-head' }, [
+				panelE('h3', { 'id': titleId }, [t('Prism panel settings')]),
+				closeButton
+			]),
+			panelE('div', { 'class': 'cb-sheet-body' }, [
+				panelE('div', { 'class': 'cb-sheet-group' }, [
+					panelE('div', { 'class': 'cb-sheet-group-head' }, [
+						panelE('span', { 'class': 'cb-sheet-group-title' }, [t('Prism dashboard modules')]),
+						count
+					]),
+					list
+				])
+			]),
+			panelE('div', { 'class': 'cb-sheet-foot' }, [
+				drawerState,
+				panelE('div', { 'class': 'cb-sheet-actions' }, [
+					resetButton,
+					panelE('div', { 'class': 'cb-sheet-actions-end' }, [doneButton])
+				])
+			])
+		]);
+		const appEl = document.querySelector('.cb-app');
+		let closing = false;
+
+		/* One switchable, draggable row — used for top-level modules
+		 * and for second-level sub-items alike. cfg carries the array
+		 * the row belongs to, its container and how to read the new
+		 * order back out of the DOM after a drag. */
+		function buildRow(cfg) {
+			const item = cfg.item;
+			const input = panelE('input', {
+				'type': 'checkbox', 'aria-label': cfg.label,
+				'change': () => {
+					if (!input.checked && cfg.onCount() <= 1) {
+						input.checked = true;
+						drawerState.textContent = cfg.minMessage;
+						return;
+					}
+					item.on = input.checked;
+					save();
+					drawerState.textContent = t('Saved.');
+					paint(cfg.focusKey, 'switch');
+				}
+			});
+			input.checked = item.on;
+			input.disabled = !canWrite();
+			/* drag handle (no up/down arrows) marks the row as movable;
+			 * the whole row long-presses into the shared sortable
+			 * engine, arrow keys on the focused handle reorder too */
+			const handle = panelE('button', {
+				'type': 'button', 'class': 'cb-drag-handle cb-dashmod-handle',
+				'aria-label': t('Drag to reorder') + ': ' + cfg.label,
+				'title': t('Drag to reorder'),
+				'keydown': (e) => {
+					const dir = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+					if (!dir) return;
+					e.preventDefault();
+					const items = cfg.getItems();
+					const from = items.findIndex(x => x.key === item.key);
+					const j = from + dir;
+					if (from < 0 || j < 0 || j >= items.length) return;
+					[items[from], items[j]] = [items[j], items[from]];
+					cfg.setItems(items);
+					save();
+					drawerState.textContent = t('Saved.');
+					paint(cfg.focusKey, 'handle');
+				}
+			});
+			handle.innerHTML = icon('grip');
+			handle.disabled = !canWrite();
+			const rowEl = panelE('div', {
+				'class': 'cb-dashmod-row' + (cfg.sub ? ' cb-dashmod-subrow' : '') + (item.on ? '' : ' is-off'),
+				'data-focus': cfg.focusKey
+			}, [
+				handle,
+				panelE('span', { 'class': 'cb-dashmod-name' }, cfg.label),
+				cfg.extra || null,
+				panelE('span', { 'class': 'cbi-checkbox' }, [input])
+			]);
+			rowEl.setAttribute(cfg.dataAttr, item.key);
+			/* whole-row pickup: long-press anywhere on the row (not
+			 * just the handle) lifts it into the shared sortable
+			 * engine; the switch and the expand chevron keep their
+			 * own tap. Mouse may also drag straight away; touch must
+			 * hold still first so the drawer still scrolls on a swipe. */
+			rowEl.addEventListener('contextmenu', (e) => e.preventDefault());
+			rowEl.addEventListener('pointerdown', (e) => {
+				if (!canWrite() || e.isPrimary === false) return;
+				if (e.button !== 0 && e.pointerType === 'mouse') return;
+				if (e.target.closest && e.target.closest('.cbi-checkbox, input, .cb-dashmod-expand')) return;
+
+				if (document.body.classList.contains('cb-dragging')) return;
+				const onHandle = !!(e.target.closest && e.target.closest('.cb-dashmod-handle'));
+				const pointerId = e.pointerId;
+				const startX = e.clientX, startY = e.clientY;
+				let lastX = startX, lastY = startY, activated = false, timer = 0;
+				const snapshot = clone(layout);
+				const syncFromDom = () => {
+					const order = Array.from(cfg.containerEl().querySelectorAll(cfg.itemSel))
+						.map(el => el.getAttribute(cfg.dataAttr));
+					const items = cfg.getItems();
+					cfg.setItems(order.map(k => items.find(x => x.key === k)).filter(Boolean));
+				};
+				const stopWait = () => {
+					clearTimeout(timer);
+					rowEl.classList.remove('is-pressing');
+					window.removeEventListener('pointermove', onWaitMove, true);
+					window.removeEventListener('pointerup', stopWait, true);
+					window.removeEventListener('pointercancel', stopWait, true);
+				};
+				const activate = () => {
+					if (activated) return;
+					activated = true;
+					stopWait();
+					if (navigator.vibrate) { try { navigator.vibrate(10); } catch (err) { /* ignore */ } }
+					/* once lifted, keep the drawer from scrolling under the drag */
+					const blockScroll = (ev) => ev.preventDefault();
+					document.addEventListener('touchmove', blockScroll, { passive: false });
+					startSortableDrag({
+						item: cfg.dragEl(),
+						pointerId: pointerId,
+						grabX: startX, grabY: startY,
+						startX: lastX, startY: lastY,
+						scrollEl: sheet.querySelector('.cb-sheet-body'),
+						getContainers: () => [{ group: cfg.group, el: cfg.containerEl(), itemSel: cfg.itemSel }],
+						ghostClass: 'cb-drag-ghost-row',
+						onMove: () => syncFromDom(),
+						onEnd: (didMove, cancelled) => {
+							document.removeEventListener('touchmove', blockScroll);
+							if (cancelled) { layout = snapshot; paint(cfg.focusKey, 'handle'); return; }
+							if (didMove) {
+								syncFromDom();
+								save();
+								drawerState.textContent = t('Saved.');
+								paint(cfg.focusKey, 'handle');
+							}
+						}
+					});
+				};
+				const onWaitMove = (ev) => {
+					if (ev.pointerId !== pointerId) return;
+					lastX = ev.clientX; lastY = ev.clientY;
+					const dist = Math.hypot(lastX - startX, lastY - startY);
+					if (onHandle || ev.pointerType === 'mouse') {
+						if (dist >= 4) activate();
+					} else if (dist > 10) {
+						stopWait(); /* a swipe: let the drawer scroll */
+					}
+				};
+				if (onHandle) e.preventDefault();
+				rowEl.classList.add('is-pressing');
+				timer = setTimeout(activate, 350);
+				window.addEventListener('pointermove', onWaitMove, true);
+				window.addEventListener('pointerup', stopWait, true);
+				window.addEventListener('pointercancel', stopWait, true);
+			});
+			return rowEl;
+		}
+
+		function paint(focusKey, focusKind) {
+			const labelOf = {};
+			MODULES.forEach(m => { labelOf[m[0]] = m[1]; });
+			const onCount = layout.filter(m => m.on).length;
+			count.textContent = onCount + ' / ' + layout.length;
+			const rows = layout.map((m) => {
+				const wrapper = panelE('div', {
+					'class': 'cb-dashmod-item', 'data-module': m.key
+				});
+				let extra = null;
+				if (m.items) {
+					const subOn = m.items.filter(x => x.on).length;
+					const chev = panelE('span', { 'class': 'cb-dashmod-expand-chev' });
+					chev.innerHTML = icon('chevron');
+					extra = panelE('button', {
+						'type': 'button',
+						'class': 'cb-dashmod-expand' + (expanded[m.key] ? ' is-open' : ''),
+						'aria-expanded': expanded[m.key] ? 'true' : 'false',
+						'aria-label': (expanded[m.key] ? t('Collapse sub-items') : t('Expand sub-items')) + ': ' + labelOf[m.key],
+						'title': expanded[m.key] ? t('Collapse sub-items') : t('Expand sub-items'),
+						'click': () => {
+							expanded[m.key] = !expanded[m.key];
+							paint(m.key, 'expand');
+						}
+					}, [
+						panelE('span', { 'class': 'cb-dashmod-expand-count' },
+							subOn + ' / ' + m.items.length),
+						chev
+					]);
+				}
+				const rowEl = buildRow({
+					item: m, label: labelOf[m.key], focusKey: m.key, extra: extra,
+					group: 'modules', itemSel: '.cb-dashmod-item', dataAttr: 'data-module',
+					getItems: () => layout, setItems: (a) => { layout = a; },
+					containerEl: () => list, dragEl: () => wrapper,
+					onCount: () => layout.filter(x => x.on).length,
+					minMessage: t('Keep at least one panel visible.')
+				});
+				wrapper.appendChild(rowEl);
+				if (m.items && expanded[m.key]) {
+					const subLabelOf = {};
+					(C.panelLayout.subitems(m.key) || []).forEach(s => { subLabelOf[s[0]] = s[1]; });
+					const sublist = panelE('div', { 'class': 'cb-dashmod-sublist' });
+					m.items.forEach((it) => {
+						sublist.appendChild(buildRow({
+							item: it, label: subLabelOf[it.key] || it.key,
+							focusKey: m.key + ':' + it.key, sub: true,
+							group: 'subitems-' + m.key, itemSel: '.cb-dashmod-subrow',
+							dataAttr: 'data-subitem',
+							getItems: () => m.items, setItems: (a) => { m.items = a; },
+							containerEl: () => sublist,
+							dragEl: () => sublist.querySelector('[data-subitem="' + it.key + '"]'),
+							onCount: () => m.items.filter(x => x.on).length,
+							minMessage: t('Keep at least one sub-item visible.')
+						}));
+					});
+					wrapper.appendChild(sublist);
+				}
+				return wrapper;
+			});
+			if (typeof list.replaceChildren === 'function') list.replaceChildren(...rows);
+			else list.children = rows;
+			resetButton.disabled = isDefault() || !canWrite();
+			/* repainting drops the focused control; put focus back on its twin */
+			if (focusKey) {
+				const rowEl = list.querySelector('[data-focus="' + focusKey + '"]');
+				const target = rowEl && (focusKind === 'switch'
+					? rowEl.querySelector('input[type="checkbox"]')
+					: focusKind === 'expand'
+						? rowEl.querySelector('.cb-dashmod-expand')
+						: rowEl.querySelector('.cb-dashmod-handle'));
+				if (target && !target.disabled) target.focus({ preventScroll: true });
+				else if (target) closeButton.focus({ preventScroll: true });
+			}
+		}
+
+		function onKey(e) {
+			if (e.isComposing || e.keyCode === 229) return;
+			if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+			if (e.key !== 'Tab') return;
+			const focusables = Array.from(sheet.querySelectorAll('button:not(:disabled), input:not(:disabled)'));
+			if (!focusables.length) return;
+			const first = focusables[0], last = focusables[focusables.length - 1];
+			if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+			else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+		}
+
+		function close() {
+			if (!panelDrawer || closing) return;
+			closing = true;
+			document.removeEventListener('keydown', onKey);
+			scrim.classList.remove('show');
+			sheet.classList.remove('show');
+			document.body.classList.remove('cb-sheet-open');
+			if (appEl) appEl.removeAttribute('inert');
+			window.setTimeout(() => { scrim.remove(); sheet.remove(); }, 280);
+			panelDrawer = null;
+			if (opener && opener.offsetParent !== null) opener.focus({ preventScroll: true });
+		}
+
+		panelDrawer = { close };
+		paint();
+		document.body.appendChild(scrim);
+		document.body.appendChild(sheet);
+		document.body.classList.add('cb-sheet-open');
+		if (appEl) appEl.setAttribute('inert', '');
+		document.addEventListener('keydown', onKey);
+		window.requestAnimationFrame(() => {
+			if (closing) return;
+			scrim.classList.add('show');
+			sheet.classList.add('show');
+			closeButton.focus({ preventScroll: true });
+		});
+	};
 	/* Toolbar title: "Network › Wireless" */
 	C.setTitle = function (parts) {
 		const el = document.getElementById('cb-title');

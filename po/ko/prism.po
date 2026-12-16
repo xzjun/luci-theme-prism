@@ -35,6 +35,10 @@ msgstr "%d분"
 msgid "%d min %d s"
 msgstr "%d분 %d초"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "%d of %d modules shown"
+msgstr "모듈 %d / %d개 표시"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "Wi-Fi %d대"
@@ -202,7 +206,7 @@ msgid "Application categories (inferred)"
 msgstr "앱 분류(추론)"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Application traffic (DPI)"
 msgstr "애플리케이션 트래픽 (DPI)"
 
@@ -343,7 +347,7 @@ msgid "click to switch"
 msgstr "클릭하여 전환"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Clients"
 msgstr "클라이언트"
 
@@ -367,6 +371,10 @@ msgstr "패널을 접어 미리보기"
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse sidebar"
 msgstr "사이드바 접기"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Collapse sub-items"
+msgstr "하위 항목 접기"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Common"
@@ -447,6 +455,10 @@ msgstr "도시를 조회할 수 없습니다. 인터넷 연결, DNS, 라우터 �
 msgid "CPU"
 msgstr "CPU"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "CPU ring"
+msgstr "CPU 링"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Current city: %s (%s)"
 msgstr "현재 도시: %s (%s)"
@@ -492,6 +504,10 @@ msgstr "대시보드 사용자 지정"
 msgid "Customize menu"
 msgstr "메뉴 사용자 지정"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Customize panel"
+msgstr "패널 사용자 지정"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -518,7 +534,7 @@ msgstr "기본값"
 msgid "Default city"
 msgstr "기본 도시"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Default dashboard layout restored."
 msgstr "기본 대시보드 레이아웃이 복원되었습니다."
 
@@ -613,6 +629,10 @@ msgstr "다운로드 미러"
 msgid "Downloading update…"
 msgstr "업데이트 다운로드 중…"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Drag to reorder"
+msgstr "드래그하여 순서 변경"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Early morning"
 msgstr "새벽"
@@ -641,6 +661,10 @@ msgstr "펼치기"
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand sidebar"
 msgstr "사이드바 펼치기"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Expand sub-items"
+msgstr "하위 항목 펼치기"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Failed to save appearance."
@@ -838,7 +862,7 @@ msgid "Internet access restored for %s."
 msgstr "%s의 인터넷 접속을 복원했습니다."
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Internet information"
 msgstr "인터넷 정보"
 
@@ -881,9 +905,12 @@ msgid "Keep at least one menu item."
 msgstr "메뉴 항목을 하나 이상 유지해야 합니다."
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Keep at least one panel visible."
 msgstr "패널을 하나 이상 표시해야 합니다."
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Keep at least one sub-item visible."
+msgstr "하위 항목을 최소 하나는 표시해야 합니다."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Known to this router"
@@ -931,7 +958,6 @@ msgstr "실시간 속도"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Live Traffic"
 msgstr "실시간 트래픽"
 
@@ -1031,6 +1057,14 @@ msgid "Memory"
 msgstr "메모리"
 
 #: htdocs/luci-static/prism/prism.js
+msgid "Memory bar"
+msgstr "메모리 막대"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Memory ring"
+msgstr "메모리 링"
+
+#: htdocs/luci-static/prism/prism.js
 msgid "Menu"
 msgstr "메뉴"
 
@@ -1051,12 +1085,10 @@ msgid "Morning"
 msgstr "오전"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move down"
 msgstr "아래로 이동"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move up"
 msgstr "위로 이동"
 
@@ -1087,7 +1119,6 @@ msgstr "네트워크 장치"
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Network topology"
 msgstr "네트워크 토폴로지"
 
@@ -1357,7 +1388,7 @@ msgid "Phone"
 msgstr "휴대폰"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Physical interfaces"
 msgstr "물리 인터페이스"
 
@@ -1379,19 +1410,32 @@ msgstr "프리셋"
 msgid "Printer"
 msgstr "프린터"
 
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
 msgstr "Prism 대시보드"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Prism dashboard modules"
 msgstr "Prism 대시보드 모듈"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Prism panel settings"
+msgstr "Prism 패널 설정"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Prism 테마 설정"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Prism theme settings could not be loaded."
+msgstr "Prism 테마 설정을 불러올 수 없습니다."
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1517,7 +1561,6 @@ msgstr "라우터 코어"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Router overview"
 msgstr "라우터 개요"
 
@@ -1531,6 +1574,7 @@ msgstr "토"
 msgid "Save"
 msgstr "저장"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Saved."
 msgstr "저장했습니다."
@@ -1677,6 +1721,10 @@ msgstr "고정 임대"
 msgid "Storage"
 msgstr "저장소"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Storage ring"
+msgstr "스토리지 링"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Streaming media"
 msgstr "스트리밍 미디어"
@@ -1706,12 +1754,17 @@ msgid "Sunset"
 msgstr "일몰"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Swap"
 msgstr "스왑"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Switch city or location mode"
 msgstr "도시 또는 위치 모드 전환"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Switch to Prism theme to customize the panel."
+msgstr "패널을 사용자 지정하려면 Prism 테마로 전환하세요."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the simple menu."
@@ -1722,7 +1775,7 @@ msgid "System"
 msgstr "시스템"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "System resources"
 msgstr "시스템 리소스"
 
@@ -2000,7 +2053,7 @@ msgid "Weak"
 msgstr "약함"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Weather & environment"
 msgstr "날씨 및 환경"
 

@@ -573,6 +573,14 @@
 .pd-mem-dot { display: inline-block; width: 8px; height: 8px; border-radius: 3px; margin-right: 6px; }
 .pd-mem-dot.pd-mem-free { background: var(--cb-gray); }
 .pd-kv { list-style: none; margin: 14px 0 0; padding: 0; }
+/* system-resources sub-item blocks reorder freely: uniform block gap,
+ * consecutive kv blocks collapse the gap back to the original row
+ * spacing, empty blocks (e.g. no swap) leave no hole */
+.pd-resources-body { display: flex; flex-direction: column; gap: 14px; }
+.pd-resources-body .pd-rings { margin-bottom: 0; }
+.pd-res-kv { margin: 0; }
+.pd-res-kv + .pd-res-kv { margin-top: -14px; }
+.pd-res-kv[hidden] { display: none; }
 .pd-kv-row {
 	display: flex;
 	justify-content: space-between;

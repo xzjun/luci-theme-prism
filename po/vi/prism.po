@@ -35,6 +35,10 @@ msgstr "%d phút"
 msgid "%d min %d s"
 msgstr "%d phút %d giây"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "%d of %d modules shown"
+msgstr "Hiển thị %d/%d mô-đun"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "%d qua Wi-Fi"
@@ -202,7 +206,7 @@ msgid "Application categories (inferred)"
 msgstr "Danh mục ứng dụng (suy luận)"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Application traffic (DPI)"
 msgstr "Lưu lượng ứng dụng (DPI)"
 
@@ -343,7 +347,7 @@ msgid "click to switch"
 msgstr "nhấn để chuyển"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Clients"
 msgstr "Máy khách"
 
@@ -367,6 +371,10 @@ msgstr "Thu gọn bảng để xem trước"
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse sidebar"
 msgstr "Thu gọn thanh bên"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Collapse sub-items"
+msgstr "Thu gọn mục con"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Common"
@@ -447,6 +455,10 @@ msgstr "Không thể tra cứu thành phố. Kiểm tra kết nối Internet, DN
 msgid "CPU"
 msgstr "CPU"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "CPU ring"
+msgstr "Vòng CPU"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Current city: %s (%s)"
 msgstr "Thành phố hiện tại: %s (%s)"
@@ -492,6 +504,10 @@ msgstr "Tùy chỉnh bảng điều khiển"
 msgid "Customize menu"
 msgstr "Tùy chỉnh menu"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Customize panel"
+msgstr "Tùy chỉnh bảng"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -518,7 +534,7 @@ msgstr "Mặc định"
 msgid "Default city"
 msgstr "Thành phố mặc định"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Default dashboard layout restored."
 msgstr "Đã khôi phục bố cục bảng điều khiển mặc định."
 
@@ -613,6 +629,10 @@ msgstr "Máy chủ gương tải xuống"
 msgid "Downloading update…"
 msgstr "Đang tải bản cập nhật…"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Drag to reorder"
+msgstr "Kéo để sắp xếp lại"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Early morning"
 msgstr "Rạng sáng"
@@ -641,6 +661,10 @@ msgstr "Mở rộng"
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand sidebar"
 msgstr "Mở rộng thanh bên"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Expand sub-items"
+msgstr "Mở rộng mục con"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Failed to save appearance."
@@ -838,7 +862,7 @@ msgid "Internet access restored for %s."
 msgstr "Đã khôi phục truy cập internet của %s."
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Internet information"
 msgstr "Thông tin Internet"
 
@@ -881,9 +905,12 @@ msgid "Keep at least one menu item."
 msgstr "Giữ ít nhất một mục menu."
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Keep at least one panel visible."
 msgstr "Giữ ít nhất một bảng hiển thị."
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Keep at least one sub-item visible."
+msgstr "Giữ ít nhất một mục con hiển thị."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Known to this router"
@@ -931,7 +958,6 @@ msgstr "Tốc độ trực tiếp"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Live Traffic"
 msgstr "Lưu lượng trực tiếp"
 
@@ -1031,6 +1057,14 @@ msgid "Memory"
 msgstr "Bộ nhớ"
 
 #: htdocs/luci-static/prism/prism.js
+msgid "Memory bar"
+msgstr "Thanh bộ nhớ"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Memory ring"
+msgstr "Vòng bộ nhớ"
+
+#: htdocs/luci-static/prism/prism.js
 msgid "Menu"
 msgstr "Menu"
 
@@ -1051,12 +1085,10 @@ msgid "Morning"
 msgstr "Buổi sáng"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move down"
 msgstr "Chuyển xuống"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move up"
 msgstr "Chuyển lên"
 
@@ -1087,7 +1119,6 @@ msgstr "Thiết bị mạng"
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Network topology"
 msgstr "Sơ đồ mạng"
 
@@ -1357,7 +1388,7 @@ msgid "Phone"
 msgstr "Điện thoại"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Physical interfaces"
 msgstr "Giao diện vật lý"
 
@@ -1379,19 +1410,32 @@ msgstr "Mẫu sẵn"
 msgid "Printer"
 msgstr "Máy in"
 
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
 msgstr "Bảng điều khiển Prism"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Prism dashboard modules"
 msgstr "Mô-đun bảng điều khiển Prism"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Prism panel settings"
+msgstr "Cài đặt bảng Prism"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Cài đặt giao diện Prism"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Prism theme settings could not be loaded."
+msgstr "Không thể tải cài đặt giao diện Prism."
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1517,7 +1561,6 @@ msgstr "Lõi router"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Router overview"
 msgstr "Tổng quan router"
 
@@ -1531,6 +1574,7 @@ msgstr "T7"
 msgid "Save"
 msgstr "Lưu"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Saved."
 msgstr "Đã lưu."
@@ -1677,6 +1721,10 @@ msgstr "Bản thuê tĩnh"
 msgid "Storage"
 msgstr "Lưu trữ"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Storage ring"
+msgstr "Vòng lưu trữ"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Streaming media"
 msgstr "Phương tiện phát trực tuyến"
@@ -1706,12 +1754,17 @@ msgid "Sunset"
 msgstr "Hoàng hôn"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Swap"
 msgstr "Swap"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Switch city or location mode"
 msgstr "Đổi thành phố hoặc chế độ định vị"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Switch to Prism theme to customize the panel."
+msgstr "Chuyển sang giao diện Prism để tùy chỉnh bảng điều khiển."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the simple menu."
@@ -1722,7 +1775,7 @@ msgid "System"
 msgstr "Hệ thống"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "System resources"
 msgstr "Tài nguyên hệ thống"
 
@@ -2000,7 +2053,7 @@ msgid "Weak"
 msgstr "Yếu"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Weather & environment"
 msgstr "Thời tiết & môi trường"
 

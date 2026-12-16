@@ -125,6 +125,7 @@
 		thermo: '<path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z"/><circle cx="12" cy="17.5" r="1.6"/>',
 		ban: '<circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/>',
 		close: '<path d="M5 5l14 14M19 5L5 19"/>',
+		gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2.6-1.5L14 2.6h-4l-.5 2.5A7.5 7.5 0 0 0 6.9 6.6l-2.3-1-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3 1 2-3.4z"/>',
 		sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
 		phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/>',
 		monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
@@ -3470,30 +3471,81 @@
 			svg.appendChild(fg);
 			var pct = h('div', { class: 'pd-ring-pct', text: '—' });
 			var sub = h('div', { class: 'pd-ring-sub' });
-			rings[key] = { fg: fg, pct: pct, sub: sub, circ: CIRC };
-			return h('div', { class: 'pd-ring pd-hover' }, [
+			var el = h('div', { class: 'pd-ring pd-hover' }, [
 				h('div', { class: 'pd-ring-wrap' }, [svg, pct]),
 				h('div', { class: 'pd-ring-label', text: label }), sub
 			]);
+			rings[key] = { fg: fg, pct: pct, sub: sub, circ: CIRC, el: el };
+			return el;
 		};
 		var memBar = h('div', { class: 'pd-membar' });
 		var memLegend = h('div', { class: 'pd-mem-legend' });
-		var resKv = h('ul', { class: 'pd-kv' });
-		resources.body.append(
-			h('div', { class: 'pd-rings' }, [
-				ring('cpu', 'CPU', 'cpu'),
-				ring('mem', t('Memory'), 'mem'),
-				ring('disk', t('Storage'), 'disk')
-			]),
-			h('div', { class: 'pd-mem-block' }, [
+		/* System-resources sub-items: each block switches/reorders on
+		 * its own from the panel-settings drawer's second level.
+		 * Consecutive rings share one .pd-rings row; the kv rows are
+		 * one block each (temperature keeps its sensor rows together). */
+		var RES_ITEM_KEYS = ['cpu-ring', 'mem-ring', 'disk-ring', 'mem-bar',
+			'load', 'uptime', 'swap', 'connections', 'temperature'];
+		var resKvBlocks = {};
+		['load', 'uptime', 'swap', 'connections', 'temperature'].forEach(function (key) {
+			resKvBlocks[key] = h('ul', { class: 'pd-kv pd-res-kv' });
+			resKvBlocks[key].setAttribute('data-res-item', key);
+		});
+		var resItemEls = {
+			'cpu-ring': ring('cpu', 'CPU', 'cpu'),
+			'mem-ring': ring('mem', t('Memory'), 'mem'),
+			'disk-ring': ring('disk', t('Storage'), 'disk'),
+			'mem-bar': h('div', { class: 'pd-mem-block' }, [
 				h('div', { class: 'pd-mem-head' }, [
 					h('span', { text: t('Memory') }),
 					(topoCaps.memTotal = h('span', { class: 'pd-card-note' }))
 				]),
 				memBar, memLegend
 			]),
-			resKv
-		);
+			'load': resKvBlocks.load,
+			'uptime': resKvBlocks.uptime,
+			'swap': resKvBlocks.swap,
+			'connections': resKvBlocks.connections,
+			'temperature': resKvBlocks.temperature
+		};
+		resources.body.classList.add('pd-resources-body');
+		function resourceItems() {
+			var entry = (state.moduleLayout || []).filter(function (m) {
+				return m.key === 'resources';
+			})[0];
+			if (entry && Array.isArray(entry.items) && entry.items.length)
+				return entry.items;
+			return RES_ITEM_KEYS.map(function (key) { return { key: key, on: true }; });
+		}
+		function applyResourceLayout() {
+			var units = [], ringRun = null;
+			resourceItems().forEach(function (item) {
+				if (!item.on || !resItemEls[item.key]) return;
+				if (/-ring$/.test(item.key)) {
+					if (!ringRun) {
+						ringRun = h('div', { class: 'pd-rings' });
+						units.push(ringRun);
+					}
+					ringRun.appendChild(resItemEls[item.key]);
+				} else {
+					ringRun = null;
+					units.push(resItemEls[item.key]);
+				}
+			});
+			units.forEach(function (el) {
+				if (el.classList.contains('pd-rings'))
+					el.style.gridTemplateColumns =
+						'repeat(' + el.children.length + ', minmax(0, 1fr))';
+			});
+			if (typeof resources.body.replaceChildren === 'function')
+				resources.body.replaceChildren.apply(resources.body, units);
+			else {
+				while (resources.body.firstChild)
+					resources.body.removeChild(resources.body.firstChild);
+				units.forEach(function (el) { resources.body.appendChild(el); });
+			}
+		}
+		applyResourceLayout();
 		row.appendChild(resources.el);
 
 		function setRing(key, pct, sub) {
@@ -3626,8 +3678,8 @@
 		portsCard.body.append(portGrid, portEmpty, usbTitle, usbList);
 		root.appendChild(portsCard.el);
 
-		/* ----- module layout (switches/order live in System → Prism
-		 * Theme Settings; this page only applies the saved layout) ----- */
+		/* ----- module layout (switches/order in the shared Prism panel
+		 * settings drawer: toolbar entry here, row in Theme Settings) ----- */
 		var MODULES = [
 			['hero', t('Router overview')],
 			['weather', t('Weather & environment')],
@@ -3644,32 +3696,67 @@
 			traffic: traffic.el, resources: resources.el,
 			apps: appsCard.el, clients: clientsCard.el, ports: portsCard.el
 		};
+		var defaultResourceItems = function () {
+			return RES_ITEM_KEYS.map(function (key) { return { key: key, on: true }; });
+		};
+		var normalizeResourceItems = function (raw) {
+			if (!Array.isArray(raw)) return defaultResourceItems();
+			var seen = {}, out = [];
+			raw.forEach(function (m) {
+				if (m && resItemEls[m.key] && !seen[m.key]) {
+					seen[m.key] = true;
+					out.push({ key: m.key, on: m.on !== false });
+				}
+			});
+			RES_ITEM_KEYS.forEach(function (key, idx) {
+				if (!seen[key])
+					out.splice(Math.min(idx, out.length), 0, { key: key, on: true });
+			});
+			return out.some(function (m) { return m.on; }) ? out : defaultResourceItems();
+		};
+		var moduleEntry = function (key, on, items) {
+			var entry = { key: key, on: on };
+			if (key === 'resources') entry.items = normalizeResourceItems(items);
+			return entry;
+		};
 		var defaultModuleLayout = function () {
-			return MODULES.map(function (m) { return { key: m[0], on: true }; });
+			return MODULES.map(function (m) { return moduleEntry(m[0], true, null); });
 		};
 		var loadModuleLayout = function () {
 			try {
 				var raw = window.localStorage &&
 					window.localStorage.getItem('prism.dashboard.modules.v1');
+				state.moduleLayoutRaw = raw;
 				var parsed = raw ? JSON.parse(raw) : null;
 				if (!Array.isArray(parsed)) return defaultModuleLayout();
 				var seen = {}, out = [];
 				parsed.forEach(function (m) {
 					if (m && moduleEls[m.key] && !seen[m.key]) {
 						seen[m.key] = true;
-						out.push({ key: m.key, on: m.on !== false });
+						out.push(moduleEntry(m.key, m.on !== false, m.items));
 					}
 				});
 				MODULES.forEach(function (m, idx) {
 					if (!seen[m[0]])
 						out.splice(Math.min(idx, out.length), 0,
-							{ key: m[0], on: true });
+							moduleEntry(m[0], true, null));
 				});
 				if (!out.some(function (m) { return m.on; })) return defaultModuleLayout();
 				return out;
 			} catch (e) { return defaultModuleLayout(); }
 		};
 		state.moduleLayout = loadModuleLayout();
+		/* the merged settings tab edits the same storage key while the
+		 * dashboard stays mounted: pick changes up on the next paint */
+		function syncModuleLayoutFromStorage() {
+			try {
+				var raw = window.localStorage &&
+					window.localStorage.getItem('prism.dashboard.modules.v1');
+				if (raw === state.moduleLayoutRaw) return;
+				state.moduleLayout = loadModuleLayout();
+				applyModuleLayout();
+			} catch (e) { /* private mode: keep the in-memory layout */ }
+		}
 		function applyModuleLayout() {
 			var layout = state.moduleLayout;
 			var byKey = {};
@@ -3693,9 +3780,52 @@
 			units.forEach(function (el) { root.appendChild(el); });
 			/* keep toast/drawer above the modules */
 			root.append(toastEl, drawerBackdrop, drawerEl);
+			applyResourceLayout();
 			drawTopology();
 		}
 		applyModuleLayout();
+
+		/* Merged-page entry in the shell toolbar, beside the refresh
+		 * indicator (#indicators): the dashboard and Prism Theme
+		 * Settings are one page with two tabs, so this switches to
+		 * the settings tab in place (opts.onOpenSettings, provided
+		 * by the merged view; the view flips the label back to the
+		 * dashboard while the settings tab is showing). Standalone
+		 * embeddings without the merged shell keep the old behaviour:
+		 * open the panel-settings drawer and repaint live. */
+		(function mountPanelSettingsButton() {
+			var toolbar = document.querySelector('.cb-toolbar');
+			var C = window.Carbon;
+			var merged = opts && typeof opts.onOpenSettings === 'function';
+			if (!toolbar || (!merged && (!C || typeof C.openPanelSettings !== 'function'))) return;
+			var existing = toolbar.querySelector('.cb-panel-settings-btn');
+			if (existing) existing.remove();
+			var label = merged ? t('Prism Theme Settings') : t('Prism panel settings');
+			var btn = h('button', {
+				type: 'button', class: 'cb-panel-settings-btn',
+				title: label,
+				'aria-label': label
+			}, [icon('gear', 'cb-panel-settings-ico'),
+				h('span', { class: 'cb-panel-settings-label', text: label })]);
+			if (!merged) btn.setAttribute('aria-haspopup', 'dialog');
+			btn.addEventListener('click', function () {
+				if (merged) { opts.onOpenSettings(btn); return; }
+				C.openPanelSettings(btn, {
+					onChange: function (layout) {
+						state.moduleLayout = layout;
+						try {
+							state.moduleLayoutRaw = window.localStorage &&
+								window.localStorage.getItem('prism.dashboard.modules.v1');
+						} catch (e) { /* ignore */ }
+						applyModuleLayout();
+					}
+				});
+			});
+			var indicators = toolbar.querySelector('#indicators');
+			if (indicators) toolbar.insertBefore(btn, indicators);
+			else toolbar.appendChild(btn);
+			state.panelSettingsBtn = btn;
+		})();
 
 		/* ---------- painters ---------- */
 
@@ -4183,18 +4313,21 @@
 					fmtPair(model.storage.used, model.storage.total));
 			} else setRing('disk', null, t('No data'));
 
-			var rows = [];
+			/* one row group per sub-item block, so each can be
+			 * switched/reordered independently; a block with no
+			 * rows (e.g. no swap) hides instead of leaving a gap */
+			var rowGroups = { load: [], uptime: [], swap: [], connections: [], temperature: [] };
 			if (model.load) {
-				rows.push([t('Load average'), model.load.slice(0, 3).map(function (v) {
+				rowGroups.load.push([t('Load average'), model.load.slice(0, 3).map(function (v) {
 					return v.toFixed(2);
 				}).join(' / ')]);
 			}
-			if (model.uptime != null) rows.push([t('Uptime'), fmtDuration(model.uptime)]);
+			if (model.uptime != null) rowGroups.uptime.push([t('Uptime'), fmtDuration(model.uptime)]);
 			if (mem && mem.swapTotal > 0) {
-				rows.push([t('Swap'), fmtPair(mem.swapTotal - (mem.swapFree || 0), mem.swapTotal)]);
+				rowGroups.swap.push([t('Swap'), fmtPair(mem.swapTotal - (mem.swapFree || 0), mem.swapTotal)]);
 			}
 			if (model.conntrack) {
-				rows.push([t('Connections'), fmtNum(model.conntrack.count) +
+				rowGroups.connections.push([t('Connections'), fmtNum(model.conntrack.count) +
 					(model.conntrack.max ? ' ' + t('of %s max', fmtNum(model.conntrack.max)) : '')]);
 			}
 			/* temperature rows (thermal / hwmon sensors) */
@@ -4208,22 +4341,26 @@
 				model.temperatures.slice(0, 4).forEach(function (sensor, idx) {
 					var label = sensorItems && sensorItems[idx] && sensorItems[idx].label
 						? sensorItems[idx].label : sensor.name;
-					rows.push([t('Temperature') + (label ? ' · ' + label : ''),
+					rowGroups.temperature.push([t('Temperature') + (label ? ' · ' + label : ''),
 						sensor.celsius.toFixed(1) + ' °C']);
 				});
 			} else {
-				rows.push([t('Temperature'), t('No data source')]);
+				rowGroups.temperature.push([t('Temperature'), t('No data source')]);
 			}
-			if (!rows.length) rows.push([t('System resources'), t('No data')]);
-			keyed(resKv, rows,
-				function (r) { return r[0]; },
-				function () { return h('li', { class: 'pd-kv-row' }); },
-				function (li, r) {
-					if (!sigChanged(li, r[0] + '|' + r[1])) return;
-					setChildren(li,
-						h('span', { class: 'pd-kv-label', text: r[0] }),
-						h('span', { class: 'pd-kv-value', text: r[1] }));
-				});
+			Object.keys(rowGroups).forEach(function (key) {
+				var block = resKvBlocks[key];
+				var rows = rowGroups[key];
+				block.hidden = !rows.length;
+				keyed(block, rows,
+					function (r) { return r[0]; },
+					function () { return h('li', { class: 'pd-kv-row' }); },
+					function (li, r) {
+						if (!sigChanged(li, r[0] + '|' + r[1])) return;
+						setChildren(li,
+							h('span', { class: 'pd-kv-label', text: r[0] }),
+							h('span', { class: 'pd-kv-value', text: r[1] }));
+					});
+			});
 		}
 
 		/* mini waveform for one direction; points are sampled averages */
@@ -5308,6 +5445,7 @@
 			}
 			sample(model);
 			sampleApps(model);
+			syncModuleLayoutFromStorage();
 			root.setAttribute('aria-busy', 'false');
 			paintHero(model);
 			paintInternet(model);
@@ -5389,6 +5527,8 @@
 				document.removeEventListener('keydown', onDrawerKey);
 				if (copyHook) copyHook = null;
 				if (resizeObserver) resizeObserver.disconnect();
+				if (state.panelSettingsBtn && state.panelSettingsBtn.parentNode)
+					state.panelSettingsBtn.parentNode.removeChild(state.panelSettingsBtn);
 				if (root.parentNode) root.parentNode.removeChild(root);
 			}
 		};

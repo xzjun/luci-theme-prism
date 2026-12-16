@@ -6,8 +6,14 @@
 'require prism.traffic as traffic';
 
 /*
- * Status → Prism Dashboard (admin/status/prism-dashboard), next to
- * Status → Overview, which keeps its own dashboard and widgets.
+ * The merged Prism page: Status → Prism Dashboard
+ * (admin/status/prism-dashboard) and System → Prism Theme Settings
+ * (admin/system/prism-update) are two sidebar entries onto this one
+ * view, which shows the dashboard and the theme settings as two
+ * tabs switched in place (the toolbar entry beside the refresh
+ * indicator flips between them; #dashboard / #settings in the URL
+ * hash selects a tab, and each sidebar entry opens its own tab).
+ * Status → Overview keeps its own dashboard and widgets.
  *
  * This view is only the data layer and the mount point. All rendering
  * lives in /luci-static/prism/dashboard.js, which must define
@@ -465,6 +471,85 @@ return view.extend({
 			return host;
 		}
 
+		/* ---- merged page shell: dashboard tab + settings tab ---- */
+		const settingsPane = E('div', {
+			'class': 'cb-merged-pane', 'role': 'tabpanel',
+			'id': 'prism-merged-settings', 'aria-label': tr('Prism Theme Settings'),
+			'hidden': true
+		});
+		host.setAttribute('role', 'tabpanel');
+		const tabButtons = {};
+		const tabBar = E('div', { 'class': 'cb-merged-tabs', 'role': 'tablist' },
+			[ [ 'dashboard', tr('Prism Dashboard') ],
+			  [ 'settings', tr('Prism Theme Settings') ] ].map(([ key, label ]) => {
+				const btn = E('button', {
+					'type': 'button', 'class': 'cb-merged-tab', 'role': 'tab',
+					'id': 'prism-merged-tab-' + key,
+					'aria-controls': key === 'dashboard' ? 'prism-dashboard' : 'prism-merged-settings',
+					'aria-selected': 'false',
+					'click': () => showTab(key)
+				}, [ label ]);
+				tabButtons[key] = btn;
+				return btn;
+			}));
+		const shell = E('div', { 'class': 'cb-merged-page' }, [ tabBar, host, settingsPane ]);
+		let activeTab = 'dashboard';
+		let settingsLoaded = false, settingsLoading = false;
+
+		/* Settings tab: the existing settings view, loaded lazily on
+		 * first open so the dashboard never pays for it (and a session
+		 * without the update ACL only loses this tab, honestly). */
+		const loadSettings = () => {
+			if (settingsLoaded || settingsLoading) return;
+			settingsLoading = true;
+			settingsPane.setAttribute('aria-busy', 'true');
+			Promise.resolve(L.require('view.system.prism-update'))
+				.then((SettingsView) => {
+					const view = new SettingsView();
+					return Promise.resolve(view.load()).then((data) => view.render(data));
+				})
+				.then((el) => {
+					settingsLoaded = true;
+					settingsPane.textContent = '';
+					settingsPane.appendChild(el);
+				})
+				.catch(() => {
+					settingsPane.textContent = '';
+					settingsPane.appendChild(E('p',
+						{ 'class': 'alert-message warning', 'role': 'alert' },
+						tr('Prism theme settings could not be loaded.')));
+				})
+				.then(() => {
+					settingsLoading = false;
+					settingsPane.removeAttribute('aria-busy');
+				});
+		};
+
+		function showTab(key) {
+			activeTab = key === 'settings' ? 'settings' : 'dashboard';
+			host.hidden = activeTab !== 'dashboard';
+			settingsPane.hidden = activeTab !== 'settings';
+			Object.keys(tabButtons).forEach((k) => {
+				tabButtons[k].classList.toggle('cb-merged-tab-active', k === activeTab);
+				tabButtons[k].setAttribute('aria-selected', k === activeTab ? 'true' : 'false');
+			});
+			/* toolbar entry flips with the tab: settings ⇄ dashboard */
+			const entry = document.querySelector('.cb-panel-settings-btn');
+			if (entry) {
+				const label = activeTab === 'settings'
+					? tr('Prism Dashboard') : tr('Prism Theme Settings');
+				entry.title = label;
+				entry.setAttribute('aria-label', label);
+				const span = entry.querySelector('.cb-panel-settings-label');
+				if (span) span.textContent = label;
+			}
+			try {
+				history.replaceState(null, '',
+					location.pathname + location.search + '#' + activeTab);
+			} catch (e) { /* hash is a nicety, never break the switch */ }
+			if (activeTab === 'settings') loadSettings();
+		}
+
 		let handle = null;
 		try {
 			const app = document.querySelector('.cb-app');
@@ -473,13 +558,15 @@ return view.extend({
 				/* same label as the sidebar: real model, else CPU line */
 				deviceLabel: (app && app.dataset && app.dataset.deviceLabel) || '',
 				data: data.snapshot,
+				/* toolbar entry beside refresh: switch tabs in place */
+				onOpenSettings: () => showTab(activeTab === 'settings' ? 'dashboard' : 'settings'),
 				urls: {
 					overview: L.url('admin', 'status', 'overview'),
 					network: L.url('admin', 'network', 'network'),
 					wireless: L.url('admin', 'network', 'wireless'),
 					devices: L.url('admin', 'network', 'dhcp'),
 					openclash: L.url('admin', 'services', 'openclash'),
-					settings: L.url('admin', 'system', 'prism-update')
+					settings: L.url('admin', 'system', 'prism-update') + '#settings'
 				}
 			});
 		}
@@ -487,23 +574,32 @@ return view.extend({
 			host.textContent = '';
 			host.appendChild(E('p', { 'class': 'alert-message warning', 'role': 'alert' },
 				tr('The Prism dashboard could not be loaded.')));
-			return host;
+			return shell;
 		}
 
-		/* Refresh every 2 s. LuCI stops its poll loop on navigation;
-		 * the isConnected guard also covers a poll that outlives the
-		 * view, so a detached page never keeps querying the router. */
+		/* Refresh every 2 s while the dashboard tab is showing. LuCI
+		 * stops its poll loop on navigation; the isConnected guard
+		 * also covers a poll that outlives the view, so a detached
+		 * page never keeps querying the router. */
 		let connected = false;
 		poll.add(() => {
-			if (host.isConnected) connected = true;
+			if (shell.isConnected) connected = true;
 			else if (connected) return Promise.resolve();
+			if (activeTab !== 'dashboard') return Promise.resolve();
 			return provider.refresh().then((snapshot) => {
 				if (handle && typeof handle.update === 'function' && snapshot)
 					handle.update(snapshot);
 			}).catch(() => {});
 		}, 2);
 
-		return host;
+		/* initial tab: URL hash wins, else the sidebar entry used —
+		 * System → Prism Theme Settings lands on the settings tab,
+		 * Status → Prism Dashboard on the dashboard tab */
+		const hash = String(location.hash || '').replace(/^#/, '');
+		showTab(hash === 'settings' || hash === 'dashboard' ? hash
+			: /\/prism-update\/?$/.test(location.pathname) ? 'settings' : 'dashboard');
+
+		return shell;
 	},
 
 	handleSave: null,

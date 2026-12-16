@@ -35,6 +35,10 @@ msgstr "%d 分"
 msgid "%d min %d s"
 msgstr "%d 分 %d 秒"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "%d of %d modules shown"
+msgstr "%d / %d モジュールを表示中"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "Wi-Fi 接続 %d 台"
@@ -202,7 +206,7 @@ msgid "Application categories (inferred)"
 msgstr "アプリカテゴリ（推定）"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Application traffic (DPI)"
 msgstr "アプリ層トラフィック (DPI)"
 
@@ -343,7 +347,7 @@ msgid "click to switch"
 msgstr "クリックで切り替え"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Clients"
 msgstr "クライアント"
 
@@ -367,6 +371,10 @@ msgstr "パネルを折りたたんでプレビュー"
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse sidebar"
 msgstr "サイドバーを折りたたむ"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Collapse sub-items"
+msgstr "サブ項目を折りたたむ"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Common"
@@ -447,6 +455,10 @@ msgstr "都市を検索できませんでした。インターネット接続、
 msgid "CPU"
 msgstr "CPU"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "CPU ring"
+msgstr "CPUリング"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Current city: %s (%s)"
 msgstr "現在の都市：%s（%s）"
@@ -492,6 +504,10 @@ msgstr "ダッシュボードをカスタマイズ"
 msgid "Customize menu"
 msgstr "メニューをカスタマイズ"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Customize panel"
+msgstr "パネルをカスタマイズ"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -518,7 +534,7 @@ msgstr "デフォルト"
 msgid "Default city"
 msgstr "デフォルト都市"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Default dashboard layout restored."
 msgstr "デフォルトのダッシュボードレイアウトに戻しました。"
 
@@ -613,6 +629,10 @@ msgstr "ダウンロードミラー"
 msgid "Downloading update…"
 msgstr "更新をダウンロードしています…"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Drag to reorder"
+msgstr "ドラッグして並べ替え"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Early morning"
 msgstr "未明"
@@ -641,6 +661,10 @@ msgstr "展開"
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand sidebar"
 msgstr "サイドバーを展開"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Expand sub-items"
+msgstr "サブ項目を展開"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Failed to save appearance."
@@ -838,7 +862,7 @@ msgid "Internet access restored for %s."
 msgstr "%s のインターネットアクセスを復旧しました。"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Internet information"
 msgstr "インターネット情報"
 
@@ -881,9 +905,12 @@ msgid "Keep at least one menu item."
 msgstr "少なくとも 1 つのメニュー項目を残してください。"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Keep at least one panel visible."
 msgstr "少なくとも 1 つのパネルを表示してください。"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Keep at least one sub-item visible."
+msgstr "サブ項目を少なくとも1つ表示してください。"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Known to this router"
@@ -931,7 +958,6 @@ msgstr "リアルタイム速度"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Live Traffic"
 msgstr "リアルタイム通信量"
 
@@ -1031,6 +1057,14 @@ msgid "Memory"
 msgstr "メモリ"
 
 #: htdocs/luci-static/prism/prism.js
+msgid "Memory bar"
+msgstr "メモリバー"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Memory ring"
+msgstr "メモリリング"
+
+#: htdocs/luci-static/prism/prism.js
 msgid "Menu"
 msgstr "メニュー"
 
@@ -1051,12 +1085,10 @@ msgid "Morning"
 msgstr "午前"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move down"
 msgstr "下へ移動"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move up"
 msgstr "上へ移動"
 
@@ -1087,7 +1119,6 @@ msgstr "ネットワークデバイス"
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Network topology"
 msgstr "ネットワークトポロジ"
 
@@ -1357,7 +1388,7 @@ msgid "Phone"
 msgstr "スマートフォン"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Physical interfaces"
 msgstr "物理インターフェイス"
 
@@ -1379,19 +1410,32 @@ msgstr "プリセット"
 msgid "Printer"
 msgstr "プリンター"
 
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
 msgstr "Prism ダッシュボード"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Prism dashboard modules"
 msgstr "Prism ダッシュボードのモジュール"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Prism panel settings"
+msgstr "Prism パネル設定"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Prism テーマ設定"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Prism theme settings could not be loaded."
+msgstr "Prism テーマ設定を読み込めませんでした。"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1517,7 +1561,6 @@ msgstr "ルーターコア"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Router overview"
 msgstr "ルーター概要"
 
@@ -1531,6 +1574,7 @@ msgstr "土"
 msgid "Save"
 msgstr "保存"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Saved."
 msgstr "保存しました。"
@@ -1677,6 +1721,10 @@ msgstr "静的リース"
 msgid "Storage"
 msgstr "ストレージ"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Storage ring"
+msgstr "ストレージリング"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Streaming media"
 msgstr "ストリーミング"
@@ -1706,12 +1754,17 @@ msgid "Sunset"
 msgstr "日の入り"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Swap"
 msgstr "スワップ"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Switch city or location mode"
 msgstr "都市または定位モードを切替"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Switch to Prism theme to customize the panel."
+msgstr "パネルをカスタマイズするには Prism テーマに切り替えてください。"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the simple menu."
@@ -1722,7 +1775,7 @@ msgid "System"
 msgstr "システム"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "System resources"
 msgstr "システムリソース"
 
@@ -2000,7 +2053,7 @@ msgid "Weak"
 msgstr "弱い"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Weather & environment"
 msgstr "天気と環境"
 

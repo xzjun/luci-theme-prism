@@ -35,6 +35,10 @@ msgstr "%d Min."
 msgid "%d min %d s"
 msgstr "%d Min. %d Sek."
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "%d of %d modules shown"
+msgstr "%d von %d Modulen angezeigt"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "%d im WLAN"
@@ -202,7 +206,7 @@ msgid "Application categories (inferred)"
 msgstr "Anwendungskategorien (abgeleitet)"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Application traffic (DPI)"
 msgstr "Anwendungsverkehr (DPI)"
 
@@ -343,7 +347,7 @@ msgid "click to switch"
 msgstr "Klicken zum Wechseln"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Clients"
 msgstr "Clients"
 
@@ -367,6 +371,10 @@ msgstr "Panel zur Vorschau einklappen"
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse sidebar"
 msgstr "Seitenleiste einklappen"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Collapse sub-items"
+msgstr "Unterelemente einklappen"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Common"
@@ -447,6 +455,10 @@ msgstr "Die Stadt konnte nicht nachgeschlagen werden. Prüfen Sie Internetzugang
 msgid "CPU"
 msgstr "CPU"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "CPU ring"
+msgstr "CPU-Ring"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Current city: %s (%s)"
 msgstr "Aktuelle Stadt: %s (%s)"
@@ -492,6 +504,10 @@ msgstr "Dashboard anpassen"
 msgid "Customize menu"
 msgstr "Menü anpassen"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Customize panel"
+msgstr "Panel anpassen"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -518,7 +534,7 @@ msgstr "Standard"
 msgid "Default city"
 msgstr "Standardstadt"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Default dashboard layout restored."
 msgstr "Standard-Dashboard-Layout wiederhergestellt."
 
@@ -613,6 +629,10 @@ msgstr "Download-Mirror"
 msgid "Downloading update…"
 msgstr "Update wird heruntergeladen…"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Drag to reorder"
+msgstr "Zum Sortieren ziehen"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Early morning"
 msgstr "Früher Morgen"
@@ -641,6 +661,10 @@ msgstr "Ausklappen"
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand sidebar"
 msgstr "Seitenleiste ausklappen"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Expand sub-items"
+msgstr "Unterelemente ausklappen"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Failed to save appearance."
@@ -838,7 +862,7 @@ msgid "Internet access restored for %s."
 msgstr "Internetzugang für %s wiederhergestellt."
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Internet information"
 msgstr "Internet-Informationen"
 
@@ -881,9 +905,12 @@ msgid "Keep at least one menu item."
 msgstr "Mindestens ein Menüeintrag muss erhalten bleiben."
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Keep at least one panel visible."
 msgstr "Mindestens ein Bereich muss sichtbar bleiben."
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Keep at least one sub-item visible."
+msgstr "Mindestens ein Unterelement muss sichtbar bleiben."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Known to this router"
@@ -931,7 +958,6 @@ msgstr "Aktuelle Rate"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Live Traffic"
 msgstr "Live-Datenverkehr"
 
@@ -1031,6 +1057,14 @@ msgid "Memory"
 msgstr "Arbeitsspeicher"
 
 #: htdocs/luci-static/prism/prism.js
+msgid "Memory bar"
+msgstr "Speicherbalken"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Memory ring"
+msgstr "Speicher-Ring"
+
+#: htdocs/luci-static/prism/prism.js
 msgid "Menu"
 msgstr "Menü"
 
@@ -1051,12 +1085,10 @@ msgid "Morning"
 msgstr "Morgen"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move down"
 msgstr "Nach unten"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move up"
 msgstr "Nach oben"
 
@@ -1087,7 +1119,6 @@ msgstr "Netzwerkgeräte"
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Network topology"
 msgstr "Netzwerktopologie"
 
@@ -1357,7 +1388,7 @@ msgid "Phone"
 msgstr "Telefon"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Physical interfaces"
 msgstr "Physische Schnittstellen"
 
@@ -1379,19 +1410,32 @@ msgstr "Vorlage"
 msgid "Printer"
 msgstr "Drucker"
 
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
 msgstr "Prism-Dashboard"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Prism dashboard modules"
 msgstr "Prism-Dashboard-Module"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Prism panel settings"
+msgstr "Prism-Panel-Einstellungen"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Prism-Theme-Einstellungen"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Prism theme settings could not be loaded."
+msgstr "Die Prism-Design-Einstellungen konnten nicht geladen werden."
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1517,7 +1561,6 @@ msgstr "Router-Kern"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Router overview"
 msgstr "Router-Übersicht"
 
@@ -1531,6 +1574,7 @@ msgstr "Sa"
 msgid "Save"
 msgstr "Speichern"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Saved."
 msgstr "Gespeichert."
@@ -1677,6 +1721,10 @@ msgstr "Statisches Lease"
 msgid "Storage"
 msgstr "Speicher"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Storage ring"
+msgstr "Speicherplatz-Ring"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Streaming media"
 msgstr "Streaming-Medien"
@@ -1706,12 +1754,17 @@ msgid "Sunset"
 msgstr "Sonnenuntergang"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Swap"
 msgstr "Swap"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Switch city or location mode"
 msgstr "Stadt oder Ortungsmodus wechseln"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Switch to Prism theme to customize the panel."
+msgstr "Wechseln Sie zum Prism-Design, um das Panel anzupassen."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the simple menu."
@@ -1722,7 +1775,7 @@ msgid "System"
 msgstr "System"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "System resources"
 msgstr "Systemressourcen"
 
@@ -2000,7 +2053,7 @@ msgid "Weak"
 msgstr "Schwach"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Weather & environment"
 msgstr "Wetter & Umgebung"
 

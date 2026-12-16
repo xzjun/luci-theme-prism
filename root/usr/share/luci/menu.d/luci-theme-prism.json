@@ -18,7 +18,7 @@
     "order": 95,
     "action": {
       "type": "view",
-      "path": "system/prism-update"
+      "path": "prism/dashboard"
     },
     "depends": {
       "acl": [

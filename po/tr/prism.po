@@ -35,6 +35,10 @@ msgstr "%d dk"
 msgid "%d min %d s"
 msgstr "%d dk %d sn"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "%d of %d modules shown"
+msgstr "%d / %d modül gösteriliyor"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "Wi-Fi'de %d"
@@ -202,7 +206,7 @@ msgid "Application categories (inferred)"
 msgstr "Uygulama kategorileri (çıkarılan)"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Application traffic (DPI)"
 msgstr "Uygulama trafiği (DPI)"
 
@@ -343,7 +347,7 @@ msgid "click to switch"
 msgstr "değiştirmek için tıklayın"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Clients"
 msgstr "İstemciler"
 
@@ -367,6 +371,10 @@ msgstr "Önizleme için paneli daralt"
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse sidebar"
 msgstr "Kenar çubuğunu daralt"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Collapse sub-items"
+msgstr "Alt öğeleri daralt"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Common"
@@ -447,6 +455,10 @@ msgstr "Şehir sorgulanamadı. İnternet erişimini, DNS ve yönlendirici saatin
 msgid "CPU"
 msgstr "CPU"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "CPU ring"
+msgstr "CPU halkası"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Current city: %s (%s)"
 msgstr "Geçerli şehir: %s (%s)"
@@ -492,6 +504,10 @@ msgstr "Panoyu özelleştir"
 msgid "Customize menu"
 msgstr "Menüyü özelleştir"
 
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Customize panel"
+msgstr "Paneli özelleştir"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
@@ -518,7 +534,7 @@ msgstr "Varsayılan"
 msgid "Default city"
 msgstr "Varsayılan şehir"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Default dashboard layout restored."
 msgstr "Varsayılan pano düzeni geri yüklendi."
 
@@ -613,6 +629,10 @@ msgstr "İndirme yansısı"
 msgid "Downloading update…"
 msgstr "Güncelleme indiriliyor…"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Drag to reorder"
+msgstr "Sıralamak için sürükleyin"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Early morning"
 msgstr "Sabaha karşı"
@@ -641,6 +661,10 @@ msgstr "Genişlet"
 #: htdocs/luci-static/prism/prism.js
 msgid "Expand sidebar"
 msgstr "Kenar çubuğunu genişlet"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Expand sub-items"
+msgstr "Alt öğeleri genişlet"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Failed to save appearance."
@@ -838,7 +862,7 @@ msgid "Internet access restored for %s."
 msgstr "%s için internet erişimi geri yüklendi."
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Internet information"
 msgstr "İnternet bilgileri"
 
@@ -881,9 +905,12 @@ msgid "Keep at least one menu item."
 msgstr "En az bir menü öğesi kalmalıdır."
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Keep at least one panel visible."
 msgstr "En az bir panel görünür kalmalıdır."
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Keep at least one sub-item visible."
+msgstr "En az bir alt öğe görünür kalsın."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Known to this router"
@@ -931,7 +958,6 @@ msgstr "Canlı hız"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Live Traffic"
 msgstr "Canlı trafik"
 
@@ -1031,6 +1057,14 @@ msgid "Memory"
 msgstr "Bellek"
 
 #: htdocs/luci-static/prism/prism.js
+msgid "Memory bar"
+msgstr "Bellek çubuğu"
+
+#: htdocs/luci-static/prism/prism.js
+msgid "Memory ring"
+msgstr "Bellek halkası"
+
+#: htdocs/luci-static/prism/prism.js
 msgid "Menu"
 msgstr "Menü"
 
@@ -1051,12 +1085,10 @@ msgid "Morning"
 msgstr "Sabah"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move down"
 msgstr "Aşağı taşı"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Move up"
 msgstr "Yukarı taşı"
 
@@ -1087,7 +1119,6 @@ msgstr "Ağ aygıtları"
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Network topology"
 msgstr "Ağ topolojisi"
 
@@ -1357,7 +1388,7 @@ msgid "Phone"
 msgstr "Telefon"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Physical interfaces"
 msgstr "Fiziksel arayüzler"
 
@@ -1379,19 +1410,32 @@ msgstr "Hazır ayar"
 msgid "Printer"
 msgstr "Yazıcı"
 
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
 msgstr "Prism panosu"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Prism dashboard modules"
 msgstr "Prism pano modülleri"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Prism panel settings"
+msgstr "Prism panel ayarları"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Prism tema ayarları"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Prism theme settings could not be loaded."
+msgstr "Prism tema ayarları yüklenemedi."
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1517,7 +1561,6 @@ msgstr "Yönlendirici çekirdeği"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Router overview"
 msgstr "Yönlendirici özeti"
 
@@ -1531,6 +1574,7 @@ msgstr "Cmt"
 msgid "Save"
 msgstr "Kaydet"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Saved."
 msgstr "Kaydedildi."
@@ -1677,6 +1721,10 @@ msgstr "Statik kira"
 msgid "Storage"
 msgstr "Depolama"
 
+#: htdocs/luci-static/prism/prism.js
+msgid "Storage ring"
+msgstr "Depolama halkası"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Streaming media"
 msgstr "Akış medyası"
@@ -1706,12 +1754,17 @@ msgid "Sunset"
 msgstr "Gün batımı"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Swap"
 msgstr "Takas"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Switch city or location mode"
 msgstr "Şehir veya konum modunu değiştir"
+
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Switch to Prism theme to customize the panel."
+msgstr "Paneli özelleştirmek için Prism temasına geçin."
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the simple menu."
@@ -1722,7 +1775,7 @@ msgid "System"
 msgstr "Sistem"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "System resources"
 msgstr "Sistem kaynakları"
 
@@ -2000,7 +2053,7 @@ msgid "Weak"
 msgstr "Zayıf"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/prism/prism.js
 msgid "Weather & environment"
 msgstr "Hava durumu ve çevre"
 

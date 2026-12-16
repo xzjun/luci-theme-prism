@@ -37,6 +37,30 @@ test('menu registers admin/status/prism-dashboard without overriding status/over
 	   shadow it, and the existing settings page stays registered */
 	assert.ok(!('admin/status/overview' in menu), 'menu json must not override admin/status/overview');
 	assert.ok(menu['admin/system/prism-update'], 'existing prism-update entry must remain');
+	/* merged page: both sidebar entries open the same view, each
+	   landing on its own tab (dashboard vs theme settings) */
+	assert.equal(menu['admin/system/prism-update'].action.path, entry.action.path,
+		'settings sidebar entry points at the merged dashboard/settings page');
+});
+
+test('merged page: dashboard + theme settings tabs switched in place', () => {
+	const view = read('htdocs/luci-static/resources/view/prism/dashboard.js');
+	assert.match(view, /cb-merged-tabs/, 'merged page renders a tab bar');
+	assert.match(view, /onOpenSettings: \(\) => showTab\(activeTab === 'settings' \? 'dashboard' : 'settings'\)/,
+		'toolbar entry flips tabs in place, no navigation');
+	assert.match(view, /L\.require\('view\.system\.prism-update'\)/,
+		'settings tab lazily loads the existing settings view');
+	assert.match(view, /prism-update.*location\.pathname.*'settings'/,
+		'system sidebar entry lands on the settings tab');
+	assert.match(view, /if \(activeTab !== 'dashboard'\) return Promise\.resolve\(\);/,
+		'dashboard polling pauses while the settings tab shows');
+	const dash = read('htdocs/luci-static/prism/dashboard.js');
+	assert.match(dash, /opts\.onOpenSettings\(btn\)/,
+		'toolbar button delegates to the merged shell when present');
+	assert.match(dash, /t\('Prism Theme Settings'\)/,
+		'merged toolbar entry is labelled Prism Theme Settings');
+	assert.match(read('styles/03-shell.css'), /\.cb-merged-tab-active/,
+		'merged tab styles present');
 });
 
 test('device label: real model wins, DMI placeholder falls back to CPU line', () => {
@@ -739,12 +763,19 @@ test('traffic peak matches upload/download style, no y-axis peak label', () => {
 	assert.doesNotMatch(css, /pd-chart-max/);
 });
 
-test('module switches/order live in Prism Theme Settings, not on the dashboard hero', () => {
+test('module switches/order: shared panel drawer, dashboard toolbar + settings entries', () => {
 	const dash = read('htdocs/luci-static/prism/dashboard.js');
 	assert.doesNotMatch(dash, /pd-customize|customizeBtn|customizePanel/,
-		'no customize button or panel on the dashboard page');
+		'no customize panel inline on the dashboard page');
 	assert.match(dash, /prism\.dashboard\.modules\.v1/,
 		'dashboard still applies the saved module layout');
+	/* toolbar entry beside the refresh indicator opens the same drawer */
+	assert.match(dash, /cb-panel-settings-btn/, 'dashboard toolbar panel settings button');
+	assert.match(dash, /icon\('gear', 'cb-panel-settings-ico'\)/, 'toolbar entry uses a gear icon');
+	assert.match(dash, /insertBefore\(btn, indicators\)/,
+		'button sits beside the refresh indicator');
+	assert.match(dash, /openPanelSettings\(btn, \{[\s\S]*?applyModuleLayout\(\)/,
+		'drawer changes repaint the dashboard layout live');
 	const settings = read('htdocs/luci-static/resources/view/system/prism-update.js');
 	assert.match(settings, /dashboardModulesSection\(\)/,
 		'settings page renders the module switches/order section');
@@ -752,11 +783,64 @@ test('module switches/order live in Prism Theme Settings, not on the dashboard h
 		'module section sits in the Customize group');
 	assert.match(settings, /prism\.dashboard\.modules\.v1/,
 		'settings writes the same layout key the dashboard reads');
-	assert.match(settings, /cb-dashmod-row/, 'module rows render in settings');
+	assert.match(settings, /title: tr\('Prism panel settings'\)/,
+		'settings row is the single Prism panel settings entry');
+	assert.match(settings, /tr\('Customize panel'\)/, 'row button opens the drawer');
+	assert.match(settings, /openPanelSettings\(openButton/,
+		'settings row opens the shared drawer');
+	assert.match(settings, /control: actions\(\[openButton, resetButton\]\)[\s\S]*?function simpleMenuSection/,
+		'panel row keeps Restore default beside Customize panel, like the simple-menu row');
+	/* the drawer itself lives in prism.js, shared by both entries */
+	const engine = read('htdocs/luci-static/prism/prism.js');
+	assert.match(engine, /C\.openPanelSettings = function/, 'shared drawer opener');
+	assert.match(engine, /cb-dashmod-row/, 'module rows render in the drawer');
+	assert.match(engine, /'cb-sheet cb-dashmod-sheet'/, 'drawer reuses the glass sheet');
+	assert.match(engine, /cb-drag-handle cb-dashmod-handle/, 'module rows have a left drag handle');
+	assert.match(engine, /startSortableDrag\(\{/, 'handle drags via the shared sortable engine');
+	assert.match(engine, /rowEl\.addEventListener\('pointerdown'/,
+		'whole row picks up, not just the handle');
+	assert.match(engine, /setTimeout\(activate, 350\)/,
+		'long-press anywhere on the row starts the drag');
+	assert.match(engine, /closest\('\.cbi-checkbox, input, \.cb-dashmod-expand'\)/,
+		'switch keeps its own tap, excluded from row drag');
+	assert.match(engine, /cb-drag-ghost-lifted/, 'ghost lifts with scale + shadow ramp');
+	assert.match(engine, /getAnimations\(\)\.forEach\(\(a\) => a\.cancel\(\)\)/,
+		'sibling FLIP cancels in-flight animations before measuring');
+	assert.match(engine, /settleX/, 'ghost settles into its slot on drop');
+	assert.doesNotMatch(engine, /cb-dashmod-move/, 'no up/down arrow buttons in the drawer');
+	assert.match(engine, /cb-sheet-scrim/, 'drawer has a scrim');
 	const css = read('styles/20-prism-dashboard.css');
 	assert.doesNotMatch(css, /pd-customize/, 'customize panel styles removed');
+	assert.match(read('styles/03-shell.css'), /\.cb-panel-settings-btn/,
+		'toolbar entry button styles present');
 	assert.match(read('styles/17-update-page.css'), /\.cb-dashmod-list/,
-		'settings module list styles present');
+		'drawer module list styles present');
+	assert.match(read('styles/17-update-page.css'),
+		/\.cb-dashmod-row \.cbi-checkbox > input\[type="checkbox"\]:checked \{ background: var\(--cb-green\); \}/,
+		'drawer module switches are green when on');
+	/* second level: System resources expands in the drawer, its
+	 * rings / memory bar / kv rows switch + drag like modules */
+	for (const key of ['cpu-ring', 'mem-ring', 'disk-ring', 'mem-bar',
+		'load', 'uptime', 'swap', 'connections', 'temperature'])
+		assert.ok(engine.includes("'" + key + "'"), 'sub-item defined: ' + key);
+	assert.match(engine, /subitems: subitems/, 'panel layout exposes sub-items');
+	assert.match(engine, /normalizeItems\(key, items\)/,
+		'saved layouts gain sub-items without losing module order');
+	assert.match(engine, /cb-dashmod-sublist/, 'sub-items render as an indented second level');
+	assert.match(engine, /cb-dashmod-expand/, 'module row carries an expand pill');
+	assert.match(engine, /expanded = \{ resources: true \}/,
+		'resources sub-items start expanded, ready to drag');
+	assert.match(engine, /data-subitem/, 'sub-rows drag within their own list');
+	assert.match(engine, /Keep at least one sub-item visible\./,
+		'the last visible sub-item cannot be switched off');
+	assert.match(dash, /applyResourceLayout\(\)/,
+		'dashboard reorders resource blocks from the saved sub-items');
+	assert.match(dash, /RES_ITEM_KEYS/, 'dashboard knows the sub-item keys');
+	assert.match(dash, /syncModuleLayoutFromStorage\(\)/,
+		'merged settings-tab edits repaint the dashboard on next paint');
+	assert.match(read('styles/17-update-page.css'), /\.cb-dashmod-sublist/,
+		'sub-item list styles present');
+	assert.match(css, /\.pd-resources-body/, 'resource blocks stack with uniform gap');
 });
 
 test('app drawer icon is a node, not a stringified array', () => {
@@ -819,9 +903,9 @@ test('weather module sits above internet information with real-data honesty', ()
 		'city pill opens the weather drawer');
 	assert.match(dash, /paintWeatherDrawer/,
 		'weather drawer painter exists');
-	const settings = read('htdocs/luci-static/resources/view/system/prism-update.js');
-	assert.match(settings, /\['weather', tr\('Weather & environment'\)\]/,
-		'settings module list includes weather');
+	const engine = read('htdocs/luci-static/prism/prism.js');
+	assert.match(engine, /\['weather', t\('Weather & environment'\)\]/,
+		'shared panel module list includes weather');
 	const css = read('styles/20-prism-dashboard.css');
 	for (const sel of ['.pd-weather-body', '.pd-weather-now[data-weather-theme="rain"]',
 		'.pd-hourly-trend-svg', '.pd-weather-daily', '.pd-fx-raindrop',

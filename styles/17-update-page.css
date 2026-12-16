@@ -105,18 +105,69 @@
 .cb-update .cb-set-fold > pre { font-size: 12px; }
 .cb-update .cb-set-link { font-size: 13px; }
 
-/* Prism dashboard module switches + order (Customize group) */
-.cb-update .cb-dashmod-list { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; }
-.cb-update .cb-dashmod-row {
+/* Prism panel settings drawer: module switches + order, opened from the
+   one-row entry in the Customize group (sheet itself is .cb-sheet) */
+.cb-dashmod-sheet .cb-sheet-close { font-size: 16px; line-height: 1; }
+.cb-dashmod-list { display: flex; flex-direction: column; gap: 8px; }
+.cb-dashmod-row {
 	display: flex; align-items: center; gap: 8px; padding: 10px 12px;
-	border-radius: 14px; background: var(--cb-card-2); border: 1px solid var(--cb-border);
-	transition: opacity .25s cubic-bezier(0,0,.2,1);
+	border-radius: 14px; background: var(--cb-card-solid); border: 1px solid var(--cb-border);
+	cursor: grab; -webkit-user-select: none; user-select: none;
+	-webkit-touch-callout: none; touch-action: pan-y;
+	transition: opacity .25s cubic-bezier(0,0,.2,1), transform .25s cubic-bezier(0,0,.2,1), background-color .18s cubic-bezier(0,0,.2,1), box-shadow .18s cubic-bezier(0,0,.2,1);
 }
-.cb-update .cb-dashmod-row.is-off { opacity: .55; }
-.cb-update .cb-dashmod-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
-.cb-update .cb-dashmod-move { padding: 4px 10px; }
-.cb-update .cb-dashmod-move:disabled { opacity: .4; cursor: default; }
-@media (prefers-reduced-motion: reduce) { .cb-update .cb-dashmod-row { transition: none; } }
+@media (hover: hover) {
+	.cb-dashmod-row:hover { transform: translateY(-2px) scale(1.01); }
+}
+/* long-press anywhere on the row picks it up: press feedback first,
+ * then the drag ghost lifts with scale + shadow (shared engine) */
+.cb-dashmod-row.is-pressing {
+	transform: scale(.985);
+	background: var(--cb-fill-2);
+	box-shadow: 0 6px 18px -8px rgba(15, 23, 42, .25);
+}
+.cb-dashmod-row.cb-drag-slot { border-style: dashed; }
+.cb-drag-ghost.cb-dashmod-row { border-radius: 14px; cursor: grabbing; }
+.cb-dashmod-row.is-off { opacity: .55; }
+.cb-dashmod-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; }
+.cb-dashmod-row .cbi-checkbox > input[type="checkbox"]:checked { background: var(--cb-green); }
+.cb-dashmod-handle { border: 0; background: transparent; padding: 0; -webkit-user-select: none; user-select: none; }
+.cb-dashmod-handle:hover { color: var(--cb-text); }
+.cb-dashmod-handle:disabled { opacity: .4; cursor: default; }
+body.cb-dragging .cb-dashmod-row:hover { transform: none; }
+body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
+/* second-level sub-items (System resources): the module row carries an
+ * expand pill with the on-count; sub-rows sit indented under a guide
+ * line and drag/switch exactly like module rows */
+.cb-dashmod-item { display: flex; flex-direction: column; }
+.cb-dashmod-item.cb-drag-slot { border-radius: 14px; }
+.cb-drag-ghost.cb-dashmod-item { border-radius: 14px; cursor: grabbing; overflow: hidden; }
+.cb-dashmod-expand {
+	display: inline-flex; align-items: center; gap: 4px; flex: none;
+	padding: 3px 8px; border: 1px solid var(--cb-border); border-radius: 999px;
+	background: var(--cb-fill-2); color: var(--cb-text-2);
+	font-size: 11.5px; font-weight: 600; cursor: pointer;
+	transition: transform .25s cubic-bezier(0,0,.2,1), color .18s cubic-bezier(0,0,.2,1), border-color .18s cubic-bezier(0,0,.2,1);
+}
+@media (hover: hover) {
+	.cb-dashmod-expand:hover { transform: translateY(-2px) scale(1.01); color: var(--cb-text); }
+}
+.cb-dashmod-expand-chev { display: inline-flex; transition: transform .25s cubic-bezier(0,0,.2,1); }
+.cb-dashmod-expand-chev svg { width: 13px; height: 13px; }
+.cb-dashmod-expand.is-open .cb-dashmod-expand-chev { transform: rotate(90deg); }
+.cb-dashmod-sublist {
+	display: flex; flex-direction: column; gap: 6px;
+	margin: 6px 0 2px 16px; padding-left: 10px;
+	border-left: 2px dashed var(--cb-border);
+}
+.cb-dashmod-subrow { padding: 8px 10px; border-radius: 12px; background: var(--cb-fill-2); }
+.cb-dashmod-subrow .cb-dashmod-name { font-size: 13px; font-weight: 550; }
+@media (prefers-reduced-motion: reduce) {
+	.cb-dashmod-row { transition: none; }
+	.cb-dashmod-row:hover { transform: none; }
+	.cb-dashmod-expand, .cb-dashmod-expand-chev { transition: none; }
+	.cb-dashmod-expand:hover { transform: none; }
+}
 
 @media (max-width: 600px) {
 	.cb-update .cb-set-card { padding: 0 16px; }
