@@ -1418,12 +1418,16 @@ test('settings ACL and RPC schema expose set_login_background for writing only',
 	assert.ok(acl.write.ubus['luci.prism_update'].includes('set_login_background'));
 	assert.ok(!acl.read.ubus['luci.prism_update'].includes('set_login_background'));
 	assert.deepEqual(acl.write.file['/tmp/prism-login-bg.upload'], ['write']);
+	assert.ok(!acl.write.ubus['luci.prism_update'].includes('set_internal_background'),
+		'internal background RPC removed');
+	assert.equal(acl.write.file['/tmp/prism-internal-bg.upload'], undefined);
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-list-'));
 	try {
 		const rpc = path.join(dir, 'luci.prism_update');
 		fs.writeFileSync(rpc, SCRIPT.replace('. /usr/share/libubox/jshn.sh', `. "${JSHN}"`));
 		const schema = JSON.parse(execFileSync(process.env.PRISM_TEST_SH || 'sh', [rpc, 'list'], { encoding: 'utf8' }));
 		assert.deepEqual(schema.set_login_background, { action: '', mode: '', city: '', opacity: '' });
+		assert.equal(schema.set_internal_background, undefined);
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}

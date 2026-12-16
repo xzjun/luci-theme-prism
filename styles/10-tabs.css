@@ -47,7 +47,7 @@
 .tabs > li.active,
 .cbi-tabmenu > .cbi-tab {
 	background: var(--cb-accent-t);
-	color: var(--cb-accent-strong);
+	color: var(--cb-text);
 }
 /* active underline sitting on the divider */
 .tabs > li.active::after,

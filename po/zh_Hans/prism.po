@@ -168,10 +168,6 @@ msgstr "全部"
 msgid "All clients"
 msgstr "全部客户端"
 
-#: htdocs/luci-static/prism/prism.js
-msgid "All settings"
-msgstr "全部设置"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Another update operation is running."
 msgstr "已有更新任务正在执行。"
@@ -308,10 +304,6 @@ msgstr "正在检查更新…"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
 msgstr "选择 Prism 仪表盘上显示的模块并调整顺序。保存在此浏览器中。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
-msgstr "选择简洁侧栏显示的页面并调整顺序。配置保存在路由器上，跨设备同步并在固件升级后保留。"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
@@ -509,7 +501,6 @@ msgid "Customize panel"
 msgstr "自定义面板"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
 msgstr "自定义简洁菜单"
 
@@ -545,10 +536,6 @@ msgstr "默认网关"
 #: htdocs/luci-static/prism/topology.js
 msgid "Default route"
 msgstr "默认路由"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Default simple menu restored."
-msgstr "已恢复默认简洁菜单。"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1410,9 +1397,11 @@ msgstr "布局预设"
 msgid "Printer"
 msgstr "打印机"
 
-#: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
+msgid "Prism"
+msgstr "Prism"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Dashboard"
 msgstr "Prism 仪表盘"
 
@@ -1443,10 +1432,6 @@ msgstr "私有地址"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Private / randomised MAC"
 msgstr "私有/随机 MAC"
-
-#: htdocs/luci-static/prism/prism.js
-msgid "Pro"
-msgstr "专业"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Pro mode"
@@ -1631,14 +1616,6 @@ msgstr "显示在登录卡片之后。默认保持现在的渐变背景。自定
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
 msgstr "显示在侧边栏、登录页、概览页和浏览器标签上。支持 PNG、JPEG、WebP、GIF 或 SVG，最大 256 KB；建议使用至少 128 × 128 像素的方形图片。主题升级以及保留配置的固件升级后，Logo 会保留。"
 
-#: htdocs/luci-static/prism/prism.js
-msgid "Simple"
-msgstr "简洁"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Simple menu"
-msgstr "简洁菜单"
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Simulated preview data"
 msgstr "预览模拟数据"
@@ -1763,10 +1740,6 @@ msgstr "点击切换城市或定位模式"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the panel."
 msgstr "请切换到 Prism 主题以自定义面板。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Switch to Prism theme to customize the simple menu."
-msgstr "请切换到 Prism 主题以自定义简洁菜单。"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
@@ -1990,14 +1963,6 @@ msgstr "将 Prism 设为首页"
 #: htdocs/luci-static/prism/prism.js
 msgid "Used"
 msgstr "已用"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom simple menu."
-msgstr "当前使用自定义简洁菜单。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default simple menu."
-msgstr "当前使用默认简洁菜单。"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "UV %d %s"

@@ -18,7 +18,6 @@ const upgrade = call('upgrade', [ 'version' ]);
 const configure = call('configure', [ 'mirror' ]);
 const setDefaultHome = call('set_default_home', [ 'enabled' ]);
 const setContentWidth = call('set_content_width', [ 'width' ]);
-const setSimpleMenu = call('set_simple_menu', [ 'action', 'common', 'system' ]);
 const setLogo = call('logo', [ 'action' ]);
 const setLoginBackground = call('set_login_background', [ 'action', 'mode', 'city', 'opacity' ]);
 const setApReport = call('set_ap_report', [ 'action' ]);
@@ -596,63 +595,6 @@ function dashboardModulesSection() {
 	});
 }
 
-function simpleMenuSection(data) {
-	let custom = !!data.simple_menu_custom;
-	const canOpen = !!(window.Carbon && typeof window.Carbon.openSimpleMenuCustomizer === 'function');
-	const state = note();
-	const openButton = E('button', {
-		'type': 'button',
-		'class': 'cbi-button cbi-button-action',
-		'click': () => {
-			if (window.Carbon && typeof window.Carbon.openSimpleMenuCustomizer === 'function')
-				window.Carbon.openSimpleMenuCustomizer(openButton);
-		}
-	}, tr('Customize simple menu'));
-	const resetButton = E('button', {
-		'type': 'button',
-		'class': 'cbi-button cbi-button-reset',
-		'click': async () => {
-			openButton.disabled = resetButton.disabled = true;
-			state.textContent = tr('Saving…');
-			try {
-				const result = await setSimpleMenu('reset', '', '');
-				if (result && result.error) state.textContent = message(result.error);
-				else {
-					custom = false;
-					if (window.Carbon && typeof window.Carbon.setSimpleMenuAttr === 'function')
-						window.Carbon.setSimpleMenuAttr('');
-					state.textContent = tr('Default simple menu restored.');
-				}
-			}
-			catch (e) {
-				state.textContent = /denied|forbidden|403|-32002|ubus code 6/i.test(String(e && e.message || e)) ? message('logo_denied') : e.message;
-			}
-			finally {
-				openButton.disabled = !canOpen || !writable();
-				resetButton.disabled = !custom || !writable();
-			}
-		}
-	}, tr('Restore default'));
-	const paintState = () => {
-		state.textContent = !canOpen ? tr('Switch to Prism theme to customize the simple menu.') :
-			(custom ? tr('Using a custom simple menu.') : tr('Using the default simple menu.'));
-		openButton.disabled = !canOpen || !writable();
-		resetButton.disabled = !custom || !writable();
-	};
-	if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-		document.addEventListener('carbon:simple-menu-change', (e) => {
-			custom = !!(e && e.detail && e.detail.custom);
-			paintState();
-		});
-	}
-	paintState();
-	return row({
-		title: tr('Simple menu'), status: state,
-		tip: tr('Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades.'),
-		control: actions([openButton, resetButton])
-	});
-}
-
 /* ---- downstream AP station reporting token ----
  * The AP runs prism-ap-report (served from /luci-static/prism/) and
  * POSTs its wireless stations to this router with this token, so the
@@ -853,7 +795,7 @@ return view.extend({
 		return E('div', { 'class': 'cbi-map cb-update' }, [
 			E('h2', {}, tr('Prism Theme Settings')),
 			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), loginPositionSection(data), loginOpacitySection(data), weatherSection(data), widthSection(data)]),
-			group(tr('Customize'), [dashboardModulesSection(), simpleMenuSection(data), apReportSection(data)]),
+			group(tr('Customize'), [dashboardModulesSection(), apReportSection(data)]),
 			group(tr('Updates'), [updates.main, updates.notes, mirrorSection(data), updates.log])
 		]);
 	},

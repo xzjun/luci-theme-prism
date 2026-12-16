@@ -168,10 +168,6 @@ msgstr "Tất cả"
 msgid "All clients"
 msgstr "Tất cả máy khách"
 
-#: htdocs/luci-static/prism/prism.js
-msgid "All settings"
-msgstr "Tất cả cài đặt"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Another update operation is running."
 msgstr "Một thao tác cập nhật khác đang chạy."
@@ -308,10 +304,6 @@ msgstr "Đang kiểm tra cập nhật…"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
 msgstr "Chọn các mô-đun hiển thị trên bảng điều khiển Prism và thứ tự của chúng. Được lưu trong trình duyệt này."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
-msgstr "Chọn các trang hiển thị ở thanh bên Đơn giản và sắp xếp thứ tự. Được lưu trên router, đồng bộ giữa các thiết bị và giữ nguyên khi nâng cấp firmware."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
@@ -509,7 +501,6 @@ msgid "Customize panel"
 msgstr "Tùy chỉnh bảng"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
 msgstr "Tùy chỉnh menu đơn giản"
 
@@ -545,10 +536,6 @@ msgstr "Gateway mặc định"
 #: htdocs/luci-static/prism/topology.js
 msgid "Default route"
 msgstr "Tuyến mặc định"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Default simple menu restored."
-msgstr "Đã khôi phục menu đơn giản mặc định."
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1410,9 +1397,11 @@ msgstr "Mẫu sẵn"
 msgid "Printer"
 msgstr "Máy in"
 
-#: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
+msgid "Prism"
+msgstr "Prism"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Dashboard"
 msgstr "Bảng điều khiển Prism"
 
@@ -1443,10 +1432,6 @@ msgstr "Riêng tư"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Private / randomised MAC"
 msgstr "MAC riêng tư / ngẫu nhiên"
-
-#: htdocs/luci-static/prism/prism.js
-msgid "Pro"
-msgstr "Chuyên sâu"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Pro mode"
@@ -1631,14 +1616,6 @@ msgstr "Hiển thị sau thẻ đăng nhập. Mặc định giữ nguyên nền 
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
 msgstr "Hiển thị ở thanh bên, trang đăng nhập, trang tổng quan và biểu tượng trình duyệt. PNG, JPEG, WebP, GIF hoặc SVG tối đa 256 KB; ảnh vuông ít nhất 128 × 128 điểm ảnh trông đẹp nhất. Logo được giữ lại khi cập nhật giao diện và nâng cấp firmware có giữ cài đặt."
 
-#: htdocs/luci-static/prism/prism.js
-msgid "Simple"
-msgstr "Đơn giản"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Simple menu"
-msgstr "Menu đơn giản"
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Simulated preview data"
 msgstr "Dữ liệu xem trước mô phỏng"
@@ -1763,10 +1740,6 @@ msgstr "Đổi thành phố hoặc chế độ định vị"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the panel."
 msgstr "Chuyển sang giao diện Prism để tùy chỉnh bảng điều khiển."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Switch to Prism theme to customize the simple menu."
-msgstr "Chuyển sang giao diện Prism để tùy chỉnh menu đơn giản."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
@@ -1990,14 +1963,6 @@ msgstr "Dùng Prism làm trang chủ"
 #: htdocs/luci-static/prism/prism.js
 msgid "Used"
 msgstr "Đã dùng"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom simple menu."
-msgstr "Đang dùng menu đơn giản tùy chỉnh."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default simple menu."
-msgstr "Đang dùng menu đơn giản mặc định."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "UV %d %s"

@@ -2290,7 +2290,7 @@ test('Dashboard wired filter stays aligned with topology count across DSA, swcon
 	assert.equal(zeroWired.filteredCount, '0 / 2');
 });
 
-test('renderNav scrolls only #topmenu without scrollIntoView and preserves scrollTop per mode', () => {
+test('renderNav scrolls only #topmenu without scrollIntoView and preserves scrollTop (pro menu only)', () => {
 	const env = createDashboardEnv({ withTopology: false });
 	const { C, document, window } = env;
 	const nav = document.createElement('nav');
@@ -2354,11 +2354,12 @@ test('renderNav scrolls only #topmenu without scrollIntoView and preserves scrol
 	assert.equal(env.scrolled.length, 0);
 	assert.equal(nav.scrollTop, 20, 'aligns top of active item when above restored scrollTop');
 
-	/* 4. Switching to Simple mode uses its own scroll slot without clobbering Pro scrollTop. */
+	/* 4. Pro only: a stored/legacy 'simple' can never switch the menu. */
 	nav.scrollTop = 260;
 	nav.dispatchEvent({ type: 'scroll', target: nav });
 	C.mode.set('simple');
-	C.renderNav({ root: 'admin', activePath: ['admin', 'status', 'overview'], categories, url: (p) => '/' + p });
-	assert.equal(nav.scrollTop, 0);
+	assert.equal(C.mode.get(), 'pro');
+	C.renderNav({ root: 'admin', activePath: ['admin', 'services', 'b'], categories, url: (p) => '/' + p });
+	assert.equal(nav.scrollTop, 260);
 	assert.equal(window.sessionStorage.getItem('carbon.navScroll.pro'), '260');
 });

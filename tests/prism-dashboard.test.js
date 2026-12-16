@@ -30,7 +30,8 @@ test('menu registers admin/status/prism-dashboard without overriding status/over
 	const menuJs = read('htdocs/luci-static/resources/menu-prism.js');
 	assert.match(menuJs, /prism-dashboard[\s\S]{0,200}unshift/,
 		'sidebar pins the dashboard first in Status regardless of menu cache');
-	assert.ok(entry.title, 'dashboard menu entry needs a title');
+	assert.equal(entry.title, 'Prism',
+		'sidebar + breadcrumb read just "Prism" (capsule keeps Prism Dashboard)');
 	assert.equal(entry.action && entry.action.type, 'view');
 	assert.match(String(entry.action.path || ''), /dashboard/);
 	/* the native overview keeps its own registration; Prism must not
@@ -69,12 +70,138 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'capsule has a sliding white thumb');
 	assert.match(view, /btnRect\.left - segRect\.left - seg\.clientLeft/,
 		'thumb slides to the selected segment');
-	assert.match(shellCss, /\.cb-merged-seg-thumb \{[\s\S]{0,300}background: var\(--cb-card-solid\);[\s\S]{0,200}transition: transform \.38s/,
-		'white thumb pill slides with a .38s ease');
+	assert.match(shellCss, /\.cb-merged-seg-thumb \{[\s\S]{0,300}background: var\(--cb-seg-glass\);[\s\S]{0,300}transition: transform \.38s/,
+		'soft-glass thumb pill slides with a .38s ease');
+	assert.match(shellCss, /\.cb-toolbar > #indicators \{ order: 5; \}/,
+		'refresh indicator sits at the far right of the toolbar');
+	assert.match(shellCss, /\.cb-toolbar > \.cb-toolbar-actions \{ order: 4; \}/,
+		'reboot/log-out capsule sits just left of refresh');
+	assert.match(shellCss, /\.cb-toolbar-actions \{[\s\S]{0,200}padding: 4px;[\s\S]{0,120}border-radius: 999px;[\s\S]{0,60}background: var\(--cb-fill-2\);/,
+		'reboot + log out share one capsule frame');
+	const menuJs = read('htdocs/luci-static/resources/menu-prism.js');
+	assert.match(menuJs, /logoutUrl: L\.url\(root\.name, 'logout'\),\s*\n\s*rebootUrl: L\.url\(root\.name, 'system', 'reboot'\),/,
+		'reboot/log-out capsule is global: stock routes on every page, not menu-gated');
+	assert.match(shellCss, /\.cb-lang-flag \{[\s\S]{0,250}gap: 2px;[\s\S]{0,80}padding: 4px;[\s\S]{0,120}border-radius: 999px;[\s\S]{0,60}background: var\(--cb-fill-2\);/,
+		'flag language capsule track matches the toolbar capsules');
+	assert.match(shellCss, /\.cb-lang-flag-thumb \{[\s\S]{0,300}border: 1px solid var\(--cb-seg-glass-edge\);[\s\S]{0,120}background: var\(--cb-seg-glass\);[\s\S]{0,200}transition: transform \.38s cubic-bezier\(\.22, 1, \.36, 1\);/,
+		'flag capsule thumb is the same bordered soft-glass pill, same slide ease');
+	assert.match(shellCss, /\.cb-lang-flag-btn \{[\s\S]{0,400}padding: 5px 14px;[\s\S]{0,250}font-size: 12\.5px; font-weight: 550;/,
+		'flag capsule segments match toolbar capsule type');
+	assert.match(shellCss, /\.cb-lang-flag-btn\.active \{ color: var\(--cb-text\); font-weight: 700; \}/,
+		'selected language segment is bold like the selected toolbar segment');
+	const shellJs = read('htdocs/luci-static/prism/prism.js');
+	assert.match(shellJs, /class: 'cb-crumb-capsule'/,
+		'breadcrumb parts are wrapped in a capsule');
+	assert.match(shellJs, /'cb-crumb-current'/,
+		'current breadcrumb segment is marked for the solid pill');
+	assert.match(shellCss, /\.cb-crumb-capsule \{[\s\S]{0,250}border-radius: 999px;[\s\S]{0,80}background: var\(--cb-fill-2\);/,
+		'breadcrumb capsule is a grey pill track like the toolbar capsules');
+	assert.match(shellCss, /\.cb-title \.cb-crumb-current \{[\s\S]{0,250}border-radius: 999px;[\s\S]{0,80}background: var\(--cb-seg-glass\);/,
+		'current page segment is the soft-glass pill inside the breadcrumb capsule');
+	const tokensCss = read('styles/01-tokens.css');
+	assert.match(tokensCss, /--cb-seg-glass: linear-gradient\(180deg, rgba\(255, 255, 255, \.56\), rgba\(255, 255, 255, \.3\)\);/,
+		'light selected segment is translucent white glass');
+	assert.match(tokensCss, /--cb-seg-glass: linear-gradient\(180deg, rgba\(28, 32, 46, \.46\), rgba\(28, 32, 46, \.28\)\);/,
+		'dark selected segment is translucent dark glass');
+	/* internal background feature removed: no module-opacity token,
+	   no internal refraction, settings page has no such rows */
+	assert.doesNotMatch(tokensCss + shellCss, /--cb-glass-opacity|cb-internal-bg/,
+		'no internal-background opacity scaling left in the CSS');
+	assert.doesNotMatch(shellJs, /initInternalLiquidGlass|cb-internal-bg-on/,
+		'no internal liquid-glass refraction left in prism.js');
+	assert.match(tokensCss, /--cb-blur-card: 14px;/,
+		'card backdrop blur is a fixed frosted-glass token');
+	assert.match(tokensCss, /--cb-sat-card: 170%;/,
+		'backdrop saturate is a fixed frosted-glass token');
+	assert.match(tokensCss, /--cb-text: #000000;\s*\n\t--cb-text-2: rgba\(0, 0, 0, \.62\);\s*\n\t--cb-text-3: rgba\(0, 0, 0, \.36\);/,
+		'light global type is pure black (muted tiers keep alpha)');
+	assert.match(tokensCss, /--cb-text: #ffffff;\s*\n\t--cb-text-2: rgba\(255, 255, 255, \.6\);\s*\n\t--cb-text-3: rgba\(255, 255, 255, \.32\);/,
+		'dark global type is pure white (muted tiers keep alpha)');
+	const buttonsCss = read('styles/07-buttons.css');
+	assert.doesNotMatch(buttonsCss, /--btn-fg: var\(--cb-(?:accent|green|red)/,
+		'button labels are unified black/white, tinted backgrounds keep the colour');
+	assert.match(shellCss, /--cb-nav-active-fg: var\(--cb-text\);/,
+		'active sidebar label is black in light, white in dark');
+	assert.match(shellCss, /\.cb-toolbar-btn:hover \{[^}]*border-color: var\(--cb-seg-glass-edge\); box-shadow: var\(--cb-seg-glass-shadow\); \}/,
+		'reboot/log-out hover outline matches the selected capsule segment');
+	assert.match(shellCss, /\[data-indicator="poll-status"\]\[data-style="active"\]::before \{ background: var\(--cb-green\); \}/,
+		'indicator dot keeps its status colour while its label is black/white');
+	const segDashCss = read('styles/20-prism-dashboard.css');
+	assert.match(segDashCss, /\.pd-tab-active \{ background: var\(--cb-seg-glass\);/,
+		'dashboard/weather selected tab uses the soft glass segment');
+	assert.match(segDashCss, /\.pd-group-tab-active \{[^}]*background: var\(--cb-seg-glass\);/,
+		'client filter selected tab uses the soft glass segment');
+	assert.doesNotMatch(segDashCss, /\.pd-(?:badge-ok|lat-badge|signal|down|up) \{[^}]*color: var\(--(?:cb-green|pd-down|pd-up)\)/,
+		'dashboard status/rate text is unified black/white');
+	assert.match(segDashCss, /\.pd-down \.pd-legend-dot \{ background: var\(--pd-down\);/,
+		'traffic legend dot keeps the chart colour');
+	assert.match(shellCss, /\.cb-brand-logo \{\s*\n\twidth: 80px;\s*\n\theight: 80px;/,
+		'sidebar avatar is enlarged to 80px');
+	assert.match(shellCss, /\.cb-brand-text \{[^}]*gap: 4px;/,
+		'brand title/subtitle keep breathing room between lines');
+	assert.match(shellCss, /\.cb-brand-text strong \{ font-size: 20px; line-height: 1\.2;/,
+		'brand hostname type is enlarged with its own line height');
+	assert.match(shellCss, /\.cb-brand-text small \{[^}]*font-size: 14px; line-height: 1\.35;/,
+		'brand CPU line is enlarged with relaxed line height');
+	assert.match(shellCss, /\.cb-nav-link,\s*\n\.cb-nav-head \{[\s\S]{0,400}border-bottom: 1px solid var\(--cb-border\);[\s\S]{0,80}background: transparent;/,
+		'sidebar group rows are transparent client-style rows with hairline separators');
+	assert.match(shellCss, /\.cb-nav-item \{[\s\S]{0,400}border-bottom: 1px solid var\(--cb-border\);[\s\S]{0,80}background: transparent;/,
+		'sidebar sub rows are transparent client-style rows too');
+	assert.match(shellCss, /\.cb-nav-item:hover \{[\s\S]{0,200}background: var\(--cb-card-2\);[\s\S]{0,200}transform: translateY\(-2px\);/,
+		'sidebar row hover brightens and lifts like a client row');
+	assert.match(shellCss, /\.cb-nav-link:hover,[\s\S]{0,200}transform: translateY\(-2px\);/,
+		'sidebar group row hover lifts like a client row');
+	/* stacked hairline rows must not scale on hover (edges would leave the
+	   column alignment) and need a gap so the lift cannot overlap the
+	   separator line of the row above */
+	assert.doesNotMatch(shellCss, /\.cb-nav-(?:link|head|item):hover \{[^}]*scale\(/,
+		'sidebar row hover does not scale out of alignment');
+	assert.match(shellCss, /\.cb-nav-link,\s*\n\.cb-nav-head \{[\s\S]{0,400}margin: 0 0 3px;/,
+		'sidebar group rows reserve a gap for the hover lift');
+	assert.match(shellCss, /\.cb-nav-item \{[\s\S]{0,300}margin: 0 0 3px;/,
+		'sidebar sub rows reserve a gap for the hover lift');
+	const clientCss = read('styles/20-prism-dashboard.css');
+	assert.match(clientCss, /\.pd-client-list \.pd-client-row \{[^}]*margin: 0 0 3px;/,
+		'client rows reserve a gap for the hover lift');
+	assert.match(clientCss, /\.pd-client-list \.pd-client-row:hover \{ transform: translateY\(-2px\);/,
+		'client row hover lifts without the .pd-hover scale');
+	assert.match(shellCss, /\.cb-nav-item\.active \{ background: var\(--cb-nav-hover\);/,
+		'active sidebar row is one step brighter than hover');
+	/* sidebar depth layers: raised group heads + brand tray, recessed
+	   sub-menu tray, glass icon chips, panel edge light/shade */
+	assert.match(shellCss, /--cb-side-head: linear-gradient\(180deg, rgba\(255, 255, 255, \.1\), rgba\(255, 255, 255, \.04\)\);/,
+		'dark sidebar group heads use a raised glass gradient');
+	assert.match(shellCss, /\.cb-nav-head \{\s*\n\tborder: 1px solid var\(--cb-side-head-edge\);\s*\n\tbackground: var\(--cb-side-head\);\s*\n\tbox-shadow: var\(--cb-side-lift\);/,
+		'group heads sit one layer above sub rows');
+	assert.match(shellCss, /\.cb-nav-group\.open > \.cb-nav-items > \.cb-nav-sub \{[\s\S]{0,300}background: var\(--cb-side-tray\);\s*\n\tbox-shadow: var\(--cb-side-inset\);/,
+		'open sub rows sit in a recessed tray');
+	assert.match(shellCss, /--cb-side-inset: inset 0 1px 0 rgba\(255, 255, 255, \.35\), inset 0 8px 14px -12px rgba\(30, 41, 90, \.16\);/,
+		'light recessed tray shadow stays soft');
+	assert.match(shellCss, /--cb-side-inset: inset 0 1px 0 rgba\(255, 255, 255, \.05\), inset 0 9px 16px -13px rgba\(0, 0, 0, \.38\);/,
+		'dark recessed tray shadow stays soft');
+	const settingsJs = read('htdocs/luci-static/resources/view/system/prism-update.js');
+	assert.doesNotMatch(settingsJs, /internalBgSection|internalOpacitySection|set_internal_background/,
+		'settings page has no internal-background rows');
+	assert.match(shellCss, /--cb-nav-fg: #000000;/, 'light sidebar type is pure black');
+	assert.match(shellCss, /--cb-nav-fg: #ffffff;/, 'dark sidebar type is pure white');
+	assert.match(shellCss, /\.cb-nav-items > \.cb-nav-sub \{[\s\S]{0,300}margin: 0 0 0 14px;\s*\n\tpadding: 0 6px;\s*\n\tborder: 1px solid transparent;[\s\S]{0,200}opacity: 0;/,
+		'collapsed tray chrome fully collapses, no dark slot left behind');
+	assert.match(shellCss, /\.cb-nav-items \{\s*\n\tdisplay: grid;\s*\n\tgrid-template-rows: 0fr;\s*\n\tvisibility: hidden;/,
+		'collapsed sub menu is hidden once closed');
+	assert.match(shellCss, /\.cb-nav-ico \{[\s\S]{0,300}border-radius: 10px;\s*\n\tbackground: var\(--cb-side-chip\);/,
+		'nav icons sit in glass chips');
+	assert.match(shellCss, /\.cb-brand \{[\s\S]{0,300}border-radius: 18px;\s*\n\tbackground: var\(--cb-side-head\);/,
+		'brand block is a glass tray');
+	assert.match(shellCss, /\.cb-sidebar::after \{[\s\S]{0,300}inset 0 1px 0 var\(--cb-side-line-hi\)/,
+		'panel rim catches light on top, shade below');
+	assert.match(shellCss, /html\.cb-collapsed \.cb-brand-logo \{ width: 58px; height: 58px; \}/,
+		'collapsed rail shrinks the avatar so it fits the mini sidebar');
 	assert.match(shellCss, /@keyframes cb-merged-pane-in-right/,
 		'settings pane eases in from the right');
 	assert.match(shellCss, /@keyframes cb-merged-pane-in-left/,
 		'dashboard pane eases back in from the left');
+	assert.doesNotMatch(shellCss, /@keyframes cb-merged-pane-in-(?:right|left) \{[^}]*opacity/,
+		'pane switch never fades through transparent (bare background flash)');
 	assert.match(view, /cb-merged-pane-enter-right/,
 		'pane switch plays the enter animation');
 	assert.match(shellCss, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,200}cb-merged-pane-enter-right/,
@@ -97,6 +224,22 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'first paint does not wait for all data sources');
 	assert.doesNotMatch(view, /Promise\.all\(\[ loadRenderer\(\), provider\.refresh\(\) \]\)/,
 		'load() must not block render on the slowest source');
+	/* r12: capsule/hash flipped back but settings stayed on screen —
+	 * pane switching must toggle the live DOM panes with hidden AND
+	 * inline display, and the hidden rule must win any cascade */
+	assert.match(view, /document\.getElementById\('prism-merged-settings'\)/,
+		'pane switch looks up the live settings pane');
+	assert.match(view, /pane\.style\.display = on \? '' : 'none';/,
+		'outgoing pane is hidden inline, not by stylesheet alone');
+	assert.match(shellCss, /\.cb-merged-pane\[hidden\][^{]*\{ display: none !important; \}/,
+		'hidden merged pane always wins the cascade');
+	const dashCss = read('styles/20-prism-dashboard.css');
+	assert.doesNotMatch(dashCss, /^\.pd-city-preset-btn:hover \{[^}]*transform/m,
+		'weather drawer preset buttons do not lift/jitter on hover');
+	assert.doesNotMatch(dashCss, /^\.pd-weather-now-loc:hover \{[^}]*transform/m,
+		'weather city pill does not lift/jitter on hover');
+	assert.match(dashCss, /\.pd-drawer button:hover[^{]*\{ transform: none; \}/,
+		'all drawer buttons stay put on hover');
 });
 
 test('device label: real model wins, DMI placeholder falls back to CPU line', () => {
@@ -520,7 +663,7 @@ test('dashboard.js carries no fabricated NAT-type copy; DPI is honest about its 
 		'no deep-packet-inspection claims');
 });
 
-test('styles/20 dashboard cards have no hover animation', () => {
+test('styles/20 dashboard big cards have no hover animation (weather included)', () => {
 	const files = fs.readdirSync('styles').filter((f) => /^20-.*\.css$/.test(f));
 	assert.ok(files.length >= 1, 'styles/20-*.css must exist');
 	const css = files.map((f) => read('styles/' + f)).join('\n');
@@ -533,7 +676,7 @@ test('styles/20 dashboard cards have no hover animation', () => {
 
 	/* big cards must not lift/scale/animate on hover; small controls
 	   (buttons, links, tabs, rows…) may keep their own hover feedback */
-	const smallControl = /btn|button|link|tab|chip|nav|menu|item|row|toggle|switch|pd-hover|pd-node|pd-leaf|pd-tile|pd-port|pd-client|pd-weather-hour|pd-weather-day|pd-city-preset|pd-weather-now-loc/i;
+	const smallControl = /btn|button|link|tab|chip|nav|menu|item|row|toggle|switch|pd-hover|pd-node|pd-leaf|pd-tile|pd-port|pd-client|pd-city-preset|pd-weather-now-loc|pd-weather-now(?![-\w])|pd-weather-stat|pd-weather-day-card/i;
 	for (const { selector, body } of rules) {
 		if (!selector.includes(':hover') || smallControl.test(selector))
 			continue;
@@ -542,11 +685,22 @@ test('styles/20 dashboard cards have no hover animation', () => {
 	}
 	/* nor may a card base rule arm a transform transition for hover */
 	for (const { selector, body } of rules) {
-		if (!/card/i.test(selector) || selector.includes(':hover') || /pd-weather-day-card/.test(selector))
+		if (!/card/i.test(selector) || selector.includes(':hover') ||
+			selector.includes('pd-weather-day-card'))
 			continue;
 		assert.doesNotMatch(body, /\btransition\s*:[^;]*(?:transform|scale|translate|\ball\b)/,
 			'card rule must not transition transform: ' + selector);
 	}
+	/* weather: inner small blocks lift; big card + forecast sheet stay */
+	assert.doesNotMatch(css, /\.pd-weather-card:hover/,
+		'weather big card must not lift on hover');
+	assert.match(css, /\.pd-weather-now:hover \{[^}]*translateY\(-2px\) scale\(1\.01\)/,
+		'left current-conditions block keeps the hover lift');
+	assert.doesNotMatch(css, /\.pd-weather-forecast:hover/,
+		'forecast sheet must not lift on hover');
+	for (const sel of ['pd-weather-stat', 'pd-weather-hour-item', 'pd-weather-day-card'])
+		assert.match(css, new RegExp('\\.' + sel + ':hover[,\\s][^}]*translateY\\(-2px\\) scale\\(1\\.01\\)'),
+			sel + ' keeps the hover lift');
 });
 
 test('preview/dashboard.html mounts the dashboard with clearly-labelled mock data', () => {
@@ -815,7 +969,7 @@ test('module switches/order: shared panel drawer, dashboard toolbar + settings e
 	const settings = read('htdocs/luci-static/resources/view/system/prism-update.js');
 	assert.match(settings, /dashboardModulesSection\(\)/,
 		'settings page renders the module switches/order section');
-	assert.match(settings, /group\(tr\('Customize'\), \[dashboardModulesSection\(\), simpleMenuSection\(data\), apReportSection\(data\)\]\)/,
+	assert.match(settings, /group\(tr\('Customize'\), \[dashboardModulesSection\(\), apReportSection\(data\)\]\)/,
 		'module section sits in the Customize group');
 	assert.match(settings, /prism\.dashboard\.modules\.v1/,
 		'settings writes the same layout key the dashboard reads');
@@ -824,8 +978,10 @@ test('module switches/order: shared panel drawer, dashboard toolbar + settings e
 	assert.match(settings, /tr\('Customize panel'\)/, 'row button opens the drawer');
 	assert.match(settings, /openPanelSettings\(openButton/,
 		'settings row opens the shared drawer');
-	assert.match(settings, /control: actions\(\[openButton, resetButton\]\)[\s\S]*?function simpleMenuSection/,
-		'panel row keeps Restore default beside Customize panel, like the simple-menu row');
+	assert.match(settings, /control: actions\(\[openButton, resetButton\]\)/,
+		'panel row keeps Restore default beside Customize panel');
+	assert.doesNotMatch(settings, /simpleMenuSection|Customize simple menu/,
+		'no simple-menu row in theme settings (pro menu only)');
 	/* the drawer itself lives in prism.js, shared by both entries */
 	const engine = read('htdocs/luci-static/prism/prism.js');
 	assert.match(engine, /C\.openPanelSettings = function/, 'shared drawer opener');
@@ -1049,12 +1205,16 @@ test('weather module sits above internet information with real-data honesty', ()
 	assert.match(dash, /weatherForecastCache/, 'forecast node cached so icon phase survives scene switches');
 	assert.match(dash, /weatherMetricsCache/, 'metrics node cached so stat fx phase survives');
 	assert.ok(!dash.includes('pd-weather-forecast pd-hover'),
-		'forecast big panel has no hover lift; inner hour/day cards keep theirs');
+		'forecast panel has no hover lift');
 	assert.ok(!dash.includes('pd-weather-now pd-hover'),
-		'current-conditions big panel has no hover lift');
-	assert.match(css, /\.pd-weather-hour-item:hover, \.pd-weather-day-card:hover \{[^}]*translateY\(-2px\) scale\(1\.01\)/,
-		'inner forecast cards keep the hover lift');
-	assert.match(dash, /pd-weather-stat pd-hover/, 'metric small cards keep pd-hover');
+		'current-conditions lift is CSS-only, not pd-hover');
+	assert.match(css, /\.pd-weather-now:hover \{[^}]*translateY\(-2px\) scale\(1\.01\)/,
+		'left current-conditions block lifts on hover');
+	for (const sel of ['pd-weather-stat', 'pd-weather-hour-item', 'pd-weather-day-card'])
+		assert.match(css, new RegExp('\\.' + sel + ':hover[,\\s][^}]*translateY\\(-2px\\) scale\\(1\\.01\\)'),
+			sel + ' keeps the hover lift');
+	assert.doesNotMatch(css, /\.pd-weather-forecast:hover/,
+		'forecast sheet stays still on hover');
 	assert.match(dash, /weatherBody\.setAttribute\('data-weather-theme', data\.icon\)/,
 		'whole weather body carries the scene theme');
 	for (const theme of ['sunny', 'partly-cloudy', 'cloudy', 'fog', 'rain', 'thunder', 'snow', 'night'])

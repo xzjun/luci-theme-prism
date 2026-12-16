@@ -151,7 +151,7 @@ h2[name="content"] {
 	padding: 10px 14px;
 	border-radius: var(--cb-radius-md);
 	background: var(--cb-red-t);
-	color: var(--cb-red);
+	color: var(--cb-text);
 }
 .cbi-section-error ul { margin: 0; padding-left: 1.2em; }
 
@@ -170,7 +170,7 @@ h2[name="content"] {
 
 .cbi-optionals { padding: 10px 0; }
 
-.cbi-title-ref { color: var(--cb-accent); }
+.cbi-title-ref { color: var(--cb-text); }
 .cbi-title-ref::after { content: " →"; }
 
 /* page actions bar (Save & Apply) */

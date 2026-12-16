@@ -168,10 +168,6 @@ msgstr "전체"
 msgid "All clients"
 msgstr "모든 클라이언트"
 
-#: htdocs/luci-static/prism/prism.js
-msgid "All settings"
-msgstr "모든 설정"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Another update operation is running."
 msgstr "다른 업데이트 작업이 진행 중입니다."
@@ -308,10 +304,6 @@ msgstr "업데이트 확인 중…"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
 msgstr "Prism 대시보드에 표시할 모듈과 순서를 선택합니다. 이 브라우저에 저장됩니다."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
-msgstr "간편 사이드바에 표시할 페이지를 선택하고 순서를 정리합니다. 이 라우터에 저장되어 여러 기기와 펌웨어 업그레이드 후에도 유지됩니다."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
@@ -509,7 +501,6 @@ msgid "Customize panel"
 msgstr "패널 사용자 지정"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
 msgstr "간편 메뉴 사용자 지정"
 
@@ -545,10 +536,6 @@ msgstr "기본 게이트웨이"
 #: htdocs/luci-static/prism/topology.js
 msgid "Default route"
 msgstr "기본 경로"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Default simple menu restored."
-msgstr "기본 간편 메뉴가 복원되었습니다."
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1410,9 +1397,11 @@ msgstr "프리셋"
 msgid "Printer"
 msgstr "프린터"
 
-#: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
+msgid "Prism"
+msgstr "Prism"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Dashboard"
 msgstr "Prism 대시보드"
 
@@ -1443,10 +1432,6 @@ msgstr "비공개"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Private / randomised MAC"
 msgstr "개인/무작위 MAC"
-
-#: htdocs/luci-static/prism/prism.js
-msgid "Pro"
-msgstr "전문가"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Pro mode"
@@ -1631,14 +1616,6 @@ msgstr "로그인 카드 뒤에 표시됩니다. 기본값은 현재 그라데�
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
 msgstr "사이드바, 로그인 페이지, 개요, 브라우저 아이콘에 표시됩니다. 최대 256KB의 PNG, JPEG, WebP, GIF 또는 SVG를 지원하며, 128 × 128픽셀 이상의 정사각형 이미지가 가장 잘 어울립니다. 로고는 테마 업데이트와 설정을 유지하는 펌웨어 업그레이드 후에도 유지됩니다."
 
-#: htdocs/luci-static/prism/prism.js
-msgid "Simple"
-msgstr "간편"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Simple menu"
-msgstr "간편 메뉴"
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Simulated preview data"
 msgstr "미리보기 시뮬레이션 데이터"
@@ -1763,10 +1740,6 @@ msgstr "도시 또는 위치 모드 전환"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the panel."
 msgstr "패널을 사용자 지정하려면 Prism 테마로 전환하세요."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Switch to Prism theme to customize the simple menu."
-msgstr "간편 메뉴를 사용자 지정하려면 Prism 테마로 전환하세요."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
@@ -1990,14 +1963,6 @@ msgstr "Prism을 홈페이지로 사용"
 #: htdocs/luci-static/prism/prism.js
 msgid "Used"
 msgstr "사용 중"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom simple menu."
-msgstr "사용자 지정 간편 메뉴를 사용 중입니다."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default simple menu."
-msgstr "기본 간편 메뉴를 사용 중입니다."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "UV %d %s"

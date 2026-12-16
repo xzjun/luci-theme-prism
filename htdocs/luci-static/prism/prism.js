@@ -437,7 +437,7 @@
 		] },
 		{ group: N_('System'), items: [
 			{ title: N_('Software'), icon: 'box', paths: ['system/package-manager', 'system/opkg'] },
-			{ title: N_('Prism Dashboard'), icon: 'prism', paths: ['status/prism-dashboard'] },
+			{ title: 'Prism', icon: 'prism', paths: ['status/prism-dashboard'] },
 			{ title: N_('Password'), icon: 'key', paths: ['system/admin'] },
 			{ title: N_('Backup & Upgrade'), icon: 'download', paths: ['system/flash'] },
 			{ title: N_('Reboot'), icon: 'power', paths: ['system/reboot'] }
@@ -664,10 +664,11 @@
 		else if (mq.addListener) mq.addListener(onChange);
 	}
 
-	/* Navigation mode (simple / pro) */
+	/* Navigation is always the full (pro) menu; the simple/pro
+	 * switch was removed, so a stored 'simple' is ignored. */
 	C.mode = {
-		get() { return store.get('carbon.mode', 'simple') === 'pro' ? 'pro' : 'simple'; },
-		set(v) { store.set('carbon.mode', v === 'pro' ? 'pro' : 'simple'); }
+		get() { return 'pro'; },
+		set() { /* pro only */ }
 	};
 
 	/* Content width (standard / full) — SSR sets data-content-width="full" on <html> */
@@ -1133,16 +1134,52 @@
 		};
 		const mini = h('button', { type: 'button', class: 'cb-mini cb-lang-mini', text: active.short || active.code.slice(0, 2).toUpperCase() });
 		mini.title = t('Language') + ' · ' + active.label;
-		wrap.appendChild(h('span', { class: 'cb-lang-ico', html: icon('globe') }));
 
 		if (options.length === 2) {
+			/* login-page flag capsule: sliding thumb, round flag + name */
+			const FLAGS = {
+				zh: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#DE2910"/><polygon fill="#FFDE00" points="9.2,6.4 10.4,10.1 14.3,10.1 11.1,12.4 12.3,16.1 9.2,13.8 6.1,16.1 7.3,12.4 4.1,10.1 8.0,10.1"/><polygon fill="#FFDE00" points="16.5,4.2 17.0,5.6 18.4,5.6 17.3,6.4 17.7,7.8 16.5,7.0 15.3,7.8 15.7,6.4 14.6,5.6 16.0,5.6"/><polygon fill="#FFDE00" points="19.4,7.5 19.9,8.9 21.3,8.9 20.2,9.7 20.6,11.1 19.4,10.3 18.2,11.1 18.6,9.7 17.5,8.9 18.9,8.9"/><polygon fill="#FFDE00" points="19.4,12.2 19.9,13.6 21.3,13.6 20.2,14.4 20.6,15.8 19.4,15.0 18.2,15.8 18.6,14.4 17.5,13.6 18.9,13.6"/><polygon fill="#FFDE00" points="16.5,15.5 17.0,16.9 18.4,16.9 17.3,17.7 17.7,19.1 16.5,18.3 15.3,19.1 15.7,17.7 14.6,16.9 16.0,16.9"/></svg>',
+				en: '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="cb-lang-us-flag"><circle cx="16" cy="16" r="16"/></clipPath></defs><g clip-path="url(#cb-lang-us-flag)"><rect width="32" height="32" fill="#FFFFFF"/><rect y="0" width="32" height="2.46" fill="#B22234"/><rect y="4.92" width="32" height="2.46" fill="#B22234"/><rect y="9.85" width="32" height="2.46" fill="#B22234"/><rect y="14.77" width="32" height="2.46" fill="#B22234"/><rect y="19.69" width="32" height="2.46" fill="#B22234"/><rect y="24.62" width="32" height="2.46" fill="#B22234"/><rect y="29.54" width="32" height="2.46" fill="#B22234"/><rect width="16.5" height="17.23" fill="#3C3B6E"/><g fill="#FFFFFF"><circle cx="4.2" cy="4.2" r="0.9"/><circle cx="8.2" cy="4.2" r="0.9"/><circle cx="12.2" cy="4.2" r="0.9"/><circle cx="6.2" cy="7.2" r="0.9"/><circle cx="10.2" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/><circle cx="8.2" cy="10.2" r="0.9"/><circle cx="12.2" cy="10.2" r="0.9"/><circle cx="6.2" cy="13.2" r="0.9"/><circle cx="10.2" cy="13.2" r="0.9"/></g></g></svg>'
+			};
 			const label = (o) => (o.short === '中' ? '中文' : o.label);
-			const seg = segmented(options.map((o) => ({ value: o.code, label: label(o), title: o.label })), active.code, go, t('Language'), true);
-			reset = () => seg._select(active.code);
+			const capsule = h('div', { class: 'cb-lang-flag', role: 'radiogroup', 'aria-label': t('Language') });
+			capsule.appendChild(h('span', { class: 'cb-lang-flag-thumb', 'aria-hidden': 'true' }));
+			const btns = options.map((o, i) => {
+				const on = o.code === active.code;
+				const flag = FLAGS[normLang(o.code).split('-')[0]];
+				const btn = h('button', {
+					type: 'button', class: 'cb-lang-flag-btn' + (on ? ' active' : ''),
+					role: 'radio', 'aria-checked': on ? 'true' : 'false',
+					tabindex: on ? '0' : '-1', title: o.label
+				});
+				if (flag) btn.appendChild(h('span', { class: 'cb-lang-flag-ico', html: flag }));
+				btn.appendChild(h('span', { text: label(o) }));
+				btn.addEventListener('click', () => { select(i); go(o.code); });
+				btn.addEventListener('keydown', (e) => {
+					if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+					e.preventDefault();
+					const j = (i + (e.key === 'ArrowRight' ? 1 : options.length - 1)) % options.length;
+					select(j);
+					btns[j].focus();
+					go(options[j].code);
+				});
+				capsule.appendChild(btn);
+				return btn;
+			});
+			const select = (i) => {
+				capsule.dataset.index = String(i);
+				btns.forEach((b, j) => {
+					b.classList.toggle('active', j === i);
+					b.setAttribute('aria-checked', j === i ? 'true' : 'false');
+					b.tabIndex = j === i ? 0 : -1;
+				});
+			};
+			select(options.indexOf(active));
+			reset = () => select(options.indexOf(active));
 			const other = options.find((o) => o !== active);
 			mini.title += ' · ' + t('click to switch');
 			mini.addEventListener('click', () => go(other.code));
-			wrap.appendChild(seg);
+			wrap.appendChild(capsule);
 		}
 		else {
 			const list = listbox({
@@ -1161,7 +1198,7 @@
 	}
 
 	/* ------------------------------------------------------------------
-	 * Shell: drawer, collapse, mode switch, appearance switch, logout
+	 * Shell: drawer, collapse, appearance switch
 	 * ------------------------------------------------------------------ */
 	C.initShell = function (opts) {
 		opts = opts || {};
@@ -1264,38 +1301,28 @@
 			}));
 		}
 
+		if (toolbar && !toolbar.querySelector('.cb-toolbar-actions')) {
+			/* top-right reboot + log out (reboot opens LuCI's confirm page) */
+			const actions = h('span', { class: 'cb-toolbar-actions' });
+			if (opts.rebootUrl)
+				actions.appendChild(h('a', {
+					class: 'cb-toolbar-btn cb-toolbar-reboot', href: opts.rebootUrl,
+					title: t('Reboot'), 'aria-label': t('Reboot'), html: icon('power') + '<span>' + esc(t('Reboot')) + '</span>'
+				}));
+			if (opts.logoutUrl)
+				actions.appendChild(h('a', {
+					class: 'cb-toolbar-btn cb-toolbar-logout', href: opts.logoutUrl,
+					title: t('Log out'), 'aria-label': t('Log out'), html: icon('logout') + '<span>' + esc(t('Log out')) + '</span>'
+				}));
+			if (actions.children.length) toolbar.appendChild(actions);
+		}
+
 		const collapse = document.getElementById('cb-collapse');
 		if (collapse) {
 			collapse.innerHTML = icon('chevleft');
 			collapse.title = t('Collapse sidebar') + ' (Ctrl+\\)';
 			collapse.setAttribute('aria-label', C.sidebar.collapsed() ? t('Expand sidebar') : t('Collapse sidebar'));
 			collapse.addEventListener('click', () => C.sidebar.toggle());
-		}
-
-		/* mode: segmented when expanded, single icon button on the rail */
-		const modeHost = document.getElementById('cb-mode');
-		if (modeHost) {
-			modeHost.innerHTML = '';
-			const apply = (v) => {
-				C.mode.set(v);
-				seg._select(v);
-				mini.innerHTML = icon(v === 'pro' ? 'sliders' : 'sparkle');
-				mini.title = t(v === 'pro' ? 'Pro' : 'Simple') + ' · ' + t('click to switch');
-				mini.setAttribute('aria-label', mini.title);
-				if (C._navModel) C.renderNav(C._navModel);
-				if (typeof opts.onModeChange === 'function') opts.onModeChange(v);
-			};
-			const seg = segmented([
-				{ value: 'simple', label: t('Simple') },
-				{ value: 'pro', label: t('Pro') }
-			], C.mode.get(), apply);
-			const mini = h('button', { type: 'button', class: 'cb-mini' });
-			mini.addEventListener('click', () => apply(C.mode.get() === 'pro' ? 'simple' : 'pro'));
-			mini.innerHTML = icon(C.mode.get() === 'pro' ? 'sliders' : 'sparkle');
-			mini.title = t(C.mode.get() === 'pro' ? 'Pro' : 'Simple') + ' · ' + t('click to switch');
-			mini.setAttribute('aria-label', mini.title);
-			modeHost.appendChild(seg);
-			modeHost.appendChild(mini);
 		}
 
 		/* language switch — sidebar footer, bottom-left.
@@ -1319,11 +1346,6 @@
 					wrap.remove();
 					if (window.console) console.warn('[prism] languages unavailable:', err);
 				});
-			}
-			if (opts.logoutUrl) {
-				const out = h('a', { class: 'cb-logout', href: opts.logoutUrl, html: icon('logout') + '<span>' + esc(t('Log out')) + '</span>' });
-				bindFlyout(out, t('Log out'), null);
-				foot.appendChild(out);
 			}
 		}
 
@@ -1971,7 +1993,6 @@
 			let openSet = {};
 			try { openSet = JSON.parse(store.get('carbon.open', '{}')) || {}; } catch (e) { openSet = {}; }
 
-			nav.appendChild(h('div', { class: 'cb-nav-sect', text: t('All settings') }));
 			model.categories.forEach((cat) => {
 				if (cat.name === 'logout') return;
 				const catIcon = CATEGORY_ICON[cat.name] || pageIcon(cat.name);
@@ -3046,10 +3067,12 @@
 		parts = (parts || []).filter(Boolean);
 		if (!parts.length) return;
 		el.innerHTML = '';
+		const capsule = h('span', { class: 'cb-crumb-capsule' });
 		parts.forEach((p, i) => {
-			if (i) el.appendChild(h('span', { class: 'cb-crumb-sep', html: icon('chevron') }));
-			el.appendChild(h('span', { class: i < parts.length - 1 ? 'cb-crumb' : null, text: p }));
+			if (i) capsule.appendChild(h('span', { class: 'cb-crumb-sep', html: icon('chevron') }));
+			capsule.appendChild(h('span', { class: i < parts.length - 1 ? 'cb-crumb' : 'cb-crumb-current', text: p }));
 		});
+		el.appendChild(capsule);
 	};
 
 	/* ------------------------------------------------------------------

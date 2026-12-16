@@ -21,6 +21,9 @@
 	border-radius: var(--cb-radius);
 	box-shadow: var(--cb-shadow);
 }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+	.cb-update .cb-set-card { -webkit-backdrop-filter: blur(var(--cb-blur-card)) saturate(var(--cb-sat-card)); backdrop-filter: blur(var(--cb-blur-card)) saturate(var(--cb-sat-card)); }
+}
 
 /* A row: title + one status line on the left, controls on the right */
 .cb-update .cb-set-row {
@@ -51,7 +54,7 @@
 .cb-update .cb-set-label > h3 label { cursor: pointer; }
 .cb-update .cb-set-sub { margin: 3px 0 0; }
 .cb-update .cb-set-sub:empty { display: none; }
-.cb-update .cb-set-sub-error { color: var(--cb-red); }
+.cb-update .cb-set-sub-error { color: var(--cb-text); }
 .cb-update .cb-set-control { flex: 0 1 auto; display: flex; justify-content: flex-end; min-width: 0; max-width: 100%; }
 .cb-update .cb-set-control > .cb-lb,
 .cb-update .cb-set-control > select { min-width: 10rem; max-width: 100%; height: 34px; margin: 0; }
@@ -202,7 +205,7 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 .cb-release-notes ol { list-style: decimal outside; }
 .cb-release-notes li { display: list-item; margin: .25em 0; }
 .cb-release-notes li > :is(ul, ol) { margin: .25em 0; }
-.cb-release-notes a { color: var(--cb-accent); text-decoration: underline; text-underline-offset: 3px; }
+.cb-release-notes a { color: var(--cb-text); text-decoration: underline; text-underline-offset: 3px; }
 .cb-release-notes blockquote { border-inline-start: 3px solid var(--cb-accent); padding: .1em 1em; color: var(--cb-text-2); }
 .cb-release-notes code { font-family: var(--cb-mono); font-size: .9em; background: var(--cb-fill); border-radius: 4px; padding: .15em .35em; }
 .cb-release-notes pre { max-width: 100%; overflow: auto; white-space: pre; padding: 14px; background: var(--cb-fill-2); border: 1px solid var(--cb-border); border-radius: var(--cb-radius-sm); }
@@ -274,7 +277,7 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 	transition: background-color .15s var(--cb-ease), color .15s var(--cb-ease);
 }
 .cb-hint-btn:hover,
-.cb-hint.open .cb-hint-btn { background: var(--cb-accent-t); color: var(--cb-accent); }
+.cb-hint.open .cb-hint-btn { background: var(--cb-accent-t); color: var(--cb-text); }
 .cb-hint-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--cb-focus); }
 .cb-hint-bubble {
 	position: absolute;

@@ -308,71 +308,18 @@ test('dashboard UCI save surfaces permission-denied errors distinctly', async ()
 	await assert.rejects(() => mountOpts.saveLayout({}), (err) => err && err.code === 'denied');
 });
 
-test('nav render passes SSR simple menu and persists save/reset via luci.prism_update', async () => {
-	const attr = 'common=status/overview services/openclash;system=system/reboot';
-	const f = load({ simpleMenuAttr: attr });
+test('nav render is pro-only: no simple menu attr or save/reset glue', () => {
+	const f = load({});
 	let navModel;
 	f.context._ = (s) => s;
 	f.context.L.env = { requestpath: ['admin', 'network', 'network'], dispatchpath: ['admin', 'network', 'network'] };
 	f.context.L.url = (...parts) => '/' + parts.join('/');
 	f.context.ui.menu.getChildren = (node) => Object.values((node && node.children) || {});
-	f.context.window.Carbon = {
-		t: (s) => s,
-		initShell() {},
-		setTitle() {},
-		simpleMenu: {
-			serialize: () => ({ common: 'status/overview network/dhcp', system: 'system/reboot' }),
-			encodeAttr: () => 'common=status/overview network/dhcp;system=system/reboot'
-		},
-		renderNav(m) { navModel = m; }
-	};
-	const tree = {
-		children: {
-			admin: {
-				name: 'admin', title: 'Admin',
-				children: {
-					network: {
-						name: 'network', title: 'Network',
-						children: { network: { name: 'network', title: 'Interfaces' } }
-					}
-				}
-			}
-		}
-	};
-	f.subject.render(tree);
-	assert.equal(navModel.simpleMenuAttr, attr);
-
-	await navModel.saveSimpleMenu({});
-	assert.deepEqual(JSON.parse(JSON.stringify(f.writes[0])), ['set_simple_menu', 'set', 'status/overview network/dhcp', 'system/reboot']);
-	assert.equal(f.appEl.dataset.simpleMenu, 'common=status/overview network/dhcp;system=system/reboot');
-
-	await navModel.resetSimpleMenu();
-	assert.deepEqual(JSON.parse(JSON.stringify(f.writes[1])), ['set_simple_menu', 'reset', '', '']);
-	assert.equal(f.appEl.dataset.simpleMenu, undefined);
-});
-
-test('simple menu UCI save surfaces permission-denied errors distinctly', async () => {
-	const f = load({
-		simpleMenuAttr: '',
-		simpleMenuRpc: () => Promise.reject(new Error('RPC call to luci.prism_update/set_simple_menu failed with ubus code 6: Access denied'))
-	});
-	let navModel;
-	f.context._ = (s) => s;
-	f.context.L.env = { requestpath: ['admin', 'network', 'network'], dispatchpath: ['admin', 'network', 'network'] };
-	f.context.L.url = (...parts) => '/' + parts.join('/');
-	f.context.ui.menu.getChildren = (node) => Object.values((node && node.children) || {});
-	f.context.window.Carbon = {
-		t: (s) => s,
-		initShell() {},
-		setTitle() {},
-		simpleMenu: {
-			serialize: () => ({ common: 'status/overview', system: 'none' }),
-			encodeAttr: () => 'common=status/overview;system=none'
-		},
-		renderNav(m) { navModel = m; }
-	};
+	f.context.window.Carbon = { t: (s) => s, initShell() {}, setTitle() {}, renderNav(m) { navModel = m; } };
 	f.subject.render({ children: { admin: { name: 'admin', title: 'Admin', children: {} } } });
-	await assert.rejects(() => navModel.saveSimpleMenu({}), (err) => err && err.code === 'denied');
+	assert.equal(navModel.simpleMenuAttr, undefined);
+	assert.equal(navModel.saveSimpleMenu, undefined);
+	assert.equal(navModel.resetSimpleMenu, undefined);
 });
 
 function sysfs({ zones = [], hwmons = [], extraFiles = {} } = {}) {

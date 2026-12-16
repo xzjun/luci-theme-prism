@@ -1,6 +1,6 @@
 {
   "admin/status/prism-dashboard": {
-    "title": "Prism Dashboard",
+    "title": "Prism",
     "order": -1,
     "action": {
       "type": "view",

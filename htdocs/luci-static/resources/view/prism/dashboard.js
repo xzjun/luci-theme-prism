@@ -568,8 +568,21 @@ return view.extend({
 			const animate = paneInitialized;
 			activePane = next;
 			paneInitialized = true;
-			host.hidden = activePane !== 'dashboard';
-			settingsPane.hidden = activePane !== 'settings';
+			/* Toggle the live DOM panes (fresh id lookup, not only the
+			 * closure nodes) with hidden AND inline display: on the
+			 * router the capsule/hash flipped back to the dashboard
+			 * while the settings pane stayed on screen, so neither
+			 * the attribute nor the stylesheet rule alone is trusted
+			 * to hide the outgoing pane. */
+			const liveHost = document.getElementById('prism-dashboard') || host;
+			const liveSettings = document.getElementById('prism-merged-settings') || settingsPane;
+			[ [ liveHost, 'dashboard' ], [ liveSettings, 'settings' ] ].forEach(([ pane, key ]) => {
+				const on = key === activePane;
+				pane.hidden = !on;
+				pane.style.display = on ? '' : 'none';
+				if (!on)
+					pane.classList.remove('cb-merged-pane-enter-right', 'cb-merged-pane-enter-left');
+			});
 			/* capsule selection follows the pane: settings ⇄ dashboard,
 			 * the white thumb slides to the newly selected segment */
 			Object.keys(segBtns).forEach((key) => {
@@ -581,7 +594,7 @@ return view.extend({
 			/* incoming pane eases in from the side you switched towards:
 			 * settings from the right, dashboard back from the left */
 			if (animate) {
-				const pane = activePane === 'settings' ? settingsPane : host;
+				const pane = activePane === 'settings' ? liveSettings : liveHost;
 				const cls = activePane === 'settings'
 					? 'cb-merged-pane-enter-right' : 'cb-merged-pane-enter-left';
 				pane.classList.remove('cb-merged-pane-enter-right', 'cb-merged-pane-enter-left');
@@ -595,6 +608,10 @@ return view.extend({
 					location.pathname + location.search + '#' + activePane);
 			} catch (e) { /* hash is a nicety, never break the switch */ }
 			if (activePane === 'settings') loadSettings();
+			/* the incoming pane starts at its top; without this the
+			 * browser's scroll anchoring can keep the outgoing
+			 * pane's content in view after switching back */
+			if (animate) window.scrollTo(0, 0);
 		}
 
 		let handle = null;

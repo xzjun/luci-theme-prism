@@ -168,10 +168,6 @@ msgstr "Все"
 msgid "All clients"
 msgstr "Все клиенты"
 
-#: htdocs/luci-static/prism/prism.js
-msgid "All settings"
-msgstr "Все настройки"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Another update operation is running."
 msgstr "Уже выполняется другое обновление."
@@ -308,10 +304,6 @@ msgstr "Проверка обновлений…"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
 msgstr "Выберите, какие модули отображаются на панели Prism, и их порядок. Сохраняется в этом браузере."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
-msgstr "Выберите страницы для простого меню в боковой панели и настройте их порядок. Настройки сохраняются на роутере между устройствами и после обновления прошивки."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
@@ -509,7 +501,6 @@ msgid "Customize panel"
 msgstr "Настроить панель"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
 msgstr "Настройка простого меню"
 
@@ -545,10 +536,6 @@ msgstr "Шлюз по умолчанию"
 #: htdocs/luci-static/prism/topology.js
 msgid "Default route"
 msgstr "Маршрут по умолчанию"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Default simple menu restored."
-msgstr "Простое меню по умолчанию восстановлено."
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1410,9 +1397,11 @@ msgstr "Пресет"
 msgid "Printer"
 msgstr "Принтер"
 
-#: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
+msgid "Prism"
+msgstr "Prism"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Dashboard"
 msgstr "Панель Prism"
 
@@ -1443,10 +1432,6 @@ msgstr "Частный"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Private / randomised MAC"
 msgstr "Частный / случайный MAC"
-
-#: htdocs/luci-static/prism/prism.js
-msgid "Pro"
-msgstr "Эксперт"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Pro mode"
@@ -1631,14 +1616,6 @@ msgstr "Показывается за карточкой входа. По умо
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
 msgstr "Отображается в боковой панели, на странице входа, в обзоре и как значок во вкладке браузера. PNG, JPEG, WebP, GIF или SVG до 256 КБ; лучше всего смотрится квадратное изображение не меньше 128 × 128 пикселей. Логотип сохраняется при обновлении темы и при обновлении прошивки с сохранением настроек."
 
-#: htdocs/luci-static/prism/prism.js
-msgid "Simple"
-msgstr "Простой"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Simple menu"
-msgstr "Простое меню"
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Simulated preview data"
 msgstr "Смоделированные данные предпросмотра"
@@ -1763,10 +1740,6 @@ msgstr "Сменить город или режим определения"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the panel."
 msgstr "Переключитесь на тему Prism, чтобы настроить панель."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Switch to Prism theme to customize the simple menu."
-msgstr "Переключитесь на тему Prism, чтобы настроить простое меню."
 
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
@@ -1990,14 +1963,6 @@ msgstr "Использовать Prism как главную страницу"
 #: htdocs/luci-static/prism/prism.js
 msgid "Used"
 msgstr "Занято"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom simple menu."
-msgstr "Используется пользовательское простое меню."
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default simple menu."
-msgstr "Используется простое меню по умолчанию."
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "UV %d %s"

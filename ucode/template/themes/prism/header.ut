@@ -46,17 +46,6 @@
 		}
 		dashboard_attr = join(';', dash_parts);
 	}
-	const menu_uci = !is_login ? prism_uci('simple_menu')?.values : null;
-	let simple_menu_attr = '';
-	if (type(menu_uci) == 'object') {
-		const menu_parts = [];
-		for (let k in [ 'common', 'system' ]) {
-			const v = menu_uci[k];
-			if (type(v) == 'string' && length(v) > 0 && length(v) <= 1024 && match(v, /^[A-Za-z0-9._\/ -]+$/))
-				push(menu_parts, `${k}=${v}`);
-		}
-		simple_menu_attr = join(';', menu_parts);
-	}
 
 	/* One version source: the packaged version file busts browser caches. */
 	let prism_version = trim(readfile('/usr/share/prism/version') ?? '');
@@ -285,7 +274,7 @@
 					</div>
 				</div>
 	{% elif (!blank_page): %}
-		<div class="cb-app" data-default-home="{{ default_home ? '1' : '0' }}"{% if (device_label): %} data-device-label="{{ entityencode(device_label, true) }}"{% endif %}{% if (dashboard_attr): %} data-dashboard="{{ entityencode(dashboard_attr, true) }}"{% endif %}{% if (simple_menu_attr): %} data-simple-menu="{{ entityencode(simple_menu_attr, true) }}"{% endif %}>
+		<div class="cb-app" data-default-home="{{ default_home ? '1' : '0' }}"{% if (device_label): %} data-device-label="{{ entityencode(device_label, true) }}"{% endif %}{% if (dashboard_attr): %} data-dashboard="{{ entityencode(dashboard_attr, true) }}"{% endif %}>
 			<aside class="cb-sidebar" id="cb-sidebar">
 				<button type="button" class="cb-collapse" id="cb-collapse" aria-label="Collapse sidebar"></button>
 				<a class="cb-brand" href="{{ dispatcher.build_url('admin', 'status', 'prism-dashboard') }}">
@@ -295,7 +284,6 @@
 						{% if (device_label): %}<small>{{ entityencode(device_label) }}</small>{% endif %}
 					</span>
 				</a>
-				<div class="cb-mode" id="cb-mode"></div>
 				<nav class="cb-nav" id="topmenu" style="display:none"></nav>
 				<div class="cb-sidebar-foot" id="cb-sidebar-foot"></div>
 			</aside>

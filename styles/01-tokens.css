@@ -2,8 +2,20 @@
    1. Design tokens
    ========================================================================== */
 
+/* Frosted-glass backdrop tokens, registered so they compute to plain
+   lengths/percentages before substitution (Safari drops
+   backdrop-filter declarations containing calc(); see 04-login.css). */
+@property --cb-blur-card { syntax: "<length>"; inherits: true; initial-value: 14px; }
+@property --cb-blur-side { syntax: "<length>"; inherits: true; initial-value: 22px; }
+@property --cb-blur-bar { syntax: "<length>"; inherits: true; initial-value: 16px; }
+@property --cb-sat-card { syntax: "<percentage>"; inherits: true; initial-value: 170%; }
+@property --cb-sat-side { syntax: "<percentage>"; inherits: true; initial-value: 190%; }
+@property --cb-sat-bar { syntax: "<percentage>"; inherits: true; initial-value: 200%; }
+@property --cb-blur-seg { syntax: "<length>"; inherits: true; initial-value: 10px; }
+
 :root {
-	/* Prism palette — status & data colours */
+	/* Prism palette — status & data colours for backgrounds, icons,
+	   dots and charts only; font text is unified black/white below */
 	--cb-blue: #3b82f6;
 	--cb-green: #16a34a;
 	--cb-orange: #e8870b;
@@ -29,20 +41,33 @@
 	--cb-on-accent: #ffffff;
 
 	/* surfaces */
+	--cb-blur-card: 14px;
+	--cb-blur-side: 22px;
+	--cb-blur-bar: 16px;
+	--cb-sat-card: 170%;
+	--cb-sat-side: 190%;
+	--cb-sat-bar: 200%;
+	--cb-blur-seg: 10px;
 	--cb-bg: #f3f4f8;
 	--cb-card: rgba(255, 255, 255, .84);
 	--cb-card-solid: #ffffff;
 	--cb-card-2: rgba(15, 23, 42, .025);
 	--cb-card-edge: rgba(15, 23, 42, .06);
 	--cb-field: #ffffff;
-	--cb-btn-bg: #ffffff;
+	--cb-btn-bg: rgba(255, 255, 255, .58);
+	/* selected segment: soft glass, not a solid white/black pill */
+	--cb-seg-glass: linear-gradient(180deg, rgba(255, 255, 255, .56), rgba(255, 255, 255, .3));
+	--cb-seg-glass-edge: rgba(255, 255, 255, .72);
+	--cb-seg-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(15, 23, 42, .05), 0 4px 14px -6px rgba(30, 41, 90, .3);
 	--cb-fill: rgba(15, 23, 42, .06);
 	--cb-fill-2: rgba(15, 23, 42, .035);
 	--cb-hover: rgba(79, 91, 234, .05);
 
-	--cb-text: #1a1f36;
-	--cb-text-2: rgba(26, 31, 54, .62);
-	--cb-text-3: rgba(26, 31, 54, .36);
+	/* global type is pure black in light mode, pure white in dark;
+	   the muted tiers keep their alpha hierarchy */
+	--cb-text: #000000;
+	--cb-text-2: rgba(0, 0, 0, .62);
+	--cb-text-3: rgba(0, 0, 0, .36);
 
 	--cb-sep: rgba(15, 23, 42, .07);
 	--cb-border: rgba(15, 23, 42, .08);
@@ -98,13 +123,16 @@
 	--cb-card-edge: rgba(255, 255, 255, .06);
 	--cb-field: rgba(255, 255, 255, .045);
 	--cb-btn-bg: rgba(255, 255, 255, .06);
+	--cb-seg-glass: linear-gradient(180deg, rgba(28, 32, 46, .46), rgba(28, 32, 46, .28));
+	--cb-seg-glass-edge: rgba(255, 255, 255, .2);
+	--cb-seg-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .25), 0 6px 16px -8px rgba(0, 0, 0, .6);
 	--cb-fill: rgba(255, 255, 255, .08);
 	--cb-fill-2: rgba(255, 255, 255, .05);
 	--cb-hover: rgba(255, 255, 255, .04);
 
-	--cb-text: #e9ebf5;
-	--cb-text-2: rgba(233, 235, 245, .6);
-	--cb-text-3: rgba(233, 235, 245, .32);
+	--cb-text: #ffffff;
+	--cb-text-2: rgba(255, 255, 255, .6);
+	--cb-text-3: rgba(255, 255, 255, .32);
 
 	--cb-sep: rgba(255, 255, 255, .07);
 	--cb-border: rgba(255, 255, 255, .08);
@@ -118,4 +146,5 @@
 
 	color-scheme: dark;
 }
+
 

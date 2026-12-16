@@ -62,7 +62,7 @@
 	border: 0;
 	padding: 0;
 	background: transparent;
-	color: var(--cb-accent);
+	color: var(--cb-text);
 	font: inherit;
 	font-size: 13px;
 	font-weight: 500;
@@ -237,7 +237,7 @@ button.cb-topo-node:active { transform: scale(.985); }
 	padding: 0 6px;
 	border-radius: 5px;
 	background: var(--cb-accent-t);
-	color: var(--cb-accent);
+	color: var(--cb-text);
 	font-size: 10px;
 	font-weight: 600;
 	line-height: 16px;
@@ -266,7 +266,7 @@ button.cb-topo-node:active { transform: scale(.985); }
 .cb-topo-extra { padding: 9px 12px; }
 .cb-topo-extra .cb-ico { width: 26px; height: 26px; border-radius: 8px; }
 .cb-topo-extra .cb-ico svg { width: 14px; height: 14px; }
-.cb-topo-extra-more { justify-content: center; padding: 7px 12px; color: var(--cb-accent); font-size: 12px; font-weight: 500; }
+.cb-topo-extra-more { justify-content: center; padding: 7px 12px; color: var(--cb-text); font-size: 12px; font-weight: 500; }
 
 /* Primary link rate capsule */
 .cb-topo-link {
@@ -292,8 +292,8 @@ button.cb-topo-node:active { transform: scale(.985); }
 }
 .cb-topo-rates { display: flex; flex-direction: column; gap: 2px; max-width: 100%; font-size: 12px; font-weight: 600; line-height: 1.25; }
 .cb-topo-rate { white-space: nowrap; }
-.cb-topo-dn { color: var(--cb-blue); }
-.cb-topo-up { color: var(--cb-purple); }
+.cb-topo-dn { color: var(--cb-text); }
+.cb-topo-up { color: var(--cb-text); }
 .cb-topo-link-meta {
 	width: 100%;
 	padding-top: 4px;
@@ -315,7 +315,7 @@ button.cb-topo-node:active { transform: scale(.985); }
 	padding: 2px 7px;
 	border-radius: 999px;
 	background: var(--cb-accent-t);
-	color: var(--cb-accent);
+	color: var(--cb-text);
 	font-size: 10.5px;
 	font-weight: 600;
 	white-space: nowrap;
@@ -420,7 +420,7 @@ button.cb-topo-node:active { transform: scale(.985); }
 .cb-topo-row-rate:empty { display: none; }
 .cb-topo-warn { display: inline-flex; width: 12px; height: 12px; color: var(--cb-orange); flex: none; }
 .cb-topo-warn svg { width: 12px; height: 12px; }
-.cb-topo-row-more { justify-content: center; color: var(--cb-accent); font-size: 12px; font-weight: 500; }
+.cb-topo-row-more { justify-content: center; color: var(--cb-text); font-size: 12px; font-weight: 500; }
 
 .cb-topo-count-btn {
 	flex: none;
@@ -440,7 +440,7 @@ button.cb-topo-node:active { transform: scale(.985); }
 	.cb-topo-row:hover .cb-topo-count-btn,
 	.cb-topo-wired-head:hover .cb-topo-count-btn {
 		background: var(--cb-accent-t);
-		color: var(--cb-accent);
+		color: var(--cb-text);
 	}
 }
 .cb-topo-row.is-off .cb-topo-count-btn { background: var(--cb-fill-2); color: var(--cb-text-2); }
@@ -478,7 +478,7 @@ button.cb-topo-node:active { transform: scale(.985); }
 	border: 0;
 	border-radius: 999px;
 	background: var(--cb-accent-t);
-	color: var(--cb-accent-strong);
+	color: var(--cb-text);
 	font: inherit;
 	font-size: 12px;
 	font-weight: 600;

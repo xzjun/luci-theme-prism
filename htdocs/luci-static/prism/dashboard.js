@@ -3037,7 +3037,7 @@
 				return fx;
 			}
 			function stat(kind, label, tag, value, sub, color) {
-				return h('div', { class: 'pd-weather-stat pd-hover' }, [
+				return h('div', { class: 'pd-weather-stat' }, [
 					statFx(kind),
 					h('div', { class: 'pd-weather-stat-head' }, [
 						h('span', { text: label }), h('span', { text: tag })
@@ -3051,7 +3051,7 @@
 				stat('aqi', t('Air quality'), 'AQI',
 					data.aqi == null ? '—' : data.aqi + ' · ' + data.aqiLabel,
 					data.pm25 == null ? t('No data')
-						: 'PM2.5 ' + data.pm25 + ' μg/m³', aqiColor),
+						: 'PM2.5 ' + data.pm25 + ' μg/m³'),
 				stat('humidity', t('Relative humidity'), 'RH',
 					data.humidity == null ? '—' : data.humidity + '%',
 					t('Dew point %d°', +weatherTemp(data.dewC))),

@@ -38,7 +38,7 @@
 	box-shadow: var(--cb-shadow);
 }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-	.pd-card { -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%); }
+	.pd-card { -webkit-backdrop-filter: blur(var(--cb-blur-card)) saturate(var(--cb-sat-card)); backdrop-filter: blur(var(--cb-blur-card)) saturate(var(--cb-sat-card)); }
 }
 .pd-card-head {
 	display: flex;
@@ -90,9 +90,9 @@
 	font-weight: 550;
 	white-space: nowrap;
 }
-.pd-badge-ok { color: var(--cb-green); background: var(--cb-green-t); border-color: transparent; }
-.pd-badge-warn { color: var(--cb-orange); background: var(--cb-orange-t); border-color: transparent; }
-.pd-badge-info { color: var(--cb-accent); background: var(--cb-accent-t); border-color: transparent; }
+.pd-badge-ok { color: var(--cb-text); background: var(--cb-green-t); border-color: transparent; }
+.pd-badge-warn { color: var(--cb-text); background: var(--cb-orange-t); border-color: transparent; }
+.pd-badge-info { color: var(--cb-text); background: var(--cb-accent-t); border-color: transparent; }
 .pd-badge-muted { color: var(--cb-text-2); }
 
 .pd-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--cb-gray); }
@@ -209,8 +209,8 @@
 }
 .pd-copy:active { box-shadow: none; }
 .pd-copy .pd-icon svg { width: 14px; height: 14px; }
-.pd-copy:hover { color: var(--cb-accent); background: var(--cb-hover); }
-.pd-copy.pd-copied { color: var(--cb-green); }
+.pd-copy:hover { color: var(--cb-text); background: var(--cb-hover); }
+.pd-copy.pd-copied { color: var(--cb-text); }
 .pd-copy-fallback { position: fixed; opacity: 0; pointer-events: none; }
 .pd-chip {
 	padding: 2px 8px;
@@ -224,7 +224,7 @@
 	cursor: pointer;
 	transition: color .25s ease, background-color .25s ease, border-color .25s ease;
 }
-.pd-chip:hover { color: var(--cb-accent); background: var(--cb-accent-t); border-color: transparent; }
+.pd-chip:hover { color: var(--cb-text); background: var(--cb-accent-t); border-color: transparent; }
 
 /* ----- topology ----- */
 .pd-topo-capsules {
@@ -248,10 +248,10 @@
 .pd-capsule-label, .pd-capsule-sub { color: var(--cb-text-2); }
 .pd-capsule-value { font-weight: 700; }
 .pd-capsule-arrow { font-weight: 800; }
-.pd-down { color: var(--pd-down); }
-.pd-up { color: var(--pd-up); }
-.pd-capsule .pd-down { color: var(--pd-down); }
-.pd-capsule .pd-up { color: var(--pd-up); }
+.pd-down { color: var(--cb-text); }
+.pd-up { color: var(--cb-text); }
+.pd-capsule .pd-down { color: var(--cb-text); }
+.pd-capsule .pd-up { color: var(--cb-text); }
 .pd-conn-bar {
 	display: inline-block;
 	width: 42px;
@@ -280,7 +280,7 @@
 	text-decoration: none;
 	transition: color .25s ease, background-color .25s ease, border-color .25s ease;
 }
-.pd-nat-link:hover { color: var(--cb-green); background: var(--cb-green-t); border-color: transparent; }
+.pd-nat-link:hover { color: var(--cb-text); background: var(--cb-green-t); border-color: transparent; }
 .pd-pill-btn {
 	padding: 5px 11px;
 	border-radius: 999px;
@@ -364,7 +364,7 @@
 .pd-core-head { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
 .pd-core-logo { width: 40px; height: 40px; border-radius: 12px; }
 .pd-core-text { min-width: 0; }
-.pd-core-addr { color: var(--cb-accent); font-size: 12.5px; font-weight: 650; margin-top: 2px; }
+.pd-core-addr { color: var(--cb-text); font-size: 12.5px; font-weight: 650; margin-top: 2px; }
 .pd-leaf-group { display: flex; flex-direction: column; gap: 8px; }
 .pd-leaf {
 	display: flex;
@@ -466,7 +466,7 @@
 	transition: color .25s ease, background-color .25s ease;
 }
 .pd-tab:hover:not(:disabled) { color: var(--cb-text); }
-.pd-tab-active { background: var(--cb-card-solid); color: var(--cb-text); box-shadow: 0 1px 4px rgba(15, 23, 42, .14); }
+.pd-tab-active { background: var(--cb-seg-glass); -webkit-backdrop-filter: blur(var(--cb-blur-seg)) saturate(var(--cb-sat-card)); backdrop-filter: blur(var(--cb-blur-seg)) saturate(var(--cb-sat-card)); color: var(--cb-text); box-shadow: var(--cb-seg-glass-shadow); }
 .pd-tab:disabled { opacity: .45; cursor: not-allowed; }
 .pd-traffic-meta {
 	display: flex;
@@ -479,9 +479,11 @@
 }
 .pd-legend { display: inline-flex; align-items: center; gap: 7px; }
 .pd-legend-dot { width: 9px; height: 9px; border-radius: 3px; background: currentColor; }
+.pd-down .pd-legend-dot { background: var(--pd-down); color: var(--pd-down); }
+.pd-up .pd-legend-dot { background: var(--pd-up); color: var(--pd-up); }
 .pd-legend-value { font-size: 14px; font-weight: 700; }
 .pd-peak-dot { background: var(--cb-blue, #3b82f6); color: var(--cb-blue, #3b82f6); }
-.pd-peak-value { color: var(--cb-blue, #3b82f6); white-space: nowrap; }
+.pd-peak-value { color: var(--cb-text); white-space: nowrap; }
 .pd-traffic-totals { margin-left: auto; font-size: 12px; }
 .pd-chart-wrap { position: relative; flex: 1; min-height: 190px; }
 .pd-chart { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -738,7 +740,7 @@
 /* block switch (small control, unified 0.25s) */
 .pd-block-cell { display: inline-flex; align-items: center; gap: 8px; }
 .pd-block-label { color: var(--cb-text-2); font-size: 11.5px; white-space: nowrap; }
-.pd-block-label.pd-blocked { color: var(--cb-red); font-weight: 700; }
+.pd-block-label.pd-blocked { color: var(--cb-text); font-weight: 700; }
 .pd-switch {
 	display: inline-flex;
 	flex: none;
@@ -794,7 +796,7 @@
 	flex: none;
 	border-radius: 11px;
 	background: var(--cb-accent-t);
-	color: var(--cb-accent);
+	color: var(--cb-text);
 	font-size: 14px;
 	font-weight: 750;
 }
@@ -964,8 +966,8 @@
 	padding: 11px 18px;
 	border-radius: 999px;
 	background: var(--cb-popover);
-	-webkit-backdrop-filter: blur(16px) saturate(150%);
-	backdrop-filter: blur(16px) saturate(150%);
+	-webkit-backdrop-filter: blur(var(--cb-blur-card)) saturate(var(--cb-sat-card));
+	backdrop-filter: blur(var(--cb-blur-card)) saturate(var(--cb-sat-card));
 	color: var(--cb-text);
 	border: 1px solid var(--cb-border);
 	box-shadow: var(--cb-shadow-pop);
@@ -979,7 +981,7 @@
 }
 .pd-toast-show { opacity: 1; transform: translate(-50%, 0); }
 .pd-toast-ok { border-color: var(--cb-green); }
-.pd-toast-error { border-color: var(--cb-red); color: var(--cb-red); }
+.pd-toast-error { border-color: var(--cb-red); color: var(--cb-text); }
 
 /* ----- responsive ----- */
 @media (max-width: 1180px) {
@@ -1031,24 +1033,33 @@
 .pd-clients-tools { flex-wrap: wrap; justify-content: flex-end; }
 .pd-group-bar { margin: 0; padding: 4px; border-radius: 999px; background: var(--cb-fill-2); border: 1px solid var(--cb-border); }
 .pd-group-tab { border-color: transparent; background: transparent; padding: 6px 14px; }
-.pd-group-tab-active { color: var(--cb-text); background: var(--cb-card-solid); box-shadow: 0 2px 8px rgba(15,23,42,.14); }
-.pd-group-tab-active:hover { color: var(--cb-text); background: var(--cb-card-solid); }
+.pd-group-tab-active { color: var(--cb-text); background: var(--cb-seg-glass); -webkit-backdrop-filter: blur(var(--cb-blur-seg)) saturate(var(--cb-sat-card)); backdrop-filter: blur(var(--cb-blur-seg)) saturate(var(--cb-sat-card)); box-shadow: var(--cb-seg-glass-shadow); }
+.pd-group-tab-active:hover { color: var(--cb-text); background: var(--cb-seg-glass); }
 .pd-client-row { grid-template-columns: minmax(210px,1.7fr) minmax(140px,1.1fr) minmax(150px,1.15fr) minmax(150px,1.15fr) minmax(140px,1fr) minmax(110px,.8fr); padding: 13px 10px; font-size: 13.5px; }
-.pd-client-list .pd-client-row { background: transparent; border: 0; border-bottom: 1px solid var(--cb-border); border-radius: 14px; margin: 0; }
+.pd-client-list .pd-client-row { position: relative; background: transparent; border: 0; border-bottom: 1px solid var(--cb-border); border-radius: 14px; margin: 0 0 3px; }
 .pd-client-list .pd-client-row:hover { background: var(--pd-sub); }
+/* stacked hairline rows: lift into the 3px gap, no scale(1.01) from
+   .pd-hover — scaling widened the row past its neighbours and the lift
+   overlapped the separator line above (same fix as the sidebar rows) */
+@media (hover: hover) {
+	.pd-client-list .pd-client-row:hover { transform: translateY(-2px); z-index: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.pd-client-list .pd-client-row:hover { transform: none; }
+}
 .pd-client-head { border-bottom: 1px solid var(--cb-border); border-radius: 0; padding: 4px 10px 10px; }
 .pd-client-total-head, .pd-client-block-head { text-align: right; }
 .pd-avatar { width: 44px; height: 44px; border-radius: 13px; background: var(--cb-fill-2); color: var(--cb-text); border: 1px solid var(--cb-border); }
 .pd-avatar .pd-icon svg { width: 22px; height: 22px; min-height: 0; }
-.pd-avatar-xiaomi { color: var(--cb-orange); }
+.pd-avatar-xiaomi { color: var(--cb-text); }
 .pd-avatar-apple { color: var(--cb-text); }
-.pd-avatar-pc { color: var(--cb-accent); }
+.pd-avatar-pc { color: var(--cb-text); }
 .pd-client-name { font-size: 14.5px; font-weight: 700; }
 .pd-client-ip-line { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
 .pd-client-ip-line .pd-copy { padding: 1px; }
 .pd-client-ip-line .pd-copy svg, .pd-kv-value .pd-copy svg { width: 13px; height: 13px; }
 .pd-access-label { font-size: 13.5px; }
-.pd-signal { color: var(--cb-green); font-weight: 600; }
+.pd-signal { color: var(--cb-text); font-weight: 600; }
 .pd-spark { width: 82px; height: 24px; }
 .pd-client-rate-value { font-size: 14px; }
 .pd-client-total { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-weight: 700; font-size: 13px; }
@@ -1081,13 +1092,13 @@
 .pd-drawer-kv .pd-kv-row:last-child { border-bottom:0; }
 .pd-kv-label { color:var(--cb-text-2); flex:none; }
 .pd-kv-value { display:inline-flex; align-items:center; gap:6px; font-weight:650; text-align:right; overflow-wrap:anywhere; }
-.pd-kv-accent { color:var(--cb-accent); }
-.pd-kv-ok { color:var(--cb-green); }
+.pd-kv-accent { color:var(--cb-text); }
+.pd-kv-ok { color:var(--cb-text); }
 .pd-app-row { display:flex; gap:12px; align-items:center; padding:14px; border-radius:16px; background:var(--pd-sub); border:1px solid var(--pd-sub-border); }
 .pd-app-icon { display:flex; padding:10px; border-radius:12px; background:var(--cb-accent-t); color:var(--cb-accent); }
 .pd-policy-row { border-radius:16px; padding:15px; }
 .pd-policy-danger { background:var(--cb-red-t, rgba(220,38,38,.08)); border-color:transparent; }
-.pd-danger-name { color:var(--cb-red); }
+.pd-danger-name { color:var(--cb-text); }
 .pd-force-btn { flex:none; padding:10px 18px; border:0; border-radius:999px; background:var(--cb-fill); color:var(--cb-text-2); font:inherit; font-weight:700; cursor:pointer; box-shadow:none; transition:background-color .25s ease, color .25s ease, opacity .25s ease, transform .25s ease; }
 .pd-force-btn:hover, .pd-force-btn:active { background:var(--cb-red); color:#fff; box-shadow:none; }
 .pd-force-btn:disabled { opacity:.45; cursor:not-allowed; }
@@ -1194,12 +1205,8 @@
 	transition-delay: 0s;
 }
 .pd-tab-active, .pd-group-tab-active {
-	border-color: var(--cb-border-strong);
-	box-shadow: 0 1px 4px rgba(15, 23, 42, .14);
-}
-:root[data-darkmode="true"] .pd-tab-active,
-:root[data-darkmode="true"] .pd-group-tab-active {
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+	border-color: var(--cb-seg-glass-edge);
+	box-shadow: var(--cb-seg-glass-shadow);
 }
 
 /* unified segmented corner spec: outer and selected inner are concentric pills */
@@ -1208,9 +1215,9 @@
 .pd-search { border-radius: 999px; }
 
 /* internet info strict effect parity */
-.pd-tile-proto .pd-tile-value { color: var(--cb-green); }
+.pd-tile-proto .pd-tile-value { color: var(--cb-text); }
 .pd-tile-proto .pd-tile-sub { margin-top: 4px; }
-.pd-lat-badge { padding: 2px 9px; border-radius: 7px; background: rgba(34,197,94,.16); color: var(--cb-green); font-weight: 750; }
+.pd-lat-badge { padding: 2px 9px; border-radius: 7px; background: rgba(34,197,94,.16); color: var(--cb-text); font-weight: 750; }
 .pd-lat-none { background: var(--cb-fill-2); color: var(--cb-text-3); }
 .pd-tile-latency .pd-tile-value { display: flex; align-items: center; justify-content: space-between; }
 .pd-tile-side { color: var(--cb-text-3); font-size: 12px; font-weight: 400; }
@@ -1313,8 +1320,10 @@
 .pd-drawer-brand .pd-avatar { width: 44px; height: 44px; }
 
 /* ----- weather & environment (above internet information) -----
-   Big card stays still; inner small modules share the pd-hover lift.
-   Scene themes + particles come from the supplied design. */
+   Inner small blocks lift on hover (left current conditions,
+   metric tiles, hourly/daily mini cards); the big card and the
+   forecast sheet itself stay still.
+   Scene themes + particles from design. */
 .pd-weather-card .pd-card-title .pd-icon { color: var(--cb-orange); }
 .pd-weather-tools { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pd-weather-refresh {
@@ -1325,7 +1334,7 @@
 	box-shadow: none; cursor: pointer;
 	transition: color .25s ease, border-color .25s ease, background-color .25s ease;
 }
-.pd-weather-refresh:hover { color: var(--cb-accent); border-color: var(--cb-accent); }
+.pd-weather-refresh:hover { color: var(--cb-text); border-color: var(--cb-accent); }
 .pd-weather-refresh.is-spinning svg { animation: pd-spin .75s linear infinite; }
 @keyframes pd-spin { to { transform: rotate(360deg); } }
 .pd-weather-body {
@@ -1428,6 +1437,20 @@
 	box-shadow: inset 0 1px 0 rgba(165, 180, 252, .25), 0 12px 30px -12px rgba(3, 7, 18, .7);
 	text-shadow: 0 1px 3px rgba(15, 23, 42, .24);
 }
+/* weather hover lift: inner small blocks only (left current
+ * conditions here; metric + hourly/daily mini cards below) */
+@media (hover: hover) {
+	.pd-weather-now:hover {
+		transform: translateY(-2px) scale(1.01);
+		box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 16px 32px -14px rgba(15, 23, 42, .45);
+	}
+	.pd-weather-stat:hover, .pd-weather-hour-item:hover,
+	.pd-weather-day-card:hover {
+		transform: translateY(-2px) scale(1.01);
+		border-color: rgba(255, 255, 255, .55);
+		box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 16px 32px -14px rgba(15, 23, 42, .45);
+	}
+}
 .pd-weather-fx { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 /* Outgoing scene (previous gradient + fx node, animations still
  * running) crossfades over the new scene on a theme switch; the
@@ -1521,7 +1544,7 @@
 	transition: color .25s ease, border-color .25s ease, background-color .25s ease, transform .25s ease;
 }
 :root[data-darkmode="true"] .pd-weather-now-loc { background: rgba(255, 255, 255, .08); }
-.pd-weather-now-loc:hover { border-color: var(--cb-accent); color: var(--cb-accent); background: var(--cb-accent-t); transform: translateY(-1px); }
+.pd-weather-now-loc:hover { border-color: var(--cb-accent); color: var(--cb-text); background: var(--cb-accent-t); }
 .pd-weather-now-loc .pd-icon svg { width: 13px; height: 13px; color: var(--cb-accent); }
 .pd-weather-now-loc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pd-weather-loc-caret { color: var(--cb-text-3); font-size: 11px; }
@@ -1560,6 +1583,7 @@
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 12px 28px -14px rgba(15, 23, 42, .45);
 	text-shadow: 0 1px 3px rgba(15, 23, 42, .22);
 	border: 1px solid var(--pd-wx-line);
+	transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
 }
 .pd-weather-stat > :not(.pd-stat-fx) { position: relative; z-index: 2; }
 .pd-stat-fx { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
@@ -1603,17 +1627,10 @@
 	background: var(--pd-wx-chip); border: 1px solid var(--pd-wx-line); text-align: center;
 	transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease, background-color .25s ease;
 }
-@media (hover: hover) {
-	.pd-weather-hour-item:hover, .pd-weather-day-card:hover {
-		transform: translateY(-2px) scale(1.01);
-		border-color: var(--cb-border-strong);
-		box-shadow: 0 8px 18px -10px rgba(15, 23, 42, .25);
-	}
-}
 .pd-weather-hour-item.is-now { background: var(--cb-accent-t); border-color: rgba(79, 91, 234, .30); }
 .pd-hour-head { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .pd-weather-hour-time { font-size: 12px; font-weight: 750; color: var(--cb-text); line-height: 1.2; }
-.pd-weather-hour-item.is-now .pd-weather-hour-time { color: var(--cb-accent); }
+.pd-weather-hour-item.is-now .pd-weather-hour-time { color: var(--cb-text); }
 .pd-hour-period { font-size: 10px; color: var(--cb-text-3); font-weight: 500; }
 .pd-hour-mid { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 2px; }
 .pd-hour-cond {
@@ -1628,7 +1645,7 @@
 	width: calc(100% - 4px); padding: 2px 5px; border-radius: 999px;
 	font-size: 10px; font-weight: 650; line-height: 1.35; white-space: nowrap;
 }
-.pd-hour-pill.is-rain { background: var(--cb-blue-t); color: var(--cb-blue); }
+.pd-hour-pill.is-rain { background: var(--cb-blue-t); color: var(--cb-text); }
 .pd-hour-pill.is-wind { background: var(--cb-fill); color: var(--cb-text-2); }
 .pd-weather-daily {
 	display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1638,15 +1655,15 @@
 	display: flex; flex-direction: column; align-items: center; justify-content: space-between;
 	gap: 6px; padding: 10px 6px; border-radius: 12px;
 	background: var(--pd-wx-chip); border: 1px solid var(--pd-wx-line); text-align: center;
-	transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+	transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease, background-color .25s ease;
 }
 .pd-weather-day-card.is-today { background: var(--cb-accent-t); border-color: rgba(79, 91, 234, .28); }
 .pd-weather-day-head { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .pd-weather-day-name { font-size: 12px; font-weight: 750; color: var(--cb-text); }
-.pd-weather-day-card.is-today .pd-weather-day-name { color: var(--cb-accent); }
+.pd-weather-day-card.is-today .pd-weather-day-name { color: var(--cb-text); }
 .pd-weather-day-date { font-family: var(--cb-mono); font-size: 10px; color: var(--cb-text-3); line-height: 1.1; }
 .pd-weather-day-lunar { display: inline-block; margin-top: 1px; padding: 1px 6px; border-radius: 999px; background: var(--cb-fill); font-size: 9.5px; font-weight: 600; color: var(--cb-text-2); line-height: 1.25; white-space: nowrap; }
-.pd-weather-day-lunar.is-lunar-first { background: var(--cb-accent-t); color: var(--cb-accent); font-weight: 700; }
+.pd-weather-day-lunar.is-lunar-first { background: var(--cb-accent-t); color: var(--cb-text); font-weight: 700; }
 .pd-weather-day-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .pd-weather-day-cond { font-size: 10.5px; font-weight: 600; color: var(--cb-text-2); white-space: nowrap; }
 .pd-weather-day-foot { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0 4px; }
@@ -1679,11 +1696,11 @@
 .pd-weather-body[data-weather-theme] .pd-weather-hour-item.is-now,
 .pd-weather-body[data-weather-theme] .pd-weather-day-card.is-today { background: rgba(255, 255, 255, .27); border-color: rgba(255, 255, 255, .55); }
 .pd-weather-body[data-weather-theme] .pd-weather-hour-item.is-now .pd-weather-hour-time,
-.pd-weather-body[data-weather-theme] .pd-weather-day-card.is-today .pd-weather-day-name { color: #fde047; }
-.pd-weather-body[data-weather-theme] .pd-hour-pill.is-rain { background: rgba(255, 255, 255, .2); color: #e0f2fe; }
+.pd-weather-body[data-weather-theme] .pd-weather-day-card.is-today .pd-weather-day-name { color: #ffffff; }
+.pd-weather-body[data-weather-theme] .pd-hour-pill.is-rain { background: rgba(255, 255, 255, .2); color: #ffffff; }
 .pd-weather-body[data-weather-theme] .pd-hour-pill.is-wind { background: rgba(255, 255, 255, .18); color: rgba(255, 255, 255, .92); }
 .pd-weather-body[data-weather-theme] .pd-weather-day-lunar { background: rgba(255, 255, 255, .2); color: rgba(255, 255, 255, .92); }
-.pd-weather-body[data-weather-theme] .pd-weather-day-lunar.is-lunar-first { background: rgba(253, 224, 71, .3); color: #fef08a; }
+.pd-weather-body[data-weather-theme] .pd-weather-day-lunar.is-lunar-first { background: rgba(253, 224, 71, .3); color: #ffffff; }
 .pd-weather-body[data-weather-theme] .pd-weather-bar-track { background: rgba(255, 255, 255, .28); }
 .pd-weather-body[data-weather-theme] .pd-weather-ico { color: #ffffff; }
 .pd-weather-body[data-weather-theme] .pd-weather-ico-sunny,
@@ -1706,8 +1723,12 @@
 	font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
 	transition: color .25s ease, border-color .25s ease, background-color .25s ease, transform .25s ease;
 }
-.pd-city-preset-btn:hover { border-color: var(--cb-border-strong); transform: translateY(-1px); }
-.pd-city-preset-btn.is-active { border-color: var(--cb-accent); background: var(--cb-accent-t); color: var(--cb-accent); }
+.pd-city-preset-btn:hover { border-color: var(--cb-border-strong); }
+.pd-city-preset-btn.is-active { border-color: var(--cb-accent); background: var(--cb-accent-t); color: var(--cb-text); }
+/* drawer buttons never move on hover/active: the 1-2px lift made
+ * them jitter at the cursor edge (hover lost -> drop -> hover …) */
+.pd-drawer button:hover, .pd-drawer button:active,
+.pd-drawer .pd-hover:hover, .pd-weather-now-loc:active { transform: none; }
 @media (max-width: 1160px) {
 	.pd-weather-body { grid-template-columns: 1fr 1fr; }
 	.pd-weather-forecast { grid-column: span 2; }
@@ -1734,11 +1755,13 @@
 	.pd-weather-ico svg, .pd-weather-scene-fade {
 		animation: none;
 	}
-	.pd-weather-hour-item, .pd-weather-day-card, .pd-city-preset-btn,
-	.pd-weather-now-loc { transition: none; }
+	.pd-weather-now, .pd-weather-stat, .pd-weather-hour-item, .pd-weather-day-card,
+	.pd-city-preset-btn, .pd-weather-now-loc { transition: none; }
 	.pd-weather-scene-fade { opacity: 0; }
+	.pd-weather-now:hover, .pd-weather-stat:hover,
 	.pd-weather-hour-item:hover, .pd-weather-day-card:hover,
-	.pd-city-preset-btn:hover, .pd-weather-now-loc:hover { transform: none; }
+	.pd-city-preset-btn:hover,
+	.pd-weather-now-loc:hover { transform: none; }
 }
 @media print {
 	.pd-weather-tools { display: none !important; }

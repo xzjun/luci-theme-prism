@@ -41,11 +41,6 @@ const callSetAppearance = rpc.declare({
 	params: [ 'action', 'mode', 'city', 'opacity' ],
 	expect: { '': {} }, reject: true
 });
-const callSetSimpleMenu = rpc.declare({
-	object: 'luci.prism_update', method: 'set_simple_menu',
-	params: [ 'action', 'common', 'system' ],
-	expect: { '': {} }, reject: true
-});
 
 const mapRpcError = (err) => {
 	const msg = String(err && (err.message || err.code || err) || '');
@@ -304,7 +299,12 @@ return baseclass.extend({
 		}
 
 		C.initShell({
-			logoutUrl: known[root.name + '/logout'] ? L.url(root.name, 'logout') : null,
+			/* reboot + log out capsule on every authenticated page
+			   (initShell runs from the global header/footer shell):
+			   stock LuCI routes, not gated on the menu tree listing
+			   them, so no page can end up without the capsule */
+			logoutUrl: L.url(root.name, 'logout'),
+			rebootUrl: L.url(root.name, 'system', 'reboot'),
 			language: this.language,
 			/* toolbar appearance capsule persists to UCI and mirrors
 			   to the login page (one shared value, every device) */
@@ -322,31 +322,7 @@ return baseclass.extend({
 			root: root.name,
 			categories: categories,
 			activePath: L.env.dispatchpath,
-			url: (p) => L.url(p),
-			simpleMenuAttr: (app && app.dataset && app.dataset.simpleMenu) || '',
-			saveSimpleMenu: (cfg) => {
-				const s = C.simpleMenu.serialize(cfg);
-				return callSetSimpleMenu('set', s.common, s.system).then((res) => {
-					if (res && res.error) {
-						const err = new Error(res.error);
-						err.code = res.error;
-						throw err;
-					}
-					if (app && app.dataset)
-						app.dataset.simpleMenu = C.simpleMenu.encodeAttr(cfg);
-					return res;
-				}, mapRpcError);
-			},
-			resetSimpleMenu: () => callSetSimpleMenu('reset', '', '').then((res) => {
-				if (res && res.error) {
-					const err = new Error(res.error);
-					err.code = res.error;
-					throw err;
-				}
-				if (app && app.dataset)
-					delete app.dataset.simpleMenu;
-				return res;
-			}, mapRpcError)
+			url: (p) => L.url(p)
 		});
 
 		/* toolbar title: Category › Page */

@@ -44,7 +44,7 @@ input:where([type="submit"], [type="button"], [type="reset"]) {
 button:where(:not([class*="cb-"])):hover,
 input:where([type="submit"], [type="button"], [type="reset"]):hover {
 	--btn-ring: var(--cb-accent);
-	--btn-fg: var(--cb-accent-strong);
+	--btn-fg: var(--cb-text);
 }
 .btn:active,
 .cbi-button:active,
@@ -70,7 +70,7 @@ input:where([type="submit"], [type="button"], [type="reset"]):focus-visible { ou
 .cbi-button-fieldadd,
 .btn.success {
 	--btn-bg: var(--cb-green-t);
-	--btn-fg: var(--cb-green);
+	--btn-fg: var(--cb-text);
 	--btn-ring: transparent;
 }
 .cbi-button-positive:hover,
@@ -78,7 +78,7 @@ input:where([type="submit"], [type="button"], [type="reset"]):focus-visible { ou
 .cbi-button-fieldadd:hover,
 .btn.success:hover {
 	--btn-ring: var(--cb-green);
-	--btn-fg: var(--cb-green);
+	--btn-fg: var(--cb-text);
 }
 
 .cbi-button-negative,
@@ -90,7 +90,7 @@ input:where([type="submit"], [type="button"], [type="reset"]):focus-visible { ou
 .btn.danger,
 .btn.error {
 	--btn-bg: var(--cb-red-t);
-	--btn-fg: var(--cb-red);
+	--btn-fg: var(--cb-text);
 	--btn-ring: transparent;
 }
 .cbi-button-negative:hover,
@@ -102,7 +102,7 @@ input:where([type="submit"], [type="button"], [type="reset"]):focus-visible { ou
 .btn.danger:hover,
 .btn.error:hover {
 	--btn-ring: var(--cb-red);
-	--btn-fg: var(--cb-red);
+	--btn-fg: var(--cb-text);
 }
 
 .cbi-button-action,
@@ -111,7 +111,7 @@ input:where([type="submit"], [type="button"], [type="reset"]):focus-visible { ou
 .cbi-button-link,
 .cbi-button-download {
 	--btn-bg: var(--cb-accent-t);
-	--btn-fg: var(--cb-accent-strong);
+	--btn-fg: var(--cb-text);
 	--btn-ring: transparent;
 }
 
@@ -178,7 +178,7 @@ input:where([type="submit"], [type="button"], [type="reset"]):focus-visible { ou
 .cbi-page-actions .cbi-button-apply + .cbi-button-save:hover,
 .cbi-page-actions .cbi-button-negative + .cbi-button-save:hover {
 	--btn-bg: var(--cb-btn-bg);
-	--btn-fg: var(--cb-accent-strong);
+	--btn-fg: var(--cb-text);
 	--btn-ring: var(--cb-accent);
 }
 

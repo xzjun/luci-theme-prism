@@ -168,10 +168,6 @@ msgstr "すべて"
 msgid "All clients"
 msgstr "すべてのクライアント"
 
-#: htdocs/luci-static/prism/prism.js
-msgid "All settings"
-msgstr "すべての設定"
-
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Another update operation is running."
 msgstr "別の更新処理が実行中です。"
@@ -308,10 +304,6 @@ msgstr "更新を確認しています…"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
 msgstr "Prism ダッシュボードに表示するモジュールとその順序を選択します。このブラウザーに保存されます。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
-msgstr "シンプルモードのサイドバーに表示するページと並び順を設定します。設定はルーターに保存され、デバイス間およびファームウェア更新後も維持されます。"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
@@ -509,7 +501,6 @@ msgid "Customize panel"
 msgstr "パネルをカスタマイズ"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Customize simple menu"
 msgstr "シンプルメニューをカスタマイズ"
 
@@ -545,10 +536,6 @@ msgstr "デフォルトゲートウェイ"
 #: htdocs/luci-static/prism/topology.js
 msgid "Default route"
 msgstr "デフォルトルート"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Default simple menu restored."
-msgstr "デフォルトのシンプルメニューに戻しました。"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1410,9 +1397,11 @@ msgstr "プリセット"
 msgid "Printer"
 msgstr "プリンター"
 
-#: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
+msgid "Prism"
+msgstr "Prism"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Dashboard"
 msgstr "Prism ダッシュボード"
 
@@ -1443,10 +1432,6 @@ msgstr "プライベート"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Private / randomised MAC"
 msgstr "プライベート／ランダム化 MAC"
-
-#: htdocs/luci-static/prism/prism.js
-msgid "Pro"
-msgstr "プロ"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Pro mode"
@@ -1631,14 +1616,6 @@ msgstr "ログインカードの背後に表示されます。デフォルトで
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
 msgstr "サイドバー、ログインページ、概要ページ、ブラウザーのアイコンに表示されます。256 KB までの PNG、JPEG、WebP、GIF、SVG に対応しています。128 × 128 ピクセル以上の正方形の画像がおすすめです。ロゴはテーマの更新や設定を保持したファームウェア更新でも保持されます。"
 
-#: htdocs/luci-static/prism/prism.js
-msgid "Simple"
-msgstr "シンプル"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Simple menu"
-msgstr "シンプルメニュー"
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Simulated preview data"
 msgstr "プレビュー用シミュレーションデータ"
@@ -1763,10 +1740,6 @@ msgstr "都市または定位モードを切替"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the panel."
 msgstr "パネルをカスタマイズするには Prism テーマに切り替えてください。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Switch to Prism theme to customize the simple menu."
-msgstr "シンプルメニューをカスタマイズするには Prism テーマに切り替えてください。"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
@@ -1990,14 +1963,6 @@ msgstr "Prism をホームページにする"
 #: htdocs/luci-static/prism/prism.js
 msgid "Used"
 msgstr "使用中"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using a custom simple menu."
-msgstr "カスタムのシンプルメニューを使用中です。"
-
-#: htdocs/luci-static/resources/view/system/prism-update.js
-msgid "Using the default simple menu."
-msgstr "デフォルトのシンプルメニューを使用中です。"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "UV %d %s"

@@ -20,7 +20,7 @@ body {
 	font-feature-settings: "kern";
 }
 
-a { color: var(--cb-accent); text-decoration: none; }
+a { color: var(--cb-text); text-decoration: none; }
 /* :where() keeps hover underline at class specificity, so button-like links
    can opt out without !important */
 :where(a):hover { text-decoration: underline; text-underline-offset: 2px; }

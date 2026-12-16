@@ -102,7 +102,7 @@ input[type="file"]::file-selector-button {
 .cbi-value-error input,
 .cbi-dropdown.cbi-input-invalid {
 	border-color: var(--cb-red) !important;
-	color: var(--cb-red) !important;
+	color: var(--cb-text) !important;
 }
 .cbi-input-invalid:focus { box-shadow: 0 0 0 3.5px var(--cb-red-t) !important; }
 
