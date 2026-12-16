@@ -622,6 +622,7 @@ test('dashboard drag sorting previews module and section order, cancels safely a
 			await page.setViewportSize({ width: 390, height: 844 });
 			await page.click('.cb-customize-btn');
 			await page.waitForSelector('.cb-sheet.show');
+			await page.waitForTimeout(400); /* let the bottom-sheet slide-in finish before measuring rows */
 			await drag(row('tiles:uptime'), row('tiles:devices'));
 			assert.ok((await panels()).indexOf('tile:uptime') < (await panels()).indexOf('tile:devices'));
 			assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'left handles fit the phone layout');

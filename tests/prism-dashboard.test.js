@@ -807,6 +807,11 @@ test('module switches/order: shared panel drawer, dashboard toolbar + settings e
 	assert.match(engine, /getAnimations\(\)\.forEach\(\(a\) => a\.cancel\(\)\)/,
 		'sibling FLIP cancels in-flight animations before measuring');
 	assert.match(engine, /settleX/, 'ghost settles into its slot on drop');
+	assert.match(engine, /removeAttribute\(attr\)/, 'ghost strips row identity attributes');
+	assert.match(engine, /suppressNextClick\(viaEscape\)/,
+		'drag click is suppressed at pointer-up, not after the settle animation');
+	assert.match(engine, /armExpiry = \(\) => setTimeout\(cleanup, 50\)/,
+		'click suppressor expires quickly so it cannot eat the next genuine click');
 	assert.doesNotMatch(engine, /cb-dashmod-move/, 'no up/down arrow buttons in the drawer');
 	assert.match(engine, /cb-sheet-scrim/, 'drawer has a scrim');
 	const css = read('styles/20-prism-dashboard.css');

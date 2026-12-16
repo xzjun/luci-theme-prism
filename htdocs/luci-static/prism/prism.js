@@ -1419,7 +1419,11 @@
 	 * Physical pointer drag-to-reorder engine (shared by the customizer
 	 * drawer and Simple sidebar long-press reorder)
 	 * ------------------------------------------------------------------ */
+	/* a dropped drag whose ghost settle animation is still playing;
+	 * starting a new drag fast-forwards it so ghosts never stack */
+	let settleFlush = null;
 	function startSortableDrag(opts) {
+		if (settleFlush) settleFlush();
 		const item = opts.item;
 		const itemRect = item.getBoundingClientRect();
 		const grabOffsetY = (opts.grabY != null ? opts.grabY : opts.startY) - itemRect.top;
@@ -1443,7 +1447,11 @@
 		let rafId = 0;
 
 		const ghost = item.cloneNode(true);
-		ghost.removeAttribute('id');
+		/* the ghost is a visual clone only: strip identity attributes so
+		 * it never duplicates the real row for selectors/queries while
+		 * the settle animation is still playing */
+		[ghost, ...ghost.querySelectorAll('[id]')].forEach((el) => el.removeAttribute('id'));
+		['data-row-key', 'data-rel', 'data-sec-key', 'data-menu-rel', 'data-panel-key'].forEach((attr) => ghost.removeAttribute(attr));
 		ghost.setAttribute('aria-hidden', 'true');
 		ghost.classList.remove('cb-nav-pressing');
 		ghost.classList.add('cb-drag-ghost');
@@ -1573,9 +1581,11 @@
 		}
 		rafId = requestAnimationFrame(autoScrollTick);
 
-		function finish(cancelled) {
+		function finish(cancelled, viaEscape) {
 			if (ended) return;
 			ended = true;
+			/* suppress the drag's own click now, at pointer-up */
+			suppressNextClick(viaEscape);
 			cancelAnimationFrame(rafId);
 			window.removeEventListener('pointermove', onPointerMove, true);
 			window.removeEventListener('pointerup', onPointerUp, true);
@@ -1584,31 +1594,56 @@
 			window.removeEventListener('contextmenu', preventDefault, true);
 
 			/* settle: glide the ghost into its slot with a slight spring
-			 * overshoot, then hand over (callers repaint on onEnd, which
-			 * used to destroy the drop animation before it could play) */
+			 * overshoot (visual only; hand-over below is immediate) */
 			const finalRect = item.getBoundingClientRect();
-			const done = () => {
-				ghost.remove();
-				item.classList.remove('cb-drag-slot');
-				document.body.classList.remove('cb-dragging');
+			let doneCalled = false;
+			let handedOver = false;
+			let settleTimer = 0;
+			const handOver = () => {
+				if (handedOver) return;
+				handedOver = true;
 				if (typeof opts.onEnd === 'function')
 					opts.onEnd(changed && !cancelled, cancelled);
 			};
+			const done = () => {
+				if (doneCalled) return;
+				doneCalled = true;
+				clearTimeout(settleTimer);
+				if (settleFlush === done) settleFlush = null;
+				ghost.remove();
+				item.classList.remove('cb-drag-slot');
+				document.body.classList.remove('cb-dragging');
+				handOver();
+			};
+			/* the pointer is up: release the caller's drag guard now so
+			 * the next drag/click is not blocked by the settle animation;
+			 * starting that next drag flushes this ghost first */
+			document.body.classList.remove('cb-dragging');
+			/* slot is pointer-events:none; release it now or the same row
+			 * cannot be grabbed again until the settle animation ends */
+			item.classList.remove('cb-drag-slot');
+			if (typeof opts.onFinish === 'function') opts.onFinish();
+			/* hand over at drop, not after the settle animation: saves
+			 * and repaints must not lag the pointer, and the ghost is an
+			 * independent body-level clone that survives caller repaints
+			 * while it glides into place */
+			handOver();
 			if (reducedMotion()) { done(); return; }
+			settleFlush = done;
 			ghost.classList.remove('cb-drag-ghost-lifted');
 			if (cancelled) {
 				ghost.style.transition = 'transform .18s ' + EASE_OUT + ', opacity .18s ' + EASE_OUT;
 				ghost.style.opacity = '0';
 				const cur = ghost.style.transform;
 				ghost.style.transform = cur.replace(/scale\([0-9.]+\)/, 'scale(0.98)');
-				setTimeout(done, 190);
+				settleTimer = setTimeout(done, 190);
 				return;
 			}
 			const settleX = finalRect.left - itemRect.left;
 			const settleY = finalRect.top - itemRect.top;
 			ghost.style.transition = 'transform .26s cubic-bezier(0.22, 1.36, 0.36, 1)';
 			ghost.style.transform = 'translate3d(' + settleX.toFixed(1) + 'px,' + settleY.toFixed(1) + 'px,0) scale(1)';
-			setTimeout(done, 270);
+			settleTimer = setTimeout(done, 270);
 		}
 
 		const preventDefault = (e) => e.preventDefault();
@@ -1633,7 +1668,7 @@
 			if (e.key === 'Escape') {
 				e.preventDefault();
 				e.stopPropagation();
-				finish(true);
+				finish(true, true);
 			}
 		};
 
@@ -1647,7 +1682,12 @@
 	/* shared with the Prism panel settings drawer (prism-update view) */
 	C._startSortableDrag = startSortableDrag;
 
-	function suppressNextClick() {
+	/* Suppress only the click the drag itself produces. That click (if
+	 * the cancelled pointerdown did not already suppress it) fires
+	 * immediately after pointer-up, so expire quickly: a long-lived
+	 * suppressor eats the user's next genuine click. After an Escape
+	 * cancel the pointer is still down, so wait for its release first. */
+	function suppressNextClick(viaEscape) {
 		let cleared = false;
 		const kill = (e) => {
 			e.preventDefault();
@@ -1658,9 +1698,12 @@
 			if (cleared) return;
 			cleared = true;
 			document.removeEventListener('click', kill, true);
+			window.removeEventListener('pointerup', armExpiry, true);
 		};
+		const armExpiry = () => setTimeout(cleanup, 50);
 		document.addEventListener('click', kill, true);
-		setTimeout(cleanup, 400);
+		if (viaEscape) window.addEventListener('pointerup', armExpiry, true);
+		else armExpiry();
 	}
 
 	function bindSidebarLongPressDrag(nav, model, known) {
@@ -1763,7 +1806,6 @@
 						onStart: () => nav.classList.add('cb-nav-reordering'),
 						onMove: () => syncNextCfgFromDom(),
 						onEnd: async (didMove, cancelled) => {
-							suppressNextClick();
 							nav.classList.remove('cb-nav-reordering');
 							if (cancelled || !didMove) {
 								if (cancelled) C.renderNav(model);
@@ -2252,6 +2294,7 @@
 						ghostClass: 'cb-drag-ghost-row',
 						onStart: () => body.classList.add('cb-sheet-dragging'),
 						onMove: () => syncDraftFromDom(),
+						onFinish: () => { activeDrag = null; },
 						onEnd: (didMove, cancelled) => {
 							activeDrag = null;
 							body.classList.remove('cb-sheet-dragging');
@@ -5572,10 +5615,10 @@
 									resetBtn.disabled = L.isDefault(draft);
 									renderLayout(draft, true);
 								},
+								onFinish: () => { activeDrag = null; },
 								onEnd: (_changed, cancelled) => {
 									activeDrag = null;
 									if (cancelled) Object.assign(draft, snapshot);
-									suppressNextClick();
 									// Refresh controls whose callbacks capture row indices and arrays.
 									applyDraft(false);
 								}
