@@ -2587,7 +2587,7 @@
 		}
 
 		function paintWeatherForecast(data) {
-			var box = h('div', { class: 'pd-weather-forecast pd-hover' });
+			var box = h('div', { class: 'pd-weather-forecast' });
 			if (weather.tab === 'hourly') {
 				var hourly = arr(data.hourly).slice(0, 6);
 				var temps = hourly.map(function (it) {
@@ -2818,7 +2818,7 @@
 						])
 					]);
 				weatherNowCache.box = h('div',
-					{ class: 'pd-weather-now pd-hover' }, [
+					{ class: 'pd-weather-now' }, [
 						h('div', {}, [
 							h('div', { class: 'pd-weather-now-top' }, [
 								h('div', { class: 'pd-weather-now-main' }, [

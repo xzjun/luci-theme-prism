@@ -58,24 +58,41 @@ ap=$(printf '%s' "$QUERY_STRING" |
 	sed -n 's/.*\(^\|&\)ap=\([A-Za-z0-9_-]\{1,32\}\).*/\2/p')
 [ -n "$ap" ] || reply '400 Bad Request' 'missing ap name'
 
-# A missing Content-Length means an empty body, not a bad request:
-# BusyBox wget/uclient-fetch omit the header for empty --post-data,
-# and an empty report is valid (it clears the AP's list). Only a
-# present-but-non-numeric length is malformed.
+# CONTENT_LENGTH is only the Content-Length *header* relayed into
+# the CGI environment (uhttpd proc_header_env). uclient-fetch --
+# the only sender on a stock AP, and what its wget symlink runs --
+# always POSTs with "Transfer-Encoding: chunked" and no
+# Content-Length at all (uclient-http.c send_headers). uhttpd
+# de-chunks and relays the body on stdin, closing it at the
+# terminal chunk, but CONTENT_LENGTH stays unset: trusting it
+# (head -c 0) read an empty body every time, so a good 8-station
+# report stored an empty list (r6) / 400 count-mismatch (r7),
+# while an empty n=0 report looked fine. So: a present positive
+# length bounds the read (curl); a missing/zero length means
+# "chunked or empty", and the body is read to stdin EOF, capped
+# at max_bytes+1 so an oversize body is still a 413, not a
+# memory/disk fill. Only a non-numeric length is malformed.
 case "$CONTENT_LENGTH" in
-	'') CONTENT_LENGTH=0 ;;
+	''|0) read_limit=$((max_bytes + 1)) ;;
 	*[!0-9]*) reply '400 Bad Request' 'bad length' ;;
+	*)
+		[ "$CONTENT_LENGTH" -le "$max_bytes" ] ||
+			reply '413 Payload Too Large' 'too large'
+		read_limit=$CONTENT_LENGTH
+		;;
 esac
-[ "$CONTENT_LENGTH" -le "$max_bytes" ] ||
-	reply '413 Payload Too Large' 'too large'
 
 mkdir -p "$report_dir" 2>/dev/null || reply '500 Internal Server Error' 'state'
 chmod 755 "$report_dir" 2>/dev/null || :
 
 tmp="$report_dir/.$ap.tmp.$$"
 trap 'rm -f "$tmp" "$tmp.raw"' EXIT INT TERM
-head -c "$CONTENT_LENGTH" > "$tmp.raw" ||
+head -c "$read_limit" > "$tmp.raw" ||
 	reply '500 Internal Server Error' 'state'
+raw_bytes=$(wc -c < "$tmp.raw")
+set -- $raw_bytes; raw_bytes=${1:-0}
+[ "$raw_bytes" -le "$max_bytes" ] ||
+	reply '413 Payload Too Large' 'too large'
 {
 	printf '#at=%s ap=%s\n' "$(date +%s)" "$ap"
 	head -n "$max_stations" "$tmp.raw" |

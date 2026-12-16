@@ -1026,6 +1026,28 @@ test('ap-report CGI requires the token and validates every line', () => {
 	assert.match(run({ HTTP_AUTHORIZATION:
 		'Bearer testtoken0123456789abcdef', CONTENT_LENGTH: 'junk' }, ''),
 		/400 Bad Request/, 'non-numeric Content-Length still rejected');
+	/* uclient-fetch (the only sender on a stock AP; its wget is a
+	 * symlink to it) always POSTs chunked with NO Content-Length
+	 * header, so uhttpd leaves CONTENT_LENGTH unset while relaying
+	 * the de-chunked body on stdin. Trusting CONTENT_LENGTH read
+	 * an empty body: real device collect=8, stored list empty,
+	 * then 400 count mismatch once &n= was declared. The CGI must
+	 * read stdin to EOF (capped) when the length is missing/zero. */
+	assert.match(run({ HTTP_AUTHORIZATION:
+		'Bearer testtoken0123456789abcdef', CONTENT_LENGTH: '',
+		QUERY_STRING: 'ap=xiaomi-ap&n=2' }, body),
+		/200 OK[\s\S]*ok 2/,
+		'chunked body without Content-Length is read from stdin');
+	assert.match(run({ HTTP_AUTHORIZATION:
+		'Bearer testtoken0123456789abcdef', CONTENT_LENGTH: '0',
+		QUERY_STRING: 'ap=xiaomi-ap&n=2' }, body),
+		/200 OK[\s\S]*ok 2/,
+		'zero Content-Length with a chunked body is read from stdin');
+	assert.match(run({ HTTP_AUTHORIZATION:
+		'Bearer testtoken0123456789abcdef', CONTENT_LENGTH: '' },
+		'x'.repeat(65537)),
+		/413 Payload Too Large/,
+		'oversize chunked body still capped, not stored');
 	/* a non-empty body with zero valid lines is a mangled payload,
 	 * not zero stations: reject it and keep the previous list
 	 * instead of flipping every client to wired */

@@ -840,6 +840,13 @@ test('weather module sits above internet information with real-data honesty', ()
 	assert.match(css, /\.pd-weather-ico svg \{[^}]*animation: pd-ico-bob 3\.6s/, 'every forecast icon bobs on the shared rhythm');
 	assert.match(dash, /weatherForecastCache/, 'forecast node cached so icon phase survives scene switches');
 	assert.match(dash, /weatherMetricsCache/, 'metrics node cached so stat fx phase survives');
+	assert.ok(!dash.includes('pd-weather-forecast pd-hover'),
+		'forecast big panel has no hover lift; inner hour/day cards keep theirs');
+	assert.ok(!dash.includes('pd-weather-now pd-hover'),
+		'current-conditions big panel has no hover lift');
+	assert.match(css, /\.pd-weather-hour-item:hover, \.pd-weather-day-card:hover \{[^}]*translateY\(-2px\) scale\(1\.01\)/,
+		'inner forecast cards keep the hover lift');
+	assert.match(dash, /pd-weather-stat pd-hover/, 'metric small cards keep pd-hover');
 	assert.ok(!dash.includes('whiteCloudGrad'),
 		'cloud fill has no fixed gradient id');
 	const preview = read('preview/dashboard.html');
