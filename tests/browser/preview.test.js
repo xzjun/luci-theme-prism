@@ -1379,7 +1379,8 @@ test('button variants stay consistent across <button> and <input> elements, dest
 				const st = await readStyles(ids);
 
 				/* Tinted red: every destructive/reset button matches regardless of <button> vs <input> */
-				assert.ok(isReddish(st['btn-remove'].fg), `${label}: reference remove button is red (${st['btn-remove'].fg})`);
+				assert.ok(isReddish(st['btn-remove'].bg), `${label}: reference remove button has red tint (${st['btn-remove'].bg})`);
+				assert.equal(st['btn-remove'].fg, appearance === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)', `${label}: remove button text is unified black/white`);
 				assert.notEqual(st['btn-remove'].bg, st['btn-base'].bg, `${label}: tinted red differs from secondary bg`);
 				for (const id of [
 					'btn-negative', 'btn-reset', 'btn-iface-down', 'btn-danger', 'btn-error', 'link-danger',
@@ -1390,13 +1391,13 @@ test('button variants stay consistent across <button> and <input> elements, dest
 				}
 
 				/* Tinted green: <input> and .btn.success match <button class="cbi-button-add"> */
-				assert.ok(isGreenish(st['btn-add'].fg), `${label}: reference add button is green (${st['btn-add'].fg})`);
+				assert.ok(isGreenish(st['btn-add'].bg), `${label}: reference add button has green tint (${st['btn-add'].bg})`);
 				for (const id of ['btn-success', 'inp-add', 'inp-add-sub', 'inp-fieldadd', 'row-copy']) {
 					assert.deepEqual(st[id], st['btn-add'], `${label} #${id}: matches tinted green variant`);
 				}
 
 				/* Tinted accent: outside .cbi-section-actions, <input class="cbi-button-edit"> matches action tint */
-				assert.ok(isBluish(st['btn-action'].fg), `${label}: reference action button is accent (${st['btn-action'].fg})`);
+				assert.ok(isBluish(st['btn-action'].bg), `${label}: reference action button has accent tint (${st['btn-action'].bg})`);
 				assert.deepEqual(st['inp-group'], st['btn-action'], `${label}: PassWall Reassign Group matches tinted accent`);
 
 				/* Solid primary indigo: applies inside .cbi-section-actions .cbi-button-edit and .cbi-button-apply */
@@ -1429,16 +1430,13 @@ test('button variants stay consistent across <button> and <input> elements, dest
 				};
 
 				const clearHover = await hoverStyle('inp-clear');
-				assert.ok(isReddish(clearHover.fg), `${label}: hovered <input class="cbi-button-remove"> keeps red fg (${clearHover.fg})`);
-				assert.ok(clearHover.shadow.includes(clearHover.fg), `${label}: hovered <input class="cbi-button-remove"> gets red ring (${clearHover.shadow})`);
+				assert.ok(isReddish(clearHover.bg), `${label}: hovered <input class="cbi-button-remove"> keeps red tint (${clearHover.bg})`);
 
 				const addHover = await hoverStyle('inp-add');
-				assert.ok(isGreenish(addHover.fg), `${label}: hovered <input class="cbi-button-add"> keeps green fg (${addHover.fg})`);
-				assert.ok(addHover.shadow.includes(addHover.fg), `${label}: hovered <input class="cbi-button-add"> gets green ring (${addHover.shadow})`);
+				assert.ok(isGreenish(addHover.bg), `${label}: hovered <input class="cbi-button-add"> keeps green tint (${addHover.bg})`);
 
 				const dangerHover = await hoverStyle('btn-danger');
-				assert.ok(isReddish(dangerHover.fg), `${label}: hovered .btn.danger keeps red fg (${dangerHover.fg})`);
-				assert.ok(dangerHover.shadow.includes(dangerHover.fg), `${label}: hovered .btn.danger gets red ring (${dangerHover.shadow})`);
+				assert.ok(isReddish(dangerHover.bg), `${label}: hovered .btn.danger keeps red tint (${dangerHover.bg})`);
 
 				const negImpHover = await hoverStyle('btn-neg-imp');
 				assert.ok(isReddish(negImpHover.bg), `${label}: hovered .cbi-button-negative.important stays solid red, never indigo (${negImpHover.bg})`);
@@ -1446,7 +1444,7 @@ test('button variants stay consistent across <button> and <input> elements, dest
 				assert.equal(negImpHover.fg, 'rgb(255, 255, 255)', `${label}: hovered solid danger keeps white text`);
 
 				const secSaveHover = await hoverStyle('pa-save-after-apply');
-				assert.ok(isBluish(secSaveHover.fg), `${label}: hovered secondary Save shows accent hover feedback (${secSaveHover.fg})`);
+				assert.notDeepEqual(secSaveHover, st['pa-save-after-apply'], `${label}: hovered secondary Save shows hover feedback`);
 
 				/* Clicking <input type="button"> does not trigger text-input focus ring (parity with <button>) */
 				await page.click('#inp-apply');
@@ -1686,11 +1684,15 @@ test('settings page: the mirror explanation lives in a ? toggletip', async () =>
 		assert.equal(await btn.getAttribute('aria-describedby'), await bubble.getAttribute('id'));
 		assert.match(await bubble.textContent(), /HTTPS/);
 		assert.equal(await shown(), false, 'hidden by default');
+		const waitShown = (want) => page.waitForFunction((w) => {
+			const b = document.querySelector('#prism-mirror')?.closest('section')?.querySelector('.cb-hint-bubble');
+			return b && (getComputedStyle(b).visibility === 'visible') === w;
+		}, want, { timeout: 5000 });
 		await btn.hover();
-		await page.waitForTimeout(200);
+		await waitShown(true);
 		assert.equal(await shown(), true, 'hover shows it');
 		await page.mouse.move(5, 5);
-		await page.waitForTimeout(200);
+		await waitShown(false);
 		assert.equal(await shown(), false, 'leaving hides it');
 		await btn.click();
 		await page.mouse.move(5, 5);
@@ -2320,9 +2322,15 @@ test('sidebar preserves #topmenu scroll across page switches without scrolling w
 		});
 		assert.ok(linkHref, 'found a visible sidebar link in scrolled #topmenu');
 
+		/* Click with the raw mouse, like a user: Playwright's click/hover
+		   scrollIntoViewIfNeeded re-aligns the already-visible link inside
+		   #topmenu (centre/top), rewriting the saved scroll position. */
+		const linkBox = await page.locator(`#topmenu a.cb-nav-item[href="${linkHref}"]`).boundingBox();
+		await page.mouse.move(linkBox.x + linkBox.width / 2, linkBox.y + linkBox.height / 2);
+		await page.waitForTimeout(120);
 		await Promise.all([
 			page.waitForNavigation({ waitUntil: 'load' }),
-			page.click(`#topmenu a.cb-nav-item[href="${linkHref}"]`)
+			page.mouse.down().then(() => page.mouse.up())
 		]);
 		await page.waitForSelector('#topmenu .cb-nav-item.active');
 

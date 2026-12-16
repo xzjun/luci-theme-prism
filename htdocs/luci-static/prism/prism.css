@@ -754,6 +754,9 @@ form.inline { display: inline; margin: 0; }
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
+	/* reserve the language capsule height before it mounts, so the nav
+	   viewport does not shrink under the restored scroll position */
+	min-height: 54px;
 	padding: 10px 4px 2px;
 	border-top: 1px solid var(--cb-glass-line);
 	box-shadow: 0 -14px 24px -20px rgba(0, 0, 0, .55);
@@ -1234,6 +1237,9 @@ form.inline { display: inline; margin: 0; }
 @media (max-width: 720px) {
 	.cb-toolbar-btn { padding: 0 9px; }
 	.cb-toolbar-btn span { display: none; }
+	/* reboot/logout capsule + long status badges must wrap, not overflow */
+	.cb-toolbar { flex-wrap: wrap; gap: 8px; padding-right: 16px; }
+	.cb-toolbar > #indicators { margin-left: auto; }
 }
 /* hover outline matches the selected capsule segment (seg-glass edge + shadow) */
 .cb-toolbar-btn:hover { color: var(--cb-text); background: var(--cb-red-t); border-color: var(--cb-seg-glass-edge); box-shadow: var(--cb-seg-glass-shadow); }

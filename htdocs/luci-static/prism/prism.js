@@ -1873,6 +1873,7 @@
 	};
 
 	const navScrollBound = new WeakSet();
+	let navRestoreToken = 0;
 	const navModes = new WeakMap();
 	const navScrollKey = (mode) => 'carbon.navScroll.' + mode;
 	function saveNavScroll(nav) {
@@ -2042,18 +2043,32 @@
 		}
 
 		nav.style.display = '';
-		if (nav.scrollHeight > nav.clientHeight) {
-			const saved = Number(sessionStore.get(navScrollKey(navMode), '0'));
-			nav.scrollTop = Number.isFinite(saved) && saved > 0
-				? clamp(saved, 0, nav.scrollHeight - nav.clientHeight)
-				: 0;
-		}
-		else {
-			nav.scrollTop = 0;
-		}
-		const cur = nav.querySelector('.cb-nav-item.active, .cb-nav-link.active');
-		scrollIntoContainer(nav, cur);
-		saveNavScroll(nav);
+		const savedNavScroll = Number(sessionStore.get(navScrollKey(navMode), '0'));
+		const restoreNavScroll = () => {
+			if (nav.scrollHeight > nav.clientHeight) {
+				nav.scrollTop = Number.isFinite(savedNavScroll) && savedNavScroll > 0
+					? clamp(savedNavScroll, 0, nav.scrollHeight - nav.clientHeight)
+					: 0;
+			}
+			else {
+				nav.scrollTop = 0;
+			}
+			const cur = nav.querySelector('.cb-nav-item.active, .cb-nav-link.active');
+			scrollIntoContainer(nav, cur);
+			saveNavScroll(nav);
+		};
+		restoreNavScroll();
+		/* Group tray/grid transitions (and late CSS) can still be settling
+		   heights on first render, which clamps the restore and then lets
+		   scrollIntoContainer drag it off the saved position. Re-apply the
+		   captured position once layout settles, unless the user scrolled. */
+		const appliedNavScroll = nav.scrollTop;
+		const restoreToken = ++navRestoreToken;
+		setTimeout(() => {
+			if (restoreToken !== navRestoreToken) return;
+			if (Math.abs((nav.scrollTop || 0) - appliedNavScroll) > 2) return;
+			restoreNavScroll();
+		}, 350);
 	};
 
 	/* ------------------------------------------------------------------
