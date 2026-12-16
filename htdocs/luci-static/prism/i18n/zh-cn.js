@@ -376,6 +376,7 @@
 	"Saved. Downloads try the mirror first, then GitHub.": "已保存。下载时先尝试镜像，再使用 GitHub。",
 	"Saved. Downloads use GitHub directly.": "已保存。下载将直接使用 GitHub。",
 	"Saving…": "正在保存…",
+	"Search": "搜索",
 	"Search clients": "搜索客户端",
 	"Search pages or plugins…": "搜索页面或插件…",
 	"Shanghai": "上海市",

@@ -376,6 +376,7 @@
 	"Saved. Downloads try the mirror first, then GitHub.": "Guardado. Las descargas prueban primero el espejo y luego GitHub.",
 	"Saved. Downloads use GitHub directly.": "Guardado. Las descargas usan GitHub directamente.",
 	"Saving…": "Guardando…",
+	"Search": "Buscar",
 	"Search clients": "Buscar clientes",
 	"Search pages or plugins…": "Buscar páginas o complementos…",
 	"Shanghai": "Shanghái",

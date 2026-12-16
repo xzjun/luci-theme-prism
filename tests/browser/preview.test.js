@@ -1702,7 +1702,7 @@ test('settings page: the mirror explanation lives in a ? toggletip', async () =>
 		const box = await bubble.boundingBox();
 		assert.ok(box.x >= 0 && box.x + box.width <= width, `${width}px: bubble inside the window`);
 		await page.mouse.click(5, 5);
-		await page.waitForTimeout(200);
+		await waitShown(false);
 		assert.equal(await shown(), false, 'a click elsewhere closes it');
 		await btn.click();
 		await page.keyboard.press('Escape');

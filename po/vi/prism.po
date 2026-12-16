@@ -1576,6 +1576,10 @@ msgid "Saving…"
 msgstr "Đang lưu…"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Search"
+msgstr "Tìm kiếm"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Search clients"
 msgstr "Tìm máy khách"
 

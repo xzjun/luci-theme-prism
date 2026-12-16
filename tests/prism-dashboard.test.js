@@ -72,10 +72,17 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'thumb slides to the selected segment');
 	assert.match(shellCss, /\.cb-merged-seg-thumb \{[\s\S]{0,300}background: var\(--cb-seg-glass\);[\s\S]{0,300}transition: transform \.38s/,
 		'soft-glass thumb pill slides with a .38s ease');
-	assert.match(shellCss, /\.cb-toolbar > #indicators \{ order: 5; \}/,
-		'refresh indicator sits at the far right of the toolbar');
-	assert.match(shellCss, /\.cb-toolbar > \.cb-toolbar-actions \{ order: 4; \}/,
+	assert.match(shellCss, /\.cb-toolbar > \.cb-github \{ order: 5; \}/,
+		'GitHub icon sits at the far right of the toolbar');
+	assert.match(read('htdocs/luci-static/prism/prism.js'),
+		/github: '<path fill="currentColor" stroke="none" d="M12 \.297c-6\.63/,
+		'GitHub icon is the complete filled mark, not a partial outline');
+	assert.match(shellCss, /\.cb-toolbar > #indicators \{ order: 4; \}/,
+		'refresh indicator sits just left of the GitHub icon');
+	assert.match(shellCss, /\.cb-toolbar > \.cb-toolbar-actions \{ order: 3; \}/,
 		'reboot/log-out capsule sits just left of refresh');
+	assert.match(shellCss, /\.cb-toolbar-btn \{[\s\S]{0,500}text-decoration: none;/,
+		'reboot/log-out links never get the global a:hover underline');
 	assert.match(shellCss, /\.cb-toolbar-actions \{[\s\S]{0,200}padding: 4px;[\s\S]{0,120}border-radius: 999px;[\s\S]{0,60}background: var\(--cb-fill-2\);/,
 		'reboot + log out share one capsule frame');
 	const menuJs = read('htdocs/luci-static/resources/menu-prism.js');
@@ -89,6 +96,9 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'flag capsule segments match toolbar capsule type');
 	assert.match(shellCss, /\.cb-lang-flag-btn\.active \{ color: var\(--cb-text\); font-weight: 700; \}/,
 		'selected language segment is bold like the selected toolbar segment');
+	assert.match(read('htdocs/luci-static/prism/prism.js'),
+		/const ordered = options\.slice\(\)\.sort\([\s\S]{0,200}=== 'zh' \? 0 : 1/,
+		'flag capsule order is fixed: 中文 first, English second');
 	const shellJs = read('htdocs/luci-static/prism/prism.js');
 	assert.match(shellJs, /class: 'cb-crumb-capsule'/,
 		'breadcrumb parts are wrapped in a capsule');
@@ -229,8 +239,16 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 	 * inline display, and the hidden rule must win any cascade */
 	assert.match(view, /document\.getElementById\('prism-merged-settings'\)/,
 		'pane switch looks up the live settings pane');
-	assert.match(view, /pane\.style\.display = on \? '' : 'none';/,
-		'outgoing pane is hidden inline, not by stylesheet alone');
+	assert.match(view, /pane\.style\.setProperty\('display', 'none', 'important'\);/,
+		'outgoing pane is hidden inline !important, not by stylesheet alone');
+	assert.doesNotMatch(view, /if \(paneInitialized && next === activePane\) return;/,
+		'no early return: a desynced visible pane must still switch back');
+	assert.match(view, /querySelectorAll\('#prism-dashboard, #prism-merged-settings'\)/,
+		'every duplicate pane node is toggled, not just the first id match');
+	assert.match(view, /closest\('\.cb-merged-seg-btn\[data-pane\]'\)/,
+		'delegated capsule clicks survive replaced/cloned segment buttons');
+	assert.match(view, /addEventListener\('hashchange'/,
+		'#dashboard/#settings hash changes switch panes too');
 	assert.match(shellCss, /\.cb-merged-pane\[hidden\][^{]*\{ display: none !important; \}/,
 		'hidden merged pane always wins the cascade');
 	const dashCss = read('styles/20-prism-dashboard.css');
@@ -416,11 +434,11 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 	assert.equal(internals.visibleTopologyLeaves(manyLeaves.slice(0, 3), false).collapsible, false);
 	assert.ok(!JSON.stringify(branches).match(/Wired clients|Wireless clients/),
 		'no wired/wireless terminal leaves in the topology');
-	/* client header: title is Clients, an online/offline capsule
-	 * sits right after it (offline lists the inactive devices),
-	 * and all/wired/wireless access tabs stay on the right with
-	 * search; leaf clicks set the internal brand filter on the
-	 * online tab, tab clicks clear it */
+	/* client header: title is Clients; all/wired/wireless and
+	 * online/offline (offline lists the inactive devices) share
+	 * one merged capsule next to search, in that order; leaf
+	 * clicks set the internal brand filter on the online tab,
+	 * tab clicks clear it */
 	const dashSource = read('htdocs/luci-static/prism/dashboard.js');
 	assert.match(dashSource, /\['online', 'offline'\]/,
 		'status capsule is online/offline');
@@ -428,8 +446,13 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 		'access tabs are all/wired/wireless');
 	assert.match(dashSource, /pd-clients-card', t\('Clients'\)/,
 		'clients card title is Clients');
-	assert.match(dashSource, /insertBefore\(statusBar/,
-		'status capsule sits right after the title');
+	assert.match(dashSource, /pd-client-filter-bar/,
+		'access and status tabs share one merged capsule');
+	assert.ok(dashSource.indexOf("['all', 'wired', 'wifi']") <
+		dashSource.indexOf("['online', 'offline']"),
+		'merged capsule order is all/wired/wireless then online/offline');
+	assert.match(dashSource, /pd-client-filter-sep/,
+		'merged capsule halves are split by a divider');
 	assert.match(dashSource, /state\.clientAccess !== 'all'/,
 		'access tabs filter the client list');
 	assert.match(dashSource, /offlineClients = allClients \? allClients\.filter\(function \(c\) \{\s*return !isActiveClient\(c\);/,
@@ -1067,6 +1090,12 @@ test('client search focus shows one frame (the pill), no inner ring', () => {
 		'focused search input has no inner ring');
 	assert.match(css, /\.pd-search:focus-within \{[^}]*box-shadow:/,
 		'focus ring lives on the pill');
+	const dash = read('htdocs/luci-static/prism/dashboard.js');
+	assert.match(dash, /placeholder: t\('Search'\), 'aria-label': t\('Search clients'\)/,
+		'search pill shows only magnifier + Search');
+	assert.match(base[1], /width:\s*64px/, 'compact search pill');
+	assert.match(css, /@media \(min-width: 761px\) \{[\s\S]{0,200}\.pd-clients-card \.pd-card-head \{ flex-wrap: nowrap; \}/,
+		'iPad client header stays on one row');
 });
 
 test('weather module sits above internet information with real-data honesty', () => {

@@ -977,18 +977,18 @@
 	transition: color .2s var(--cb-ease), background .2s var(--cb-ease);
 }
 .cb-github svg { width: 19px; height: 19px; }
-.cb-github:hover { color: var(--cb-accent); background: var(--cb-hover); }
+.cb-github:hover { color: var(--cb-accent); background: var(--cb-hover); text-decoration: none; }
 .cb-github:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
 
-/* top-right order: appearance, Prism capsule, GitHub, the reboot +
-   log-out capsule, then the refresh indicator at the far right.
+/* top-right order: appearance, Prism capsule, the reboot + log-out
+   capsule, the refresh indicator, then GitHub at the far right.
    Flex order (not DOM order) so the dashboard capsule mounting beside
    #indicators later cannot push refresh back into the middle. */
 .cb-toolbar > .cb-appearance { order: 1; }
 .cb-toolbar > .cb-merged-seg, .cb-toolbar > .cb-panel-settings-btn { order: 2; }
-.cb-toolbar > .cb-github { order: 3; }
-.cb-toolbar > .cb-toolbar-actions { order: 4; }
-.cb-toolbar > #indicators { order: 5; }
+.cb-toolbar > .cb-toolbar-actions { order: 3; }
+.cb-toolbar > #indicators { order: 4; }
+.cb-toolbar > .cb-github { order: 5; }
 
 /* reboot + log out: two segments inside one capsule frame, same pill
    track as the merged Prism capsule (small icon + label per segment) */
@@ -1004,15 +1004,27 @@
 	border: 1px solid transparent; border-radius: 999px;
 	background: transparent; color: var(--cb-text-2);
 	font-size: 12.5px; font-weight: 600; white-space: nowrap;
+	/* reboot/log-out are links: never the global a:hover underline */
+	text-decoration: none;
 	transition: color .2s var(--cb-ease), background .2s var(--cb-ease), border-color .2s var(--cb-ease), box-shadow .2s var(--cb-ease);
 }
 .cb-toolbar-btn svg { width: 15px; height: 15px; flex: none; }
 @media (max-width: 720px) {
 	.cb-toolbar-btn { padding: 0 9px; }
 	.cb-toolbar-btn span { display: none; }
-	/* reboot/logout capsule + long status badges must wrap, not overflow */
-	.cb-toolbar { flex-wrap: wrap; gap: 8px; padding-right: 16px; }
-	.cb-toolbar > #indicators { margin-left: auto; }
+	/* Phone portrait cannot fit burger + breadcrumb + appearance +
+	 * Prism capsule + reboot/log-out + refresh + GitHub on one row
+	 * (it overflowed sideways, refresh/GitHub off-screen). Two
+	 * deliberate rows instead: burger/breadcrumb/appearance/GitHub,
+	 * then Prism capsule/reboot-log-out/refresh. The ::after break
+	 * forces the second row at the same place in both orientations. */
+	.cb-toolbar { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+	.cb-toolbar::after { content: ''; flex-basis: 100%; height: 0; order: 2; }
+	.cb-toolbar > .cb-appearance { order: 1; }
+	.cb-toolbar > .cb-github { order: 2; }
+	.cb-toolbar > .cb-merged-seg, .cb-toolbar > .cb-panel-settings-btn { order: 3; }
+	.cb-toolbar > .cb-toolbar-actions { order: 4; }
+	.cb-toolbar > #indicators { order: 5; margin-left: auto; }
 }
 /* hover outline matches the selected capsule segment (seg-glass edge + shadow) */
 .cb-toolbar-btn:hover { color: var(--cb-text); background: var(--cb-red-t); border-color: var(--cb-seg-glass-edge); box-shadow: var(--cb-seg-glass-shadow); }

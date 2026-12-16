@@ -314,7 +314,7 @@
 
 	/* Extra line icons used by the sidebar (24×24, stroke = currentColor) */
 	Object.assign(ICONS, {
-		github: '<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 19 4.77 5.07 5.07 0 0 0 18.91 1S17.73.65 15 2.48a13.38 13.38 0 0 0-7 0C5.27.65 4.09 1 4.09 1A5.07 5.07 0 0 0 4 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 8 18.13V22"/>',
+		github: '<path fill="currentColor" stroke="none" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>',
 		route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/>',
 		doc: '<path d="M6.5 3.5h7l4 4v13h-11z"/><path d="M13.5 3.5v4h4M9 12h6M9 15.5h6"/>',
 		cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/>',
@@ -1142,9 +1142,14 @@
 				en: '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="cb-lang-us-flag"><circle cx="16" cy="16" r="16"/></clipPath></defs><g clip-path="url(#cb-lang-us-flag)"><rect width="32" height="32" fill="#FFFFFF"/><rect y="0" width="32" height="2.46" fill="#B22234"/><rect y="4.92" width="32" height="2.46" fill="#B22234"/><rect y="9.85" width="32" height="2.46" fill="#B22234"/><rect y="14.77" width="32" height="2.46" fill="#B22234"/><rect y="19.69" width="32" height="2.46" fill="#B22234"/><rect y="24.62" width="32" height="2.46" fill="#B22234"/><rect y="29.54" width="32" height="2.46" fill="#B22234"/><rect width="16.5" height="17.23" fill="#3C3B6E"/><g fill="#FFFFFF"><circle cx="4.2" cy="4.2" r="0.9"/><circle cx="8.2" cy="4.2" r="0.9"/><circle cx="12.2" cy="4.2" r="0.9"/><circle cx="6.2" cy="7.2" r="0.9"/><circle cx="10.2" cy="7.2" r="0.9"/><circle cx="4.2" cy="10.2" r="0.9"/><circle cx="8.2" cy="10.2" r="0.9"/><circle cx="12.2" cy="10.2" r="0.9"/><circle cx="6.2" cy="13.2" r="0.9"/><circle cx="10.2" cy="13.2" r="0.9"/></g></g></svg>'
 			};
 			const label = (o) => (o.short === '中' ? '中文' : o.label);
+			/* flag capsule order is fixed: 中文 first, English second,
+			   whatever order the catalogue list arrived in */
+			const ordered = options.slice().sort((a, b) =>
+				(normLang(a.code).split('-')[0] === 'zh' ? 0 : 1) -
+				(normLang(b.code).split('-')[0] === 'zh' ? 0 : 1));
 			const capsule = h('div', { class: 'cb-lang-flag', role: 'radiogroup', 'aria-label': t('Language') });
 			capsule.appendChild(h('span', { class: 'cb-lang-flag-thumb', 'aria-hidden': 'true' }));
-			const btns = options.map((o, i) => {
+			const btns = ordered.map((o, i) => {
 				const on = o.code === active.code;
 				const flag = FLAGS[normLang(o.code).split('-')[0]];
 				const btn = h('button', {
@@ -1158,10 +1163,10 @@
 				btn.addEventListener('keydown', (e) => {
 					if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
 					e.preventDefault();
-					const j = (i + (e.key === 'ArrowRight' ? 1 : options.length - 1)) % options.length;
+					const j = (i + (e.key === 'ArrowRight' ? 1 : ordered.length - 1)) % ordered.length;
 					select(j);
 					btns[j].focus();
-					go(options[j].code);
+					go(ordered[j].code);
 				});
 				capsule.appendChild(btn);
 				return btn;
@@ -1174,9 +1179,9 @@
 					b.tabIndex = j === i ? 0 : -1;
 				});
 			};
-			select(options.indexOf(active));
-			reset = () => select(options.indexOf(active));
-			const other = options.find((o) => o !== active);
+			select(ordered.indexOf(active));
+			reset = () => select(ordered.indexOf(active));
+			const other = ordered.find((o) => o !== active);
 			mini.title += ' · ' + t('click to switch');
 			mini.addEventListener('click', () => go(other.code));
 			wrap.appendChild(capsule);
@@ -6534,6 +6539,14 @@
 		const form = card.querySelector('form');
 		let userInput = null, passInput = null, submitBtn = null, clearBtn = null, eyeBtn = null;
 		if (form) {
+			/* Invisible post-login mark (no login-box change): LuCI
+			   lands a fresh login on its default node (Overview),
+			   and menu-prism uses this to send that landing to the
+			   Prism dashboard when it is the chosen home page. */
+			form.addEventListener('submit', () => {
+				try { window.sessionStorage.setItem('prism.justLoggedIn', '1'); }
+				catch (e) { /* storage unavailable: entry-URL rule only */ }
+			});
 			userInput = form.querySelector('input[name="luci_username"]')
 				|| form.querySelector('input[type="text"], input:not([type])');
 			passInput = form.querySelector('input[name="luci_password"]')

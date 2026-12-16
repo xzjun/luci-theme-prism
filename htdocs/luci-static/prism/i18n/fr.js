@@ -376,6 +376,7 @@
 	"Saved. Downloads try the mirror first, then GitHub.": "Enregistré. Les téléchargements essaient d’abord le miroir, puis GitHub.",
 	"Saved. Downloads use GitHub directly.": "Enregistré. Les téléchargements utilisent GitHub directement.",
 	"Saving…": "Enregistrement…",
+	"Search": "Rechercher",
 	"Search clients": "Rechercher des clients",
 	"Search pages or plugins…": "Rechercher des pages ou extensions…",
 	"Shanghai": "Shanghai",

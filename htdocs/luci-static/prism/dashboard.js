@@ -3592,28 +3592,14 @@
 		/* ----- clients ----- */
 		var searchInput = h('input', {
 			class: 'pd-search-input', type: 'search',
-			placeholder: t('Search clients'), 'aria-label': t('Search clients')
+			placeholder: t('Search'), 'aria-label': t('Search clients')
 		});
-		/* status capsule sits right after the title, same segmented
-		 * pill style as the access tabs on the right */
-		var statusTabs = {};
-		var statusBar = h('div', { class: 'pd-group-bar pd-client-status-bar', role: 'tablist',
-			'aria-label': t('Clients') });
-		['online', 'offline'].forEach(function (key) {
-			var btn = h('button', {
-				class: 'pd-group-tab', type: 'button', role: 'tab',
-				'aria-selected': key === state.clientTab ? 'true' : 'false'
-			});
-			btn.addEventListener('click', function () {
-				state.clientTab = key;
-				state.clientBrand = null;
-				if (state.model) paintClients(state.model);
-			});
-			statusTabs[key] = btn;
-			statusBar.appendChild(btn);
-		});
+		/* one merged capsule, in order: all / wired / wireless, a
+		 * divider, then online / offline. The two dimensions keep
+		 * separate selections (one highlighted segment in each half)
+		 * and their counts/filtering are unchanged. */
 		var accessTabs = {};
-		var accessBar = h('div', { class: 'pd-group-bar', role: 'tablist',
+		var accessGroup = h('div', { class: 'pd-client-filter-group', role: 'tablist',
 			'aria-label': t('Access') });
 		['all', 'wired', 'wifi'].forEach(function (key) {
 			var btn = h('button', {
@@ -3626,14 +3612,34 @@
 				if (state.model) paintClients(state.model);
 			});
 			accessTabs[key] = btn;
-			accessBar.appendChild(btn);
+			accessGroup.appendChild(btn);
 		});
+		var statusTabs = {};
+		var statusGroup = h('div', { class: 'pd-client-filter-group', role: 'tablist',
+			'aria-label': t('Clients') });
+		['online', 'offline'].forEach(function (key) {
+			var btn = h('button', {
+				class: 'pd-group-tab', type: 'button', role: 'tab',
+				'aria-selected': key === state.clientTab ? 'true' : 'false'
+			});
+			btn.addEventListener('click', function () {
+				state.clientTab = key;
+				state.clientBrand = null;
+				if (state.model) paintClients(state.model);
+			});
+			statusTabs[key] = btn;
+			statusGroup.appendChild(btn);
+		});
+		var clientFilterBar = h('div', { class: 'pd-group-bar pd-client-filter-bar' }, [
+			accessGroup,
+			h('span', { class: 'pd-client-filter-sep', 'aria-hidden': 'true' }),
+			statusGroup
+		]);
 		var clientsCard = card('pd-span-12 pd-clients-card', t('Clients'),
 			h('div', { class: 'pd-clients-tools' }, [
-				accessBar,
+				clientFilterBar,
 				h('label', { class: 'pd-search' }, [icon('search'), searchInput])
 			]));
-		clientsCard.head.insertBefore(statusBar, clientsCard.head.children[1]);
 		var clientHead = h('div', { class: 'pd-client-row pd-client-head', 'aria-hidden': 'true' }, [
 			h('span', { text: t('Device') + ' / IPv4' }),
 			h('span', { text: t('Access') + ' (AP)' }),
@@ -4523,7 +4529,7 @@
 			var offlineClients = allClients ? allClients.filter(function (c) {
 				return !isActiveClient(c);
 			}) : null;
-			/* online/offline capsule next to the title, with counts;
+			/* online/offline half of the merged capsule, with counts;
 			 * the offline tab lists the inactive devices (bare leases /
 			 * host hints with no station, FDB, ARP or traffic evidence) */
 			['online', 'offline'].forEach(function (key) {
@@ -4538,7 +4544,7 @@
 				btn.setAttribute('aria-selected', key === state.clientTab ? 'true' : 'false');
 			});
 			var clients = state.clientTab === 'offline' ? offlineClients : onlineClients;
-			/* access tabs on the right count within the selected
+			/* access half counts within the selected
 			 * online/offline set; unknown access only shows under all */
 			['all', 'wired', 'wifi'].forEach(function (key) {
 				var n = clients ? clients.filter(function (c) {

@@ -376,6 +376,7 @@
 	"Saved. Downloads try the mirror first, then GitHub.": "Сохранено. Загрузка сначала идёт через зеркало, затем с GitHub.",
 	"Saved. Downloads use GitHub directly.": "Сохранено. Загрузка идёт напрямую с GitHub.",
 	"Saving…": "Сохранение…",
+	"Search": "Поиск",
 	"Search clients": "Поиск клиентов",
 	"Search pages or plugins…": "Поиск страниц и плагинов…",
 	"Shanghai": "Шанхай",

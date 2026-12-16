@@ -564,22 +564,35 @@ return view.extend({
 		let paneInitialized = false;
 		function showPane(key) {
 			const next = key === 'settings' ? 'settings' : 'dashboard';
-			if (paneInitialized && next === activePane) return;
-			const animate = paneInitialized;
+			/* Never early-return on "already there": on the router the
+			 * capsule flipped back to the dashboard while the settings
+			 * pane stayed on screen (r11 and again r12), i.e. the
+			 * remembered pane and the visible pane had desynced, and
+			 * an early return would then refuse every later click.
+			 * Applying the pane state is idempotent, so always apply
+			 * it; only the slide animation is skipped when unchanged. */
+			const animate = paneInitialized && next !== activePane;
 			activePane = next;
 			paneInitialized = true;
-			/* Toggle the live DOM panes (fresh id lookup, not only the
-			 * closure nodes) with hidden AND inline display: on the
-			 * router the capsule/hash flipped back to the dashboard
-			 * while the settings pane stayed on screen, so neither
-			 * the attribute nor the stylesheet rule alone is trusted
-			 * to hide the outgoing pane. */
+			/* Toggle every pane node that exists — the closure nodes
+			 * plus every live node carrying the pane ids — with
+			 * hidden AND inline display !important, so a duplicated
+			 * or replaced node, or a stylesheet rule, cannot keep
+			 * the outgoing pane on screen. */
+			const panes = [ [ host, 'dashboard' ], [ settingsPane, 'settings' ] ];
+			document.querySelectorAll('#prism-dashboard, #prism-merged-settings')
+				.forEach((pane) => {
+					if (pane !== host && pane !== settingsPane)
+						panes.push([ pane,
+							pane.id === 'prism-merged-settings' ? 'settings' : 'dashboard' ]);
+				});
 			const liveHost = document.getElementById('prism-dashboard') || host;
 			const liveSettings = document.getElementById('prism-merged-settings') || settingsPane;
-			[ [ liveHost, 'dashboard' ], [ liveSettings, 'settings' ] ].forEach(([ pane, key ]) => {
+			panes.forEach(([ pane, key ]) => {
 				const on = key === activePane;
 				pane.hidden = !on;
-				pane.style.display = on ? '' : 'none';
+				if (on) pane.style.removeProperty('display');
+				else pane.style.setProperty('display', 'none', 'important');
 				if (!on)
 					pane.classList.remove('cb-merged-pane-enter-right', 'cb-merged-pane-enter-left');
 			});
@@ -608,11 +621,43 @@ return view.extend({
 					location.pathname + location.search + '#' + activePane);
 			} catch (e) { /* hash is a nicety, never break the switch */ }
 			if (activePane === 'settings') loadSettings();
+			else if (animate && typeof handle !== 'undefined' && handle &&
+				typeof handle.update === 'function' && provider.data) {
+				/* repaint at once: charts sized while the pane was
+				 * hidden come back at their real size, not blank */
+				try { handle.update(provider.data); } catch (e) { /* poll repaints */ }
+				window.dispatchEvent(new Event('resize'));
+			}
 			/* the incoming pane starts at its top; without this the
 			 * browser's scroll anchoring can keep the outgoing
 			 * pane's content in view after switching back */
 			if (animate) window.scrollTo(0, 0);
 		}
+
+		/* Belt and braces for the capsule: a delegated capture
+		 * listener, so the switch still fires if the segment buttons
+		 * were ever replaced/cloned (losing their own listeners), and
+		 * a hashchange listener so back/forward or a hand-edited
+		 * #dashboard / #settings hash switches too. The pointerdown
+		 * guard clears a stray inert left on the app shell by a
+		 * drawer that closed without removing it — inert would make
+		 * the whole toolbar, capsule included, unclickable. */
+		document.addEventListener('click', (e) => {
+			const btn = e.target && e.target.closest &&
+				e.target.closest('.cb-merged-seg-btn[data-pane]');
+			if (btn && shell.isConnected) showPane(btn.getAttribute('data-pane'));
+		}, true);
+		window.addEventListener('hashchange', () => {
+			const h = String(location.hash || '').replace(/^#/, '');
+			if ((h === 'dashboard' || h === 'settings') && shell.isConnected)
+				showPane(h);
+		});
+		document.addEventListener('pointerdown', () => {
+			if (document.querySelector('.cb-sheet.show, .cb-sheet-dock.show, #modal_overlay'))
+				return;
+			document.querySelectorAll('.cb-app[inert], .cb-main[inert], body[inert]')
+				.forEach((el) => el.removeAttribute('inert'));
+		}, true);
 
 		let handle = null;
 		(rendererReady || loadRenderer()).then((ready) => {

@@ -292,7 +292,27 @@ return baseclass.extend({
 			const path = (C.initialPath || window.location?.pathname || '').replace(/\/+$/, '');
 			const entry = L.url().replace(/\/+$/, '');
 			const admin = L.url(root.name).replace(/\/+$/, '');
-			if (app?.dataset.defaultHome === '1' && (path === entry || path === admin) && L.env.dispatchpath.join('/') !== home.path) {
+			/* Post-login landing: LuCI sends a fresh login to its own
+			 * default node (Overview on stock firmware, which is what
+			 * iPad/iPhone bookmarks and home-screen shortcuts land
+			 * on), not to the bare entry URL above. The login page
+			 * marks its submit in sessionStorage; consume the mark
+			 * here and send that landing to Prism instead. Direct
+			 * Overview navigation later carries no mark and stays. */
+			let justLoggedIn = false;
+			try {
+				justLoggedIn = window.sessionStorage &&
+					window.sessionStorage.getItem('prism.justLoggedIn') === '1';
+				if (justLoggedIn)
+					window.sessionStorage.removeItem('prism.justLoggedIn');
+			} catch (e) { /* storage unavailable: entry-URL rule only */ }
+			const dispatched = L.env.dispatchpath.join('/');
+			const landing = dispatched === root.name + '/status/overview' ||
+				dispatched === root.name + '/status' ||
+				dispatched === root.name + '/dashboard' ||
+				dispatched === root.name + '/quickstart';
+			if (app?.dataset.defaultHome === '1' && dispatched !== home.path &&
+				(path === entry || path === admin || (justLoggedIn && landing))) {
 				window.location.replace(home.url);
 				return;
 			}

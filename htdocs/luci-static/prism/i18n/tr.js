@@ -376,6 +376,7 @@
 	"Saved. Downloads try the mirror first, then GitHub.": "Kaydedildi. İndirmeler önce yansıyı, sonra GitHub'ı dener.",
 	"Saved. Downloads use GitHub directly.": "Kaydedildi. İndirmeler doğrudan GitHub'ı kullanır.",
 	"Saving…": "Kaydediliyor…",
+	"Search": "Ara",
 	"Search clients": "İstemci ara",
 	"Search pages or plugins…": "Sayfa veya eklenti ara…",
 	"Shanghai": "Şanghay",

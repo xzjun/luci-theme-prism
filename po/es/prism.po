@@ -1576,6 +1576,10 @@ msgid "Saving…"
 msgstr "Guardando…"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Search"
+msgstr "Buscar"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Search clients"
 msgstr "Buscar clientes"
 

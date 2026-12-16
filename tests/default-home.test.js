@@ -7,8 +7,9 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync('htdocs/luci-static/resources/menu-prism.js', 'utf8');
 
-function fixture({ pathname, initialPath = pathname, dispatched = 'admin/dashboard', overview = true, enabled = false, base = '/cgi-bin/luci' }) {
+function fixture({ pathname, initialPath = pathname, dispatched = 'admin/dashboard', overview = true, enabled = false, base = '/cgi-bin/luci', justLoggedIn = false }) {
 	const navigations = [], brand = { href: base + '/' };
+	const sessionStore = new Map(justLoggedIn ? [['prism.justLoggedIn', '1']] : []);
 	let mounted = 0, rendered = 0, title;
 	const children = { dashboard: { name: 'dashboard', title: 'Dashboard' }, quickstart: { name: 'quickstart', title: 'QuickStart' } };
 	if (overview) children.status = { name: 'status', title: 'Status', children: { 'prism-dashboard': { name: 'prism-dashboard', title: 'Prism Dashboard' }, overview: { name: 'overview', title: 'Overview' } } };
@@ -20,6 +21,11 @@ function fixture({ pathname, initialPath = pathname, dispatched = 'admin/dashboa
 		L: { env: { requestpath: ['admin'], dispatchpath: dispatched.split('/') }, url: (...parts) => base + '/' + parts.join('/') },
 		_: value => value,
 		window: {
+			sessionStorage: {
+				getItem: k => sessionStore.has(k) ? sessionStore.get(k) : null,
+				setItem: (k, v) => sessionStore.set(k, String(v)),
+				removeItem: k => sessionStore.delete(k)
+			},
 			location: { pathname, replace: url => navigations.push(url) },
 			Carbon: { initialPath, t: value => value, initShell() {}, setTitle(parts) { title = Array.from(parts).filter(Boolean); }, renderNav() { rendered++; } }
 		},
@@ -31,7 +37,7 @@ function fixture({ pathname, initialPath = pathname, dispatched = 'admin/dashboa
 	subject.renderTabMenu = () => {};
 	subject.mountDashboard = () => { mounted++; };
 	subject.render(tree);
-	return { navigations, brand, mounted, rendered, title };
+	return { navigations, brand, mounted, rendered, title, sessionStore };
 }
 
 test('Prism sends bare LuCI and admin entry URLs to its dashboard only when enabled despite firmware landing pages', () => {
@@ -102,4 +108,20 @@ test('an explicit off preference preserves firmware homepages while the logo alw
 			assert.equal(f.mounted, 0);
 		}
 	}
+});
+
+test('post-login landing on Overview goes to Prism; direct Overview and deep links stay', () => {
+	/* iPad/iPhone: LuCI lands a fresh login on Overview, not the bare entry */
+	const landed = fixture({ pathname: '/cgi-bin/luci/admin/status/overview', dispatched: 'admin/status/overview', enabled: true, justLoggedIn: true });
+	assert.deepEqual(landed.navigations, ['/cgi-bin/luci/admin/status/prism-dashboard']);
+	assert.equal(landed.sessionStore.has('prism.justLoggedIn'), false, 'login mark is consumed');
+	/* same URL without the login mark is a direct visit: stay on Overview */
+	const direct = fixture({ pathname: '/cgi-bin/luci/admin/status/overview', dispatched: 'admin/status/overview', enabled: true });
+	assert.deepEqual(direct.navigations, []);
+	/* a deep link requested before login is not hijacked */
+	const deep = fixture({ pathname: '/cgi-bin/luci/admin/network/network', dispatched: 'admin/network/network', enabled: true, justLoggedIn: true });
+	assert.deepEqual(deep.navigations, []);
+	/* preference off: post-login Overview landing stays */
+	const off = fixture({ pathname: '/cgi-bin/luci/admin/status/overview', dispatched: 'admin/status/overview', justLoggedIn: true });
+	assert.deepEqual(off.navigations, []);
 });

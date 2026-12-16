@@ -376,6 +376,7 @@
 	"Saved. Downloads try the mirror first, then GitHub.": "Đã lưu. Tải xuống sẽ thử máy chủ gương trước, sau đó GitHub.",
 	"Saved. Downloads use GitHub directly.": "Đã lưu. Tải xuống dùng trực tiếp GitHub.",
 	"Saving…": "Đang lưu…",
+	"Search": "Tìm kiếm",
 	"Search clients": "Tìm máy khách",
 	"Search pages or plugins…": "Tìm trang hoặc plugin…",
 	"Shanghai": "Thượng Hải",

@@ -668,7 +668,7 @@
 	font: inherit;
 	font-size: 12.5px;
 	line-height: 1.4;
-	width: 150px;
+	width: 64px;
 }
 .pd-search .pd-search-input:focus,
 .pd-search .pd-search-input:focus-visible {
@@ -998,7 +998,7 @@
 	.pd-card { padding: 15px 16px; }
 	.pd-net-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.pd-hero-stats { width: 100%; justify-content: space-between; }
-	.pd-search-input { width: 104px; }
+	.pd-search-input { width: 64px; }
 	.pd-rings { gap: 8px; }
 	.pd-traffic-totals { margin-left: 0; width: 100%; }
 }
@@ -1029,13 +1029,27 @@
 .pd-clients-card .pd-card-title { font-size: 17px; font-weight: 750; }
 .pd-clients-card .pd-card-head { justify-content: flex-start; }
 .pd-clients-card .pd-clients-tools { margin-left: auto; }
-.pd-client-status-bar { flex: none; }
+/* merged client filter capsule: all/wired/wireless | online/offline */
+.pd-client-filter-bar { gap: 2px; align-items: center; flex: none; }
+.pd-client-filter-group { display: flex; align-items: center; gap: 2px; flex: none; }
+.pd-client-filter-sep { width: 1px; align-self: stretch; margin: 4px 6px; background: var(--cb-border); flex: none; }
 .pd-clients-tools { flex-wrap: wrap; justify-content: flex-end; }
+/* iPad (portrait + landscape): client header stays on ONE row —
+   title, merged filter capsule and the compact search pill.
+   The search pill is just magnifier + "Search" so it fits. */
+@media (min-width: 761px) {
+	.pd-clients-card .pd-card-head { flex-wrap: nowrap; }
+	.pd-clients-tools { flex-wrap: nowrap; }
+}
+@media (max-width: 1180px) {
+	.pd-clients-tools { gap: 10px; }
+	.pd-client-filter-bar .pd-group-tab { padding: 5px 10px; }
+}
 .pd-group-bar { margin: 0; padding: 4px; border-radius: 999px; background: var(--cb-fill-2); border: 1px solid var(--cb-border); }
 .pd-group-tab { border-color: transparent; background: transparent; padding: 6px 14px; }
 .pd-group-tab-active { color: var(--cb-text); background: var(--cb-seg-glass); -webkit-backdrop-filter: blur(var(--cb-blur-seg)) saturate(var(--cb-sat-card)); backdrop-filter: blur(var(--cb-blur-seg)) saturate(var(--cb-sat-card)); box-shadow: var(--cb-seg-glass-shadow); }
 .pd-group-tab-active:hover { color: var(--cb-text); background: var(--cb-seg-glass); }
-.pd-client-row { grid-template-columns: minmax(210px,1.7fr) minmax(140px,1.1fr) minmax(150px,1.15fr) minmax(150px,1.15fr) minmax(140px,1fr) minmax(110px,.8fr); padding: 13px 10px; font-size: 13.5px; }
+.pd-client-row { grid-template-columns: minmax(180px,1.7fr) minmax(110px,1.1fr) minmax(120px,1.15fr) minmax(120px,1.15fr) minmax(110px,1fr) minmax(90px,.8fr); padding: 13px 10px; font-size: 13.5px; }
 .pd-client-list .pd-client-row { position: relative; background: transparent; border: 0; border-bottom: 1px solid var(--cb-border); border-radius: 14px; margin: 0 0 3px; }
 .pd-client-list .pd-client-row:hover { background: var(--pd-sub); }
 /* stacked hairline rows: lift into the 3px gap, no scale(1.01) from
@@ -1104,17 +1118,28 @@
 .pd-force-btn:disabled { opacity:.45; cursor:not-allowed; }
 .pd-force-on { background:var(--cb-green); color:#fff; }
 .pd-force-on:hover, .pd-force-on:active { background:var(--cb-green); color:#fff; }
-@media (max-width: 920px) {
-  .pd-client-row { grid-template-columns: minmax(180px,1.7fr) minmax(120px,1fr) minmax(130px,1fr) minmax(120px,.9fr) minmax(100px,.8fr); }
-  .pd-client-row > :nth-child(4) { display:none; }
-  .pd-client-head > :nth-child(4) { display:none; }
-  .pd-client-row > :nth-child(5), .pd-client-head > :nth-child(5) { display:flex; }
-  .pd-client-head > :nth-child(5) { display:block; }
+/* Header labels align with their values: device/access left,
+ * rates/total/block right (the values are right-aligned). */
+.pd-client-rate-head, .pd-client-total-head, .pd-client-block-head { text-align: right; }
+/* iPad portrait/landscape: keep all six columns — download included —
+ * just narrower. Hiding the download column here left the header
+ * labels sitting over the wrong values (竖屏表头错位). Beside the
+ * sidebar an iPad in landscape has only ~860px of content, portrait
+ * ~730px; these minimums (606px + gaps) fit both. */
+@media (max-width: 1180px) {
+  .pd-client-row { grid-template-columns: minmax(150px,1.6fr) minmax(92px,1fr) minmax(88px,.9fr) minmax(88px,.9fr) minmax(104px,1fr) minmax(84px,.8fr); gap: 10px; }
+  /* undo the older 920px rule that hid download + total */
+  .pd-client-row > :nth-child(4), .pd-client-row > :nth-child(5) { display: flex; }
+  .pd-client-head > :nth-child(4), .pd-client-head > :nth-child(5) { display: block; }
+  .pd-client-row .pd-spark { display: none; }
+  .pd-client-rate { justify-content: flex-end; }
 }
-@media (max-width: 640px) {
-  .pd-client-row { grid-template-columns: minmax(160px,1.6fr) minmax(110px,1fr) minmax(96px,.8fr); }
-  .pd-client-row > :nth-child(2), .pd-client-row > :nth-child(4), .pd-client-row > :nth-child(5) { display:none; }
-  .pd-client-head > :nth-child(2), .pd-client-head > :nth-child(4), .pd-client-head > :nth-child(5) { display:none; }
+@media (max-width: 760px) {
+  /* phone portrait: device + period total (upload/download stacked)
+   * + block switch; access and live-rate columns fold away */
+  .pd-client-row { grid-template-columns: minmax(140px,1.6fr) minmax(96px,1fr) minmax(84px,.8fr); }
+  .pd-client-row > :nth-child(2), .pd-client-row > :nth-child(3), .pd-client-row > :nth-child(4) { display:none; }
+  .pd-client-head > :nth-child(2), .pd-client-head > :nth-child(3), .pd-client-head > :nth-child(4) { display:none; }
   .pd-search { display:none; }
 }
 
@@ -1729,7 +1754,11 @@
  * them jitter at the cursor edge (hover lost -> drop -> hover …) */
 .pd-drawer button:hover, .pd-drawer button:active,
 .pd-drawer .pd-hover:hover, .pd-weather-now-loc:active { transform: none; }
-@media (max-width: 1160px) {
+/* 1280, not 1160: the three columns need 888px of content, and an
+ * iPad in landscape (1180px viewport) only has ~860px beside the
+ * sidebar — at 1160 it kept three columns and overflowed sideways,
+ * while portrait stacked correctly (横竖屏错位). */
+@media (max-width: 1280px) {
 	.pd-weather-body { grid-template-columns: 1fr 1fr; }
 	.pd-weather-forecast { grid-column: span 2; }
 }
