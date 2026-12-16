@@ -34,7 +34,6 @@
 @media (max-width: 1023px) {
 	.cb-sidebar { transform: translateX(calc(-100% - var(--cb-gutter) * 2)); }
 	body.cb-nav-open .cb-sidebar { transform: none; }
-	.cb-collapse { display: none; }
 	.cb-scrim {
 		display: block;
 		position: fixed;

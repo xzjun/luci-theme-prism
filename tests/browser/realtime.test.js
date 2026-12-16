@@ -34,7 +34,7 @@ test.before(async () => {
 			res.end(`<!doctype html><html lang="en"><head><style>${css}</style>
 				<script src="/${url.searchParams.has('min') ? 'min' : 'source'}.js"></script></head>
 				<body data-page="${url.searchParams.has('outside') ? 'admin-status-overview' : 'admin-status-realtime-load'}"><div class="cb-app">
-				<aside class="cb-sidebar"><button id="cb-collapse"></button></aside>
+				<aside class="cb-sidebar" id="cb-sidebar"><button type="button" class="cb-brand" id="cb-brand" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="cb-sidebar"></button></aside>
 				<main class="cb-main"><div id="maincontent" class="cb-content"><div id="view"></div></div></main>
 				</div><script>Carbon.initShell();</script></body></html>`);
 		}
@@ -132,7 +132,7 @@ for (const kind of ['load', 'bandwidth', 'connections']) {
 				const initial = await geometry(page);
 				fillsPlot(initial);
 				const calls = await page.evaluate(() => rpcCalls);
-				await page.locator('#cb-collapse').click();
+				await page.locator('#cb-brand').click();
 				await settle(page);
 				const collapsed = await geometry(page);
 				fillsPlot(collapsed);
@@ -144,7 +144,7 @@ for (const kind of ['load', 'bandwidth', 'connections']) {
 				await settle(page);
 				fillsPlot(await geometry(page));
 				assert.notDeepEqual((await geometry(page)).points, initial.points, 'native polling still updates samples');
-				await page.locator('#cb-collapse').click();
+				await page.locator('#cb-brand').click();
 				await settle(page);
 				fillsPlot(await geometry(page));
 				for (const width of [1600, 1100, 390, 1280]) {
@@ -174,7 +174,7 @@ test('hidden interface charts resize when revealed; unrelated SVGs are untouched
 			modern.querySelectorAll('[transform]').forEach((el) => el.removeAttribute('transform'));
 			document.querySelector('#view').appendChild(modern);
 		});
-		await page.locator('#cb-collapse').click();
+		await page.locator('#cb-brand').click();
 		await settle(page);
 		await page.evaluate(() => { graphs[1].hidden = false; });
 		await settle(page);
@@ -193,7 +193,7 @@ test('legacy resize fallback handles sidebar changes with and without motion', a
 		await mount(page, 'load');
 		for (const reducedMotion of ['no-preference', 'reduce']) {
 			await page.emulateMedia({ reducedMotion });
-			await page.locator('#cb-collapse').click();
+			await page.locator('#cb-brand').click();
 			await settle(page);
 			fillsPlot(await geometry(page));
 		}
@@ -211,7 +211,7 @@ test('the adapter does not modify matching SVGs outside realtime pages', async (
 	try {
 		await page.goto(base + '/?outside');
 		await mount(page, 'load');
-		await page.locator('#cb-collapse').click();
+		await page.locator('#cb-brand').click();
 		await settle(page);
 		assert.equal(await page.locator('#load01').getAttribute('transform'), null);
 	}

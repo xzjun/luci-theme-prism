@@ -56,10 +56,17 @@
 			</main>
 		</div>
 		{# L.require appends ?v=<L.env.resource_version>, which tracks the
-		   LuCI version, not Prism's — a theme upgrade could keep serving
-		   the cached menu-prism.js. Point it at the theme version for
-		   this one load, then restore it for LuCI's own modules. #}
-		<script>(function () { var rv = L.env.resource_version; L.env.resource_version = '{{ prism_version }}'; L.require('menu-prism'); L.env.resource_version = rv; })()</script>
+		   LuCI version, not Prism's — a theme upgrade kept serving the
+		   cached menu-prism.js AND the cached Prism view modules
+		   (view/prism/dashboard, view/system/prism-update, prism/*):
+		   the capsule switch fixes in r12/r13 never reached browsers
+		   that had the old view JS cached, while the version-busted
+		   CSS/prism.js/renderer updated around them. This inline
+		   script runs before the async ui/view requires resolve, so
+		   fold the theme version into resource_version for every
+		   later require and do NOT restore it: LuCI's own modules
+		   just refetch once per theme release. #}
+		<script>(function () { var rv = L.env.resource_version || ''; L.env.resource_version = (rv ? rv + '-' : '') + '{{ prism_version }}'; L.require('menu-prism'); })()</script>
 	{% endif %}
 	</body>
 </html>

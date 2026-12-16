@@ -54,7 +54,7 @@ test('firmware dashboards, plugin deep links and category links remain directly 
 	for (const pathname of ['/cgi-bin/luci/admin/dashboard', '/cgi-bin/luci/admin/quickstart/', '/cgi-bin/luci/admin/quickstart/network', '/cgi-bin/luci/admin/network/network', '/cgi-bin/luci/admin/status']) {
 		const f = fixture({ pathname, enabled: true });
 		assert.deepEqual(f.navigations, [], pathname);
-		assert.equal(f.brand.href, '/cgi-bin/luci/admin/status/prism-dashboard');
+		assert.equal(f.brand.href, '/cgi-bin/luci/', 'brand card is a sidebar toggle, menu must not turn it into a link');
 		assert.equal(f.rendered, 1);
 	}
 });
@@ -69,10 +69,10 @@ test('a native overview entry shows stock status only, without a redirect loop',
 	}
 });
 
-test('users without an accessible overview retain the firmware entry and brand URL', () => {
+test('users without an accessible overview retain the firmware entry', () => {
 	const f = fixture({ pathname: '/cgi-bin/luci/', overview: false, enabled: true });
 	assert.deepEqual(f.navigations, []);
-	assert.equal(f.brand.href, '/cgi-bin/luci/');
+	assert.equal(f.brand.href, '/cgi-bin/luci/', 'brand href untouched');
 	assert.equal(f.rendered, 1);
 });
 
@@ -95,15 +95,15 @@ test('direct overview never mounts the old panel, whatever the homepage preferen
 	assert.deepEqual(f.navigations, []);
 	assert.equal(f.mounted, 0);
 	assert.equal(f.rendered, 1);
-	assert.equal(f.brand.href, '/cgi-bin/luci/admin/status/prism-dashboard');
+	assert.equal(f.brand.href, '/cgi-bin/luci/', 'brand card is a sidebar toggle, menu must not turn it into a link');
 });
 
-test('an explicit off preference preserves firmware homepages while the logo always opens the Prism dashboard', () => {
+test('an explicit off preference preserves firmware homepages', () => {
 	for (const dispatched of ['admin/dashboard', 'admin/quickstart']) {
 		for (const pathname of ['/cgi-bin/luci/', '/cgi-bin/luci/admin/']) {
 			const f = fixture({ pathname, dispatched });
 			assert.deepEqual(f.navigations, []);
-			assert.equal(f.brand.href, '/cgi-bin/luci/admin/status/prism-dashboard');
+			assert.equal(f.brand.href, '/cgi-bin/luci/', 'brand card is a sidebar toggle, menu must not turn it into a link');
 			assert.equal(f.rendered, 1);
 			assert.equal(f.mounted, 0);
 		}

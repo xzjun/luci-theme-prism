@@ -276,14 +276,13 @@
 	{% elif (!blank_page): %}
 		<div class="cb-app" data-default-home="{{ default_home ? '1' : '0' }}"{% if (device_label): %} data-device-label="{{ entityencode(device_label, true) }}"{% endif %}{% if (dashboard_attr): %} data-dashboard="{{ entityencode(dashboard_attr, true) }}"{% endif %}>
 			<aside class="cb-sidebar" id="cb-sidebar">
-				<button type="button" class="cb-collapse" id="cb-collapse" aria-label="Collapse sidebar"></button>
-				<a class="cb-brand" href="{{ dispatcher.build_url('admin', 'status', 'prism-dashboard') }}">
+				<button type="button" class="cb-brand" id="cb-brand" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="cb-sidebar">
 					<img class="cb-brand-logo" src="{{ prism_logo }}" alt=""{{ prism_custom ? ' data-custom' : '' }}>
 					<span class="cb-brand-text">
 						<strong>{{ hostname }}</strong>
 						{% if (device_label): %}<small>{{ entityencode(device_label) }}</small>{% endif %}
 					</span>
-				</a>
+				</button>
 				<nav class="cb-nav" id="topmenu" style="display:none"></nav>
 				<div class="cb-sidebar-foot" id="cb-sidebar-foot"></div>
 			</aside>

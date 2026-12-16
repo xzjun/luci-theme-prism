@@ -668,8 +668,11 @@
 	font: inherit;
 	font-size: 12.5px;
 	line-height: 1.4;
-	width: 64px;
+	width: 44px;
+	transition: width .25s ease;
 }
+/* idle pill is just magnifier + placeholder; typing room on focus */
+.pd-search:focus-within .pd-search-input { width: 110px; }
 .pd-search .pd-search-input:focus,
 .pd-search .pd-search-input:focus-visible {
 	border: 0 !important;
@@ -809,9 +812,11 @@
 /* ----- physical interfaces ----- */
 .pd-port-grid {
 	display: grid;
-	/* auto-fit collapses empty tracks so the cards present stretch
-	   evenly across the full row instead of leaving blank space right */
-	grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
+	/* fixed tracks: auto-fit changed the column count as the sidebar
+	   morph crossed a track threshold, so port cards jumped rows
+	   mid-animation. Four across (the usual socket count), two on
+	   phones — the count only changes at viewport breakpoints. */
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 10px;
 }
 .pd-port {
@@ -994,11 +999,15 @@
 	.pd-client-row > :nth-child(4), .pd-client-row > :nth-child(5) { display: none; }
 	.pd-client-head > :nth-child(4), .pd-client-head > :nth-child(5) { display: none; }
 }
+@media (max-width: 760px) {
+	.pd-port-grid, .pd-usb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 640px) {
 	.pd-card { padding: 15px 16px; }
 	.pd-net-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.pd-hero-stats { width: 100%; justify-content: space-between; }
-	.pd-search-input { width: 64px; }
+	.pd-search-input { width: 44px; }
+	.pd-search:focus-within .pd-search-input { width: 96px; }
 	.pd-rings { gap: 8px; }
 	.pd-traffic-totals { margin-left: 0; width: 100%; }
 }
@@ -1306,9 +1315,9 @@
 .pd-usb-title { margin: 16px 0 8px; font-size: 13px; font-weight: 650; color: var(--cb-text); }
 .pd-usb-grid {
 	display: grid;
-	/* same track sizing as the physical-interface grid above, so
+	/* same fixed tracks as the physical-interface grid above, so
 	   USB-1..USB-4 sit four across like the port cards */
-	grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 10px;
 }
 .pd-usb-grid .pd-usb-row { grid-column: 1 / -1; }

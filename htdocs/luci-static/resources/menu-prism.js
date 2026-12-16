@@ -282,13 +282,12 @@ return baseclass.extend({
 		});
 
 		const app = document.querySelector('.cb-app');
-		/* Logo always opens the Prism dashboard. Only an explicit preference
+		/* The brand card toggles the sidebar (bound in prism.js
+		 * initShell); it is not a link. Only an explicit preference
 		 * changes bare entry URLs; direct firmware/plugin links stay usable. */
 		const home = known[root.name + '/status/prism-dashboard'] ||
 			known[root.name + '/status/overview'];
 		if (home) {
-			const brand = document.querySelector('.cb-brand');
-			if (brand) brand.href = home.url;
 			const path = (C.initialPath || window.location?.pathname || '').replace(/\/+$/, '');
 			const entry = L.url().replace(/\/+$/, '');
 			const admin = L.url(root.name).replace(/\/+$/, '');

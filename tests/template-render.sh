@@ -31,7 +31,8 @@ render "$T/header.ut" en app '' '' '' full | grep -q '<html lang="en" data-carbo
 render "$T/header.ut" en | grep -q 'data-carbon-appearance="auto"' || fail "appearance defaults to auto on html"
 render "$T/header.ut" en app '' '' '' invalid | grep -q 'data-content-width=' && fail "invalid content width omitted"
 render "$T/header.ut" en login '' '' '' full | grep -q 'data-content-width=' && fail "login page omits content width"
-render "$T/header.ut" en | grep -q 'class="cb-brand" href="/cgi-bin/luci/admin/status/prism-dashboard"' || fail "logo always links to Prism dashboard"
+render "$T/header.ut" en | grep -q '<button type="button" class="cb-brand" id="cb-brand" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="cb-sidebar">' || fail "brand card is the sidebar toggle button"
+render "$T/header.ut" en | grep -q 'cb-collapse' && fail "no separate collapse arrow button"
 render "$T/header.ut" en | grep -q 'data-traffic-source=' && fail "obsolete traffic preference emitted"
 render "$T/header.ut" en | grep -q 'data-dashboard=' && fail "default omits data-dashboard"
 render "$T/header.ut" en app 'traffic:auto traffic:br-lan resources' | grep -q 'data-dashboard="hero=1;topology=1;sections=topology tiles monitor details;monitor=traffic:auto traffic:br-lan resources;tiles=wifi temp;details=clients"' || fail "configured dashboard attribute"
@@ -42,7 +43,7 @@ render "$T/header.ut" en login | grep -q 'cb-login-card' || fail "login layout"
 render "$T/header.ut" en login | grep -q 'topology.js' && fail "login page loads topology.js"
 render "$T/header.ut" en login | grep -q 'Test Router' && fail "login page shows the device model"
 render "$T/header.ut" en | grep -q '<small>Test Router</small>' || fail "sidebar shows the device model"
-render "$T/footer.ut" en | grep -q "L.env.resource_version = '$v'; L.require('menu-prism')" || fail "footer menu-prism loads with theme version"
+render "$T/footer.ut" en | grep -q "L.env.resource_version = (rv ? rv + '-' : '') + '$v'; L.require('menu-prism')" || fail "footer requires carry theme version"
 render "$T/header.ut" en | grep -q 'src="/luci-static/prism/logo.svg" alt="">' || fail "default logo"
 mkdir -p /www/luci-static/prism/custom
 printf '\211PNG\r\n\032\n' > /www/luci-static/prism/custom/logo.png
@@ -99,5 +100,5 @@ rm /usr/share/prism/version
 out=$(render "$T/header.ut" en)
 printf '%s' "$out" | grep -q 'prism.js?v=dev"' || fail "missing version file falls back to dev"
 printf '%s' "$out" | grep -q 'topology.js?v=dev"' || fail "missing version file topology.js falls back to dev"
-render "$T/footer.ut" en | grep -q "L.env.resource_version = 'dev'; L.require('menu-prism')" || fail "missing version file menu-prism falls back to dev"
+render "$T/footer.ut" en | grep -q "L.env.resource_version = (rv ? rv + '-' : '') + 'dev'; L.require('menu-prism')" || fail "missing version file requires fall back to dev"
 echo "templates render OK ($v)"

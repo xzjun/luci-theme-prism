@@ -4098,8 +4098,17 @@
 		}
 
 		var rafPending = false;
+		var topoDeferTimer = null;
 		function drawTopology() {
-			if (rafPending || state.destroyed) return;
+			if (state.destroyed) return;
+			if (document.documentElement.classList.contains('cb-side-animating')) {
+				if (!topoDeferTimer) topoDeferTimer = setTimeout(function () {
+					topoDeferTimer = null;
+					drawTopology();
+				}, 450);
+				return;
+			}
+			if (rafPending) return;
 			rafPending = true;
 			var run = function () {
 				rafPending = false;
@@ -5436,8 +5445,22 @@
 			});
 		}
 
+		var pendingUpdateTimer = null;
 		function update(data) {
 			if (state.destroyed) return;
+			/* a 2s repaint landing mid sidebar-morph rebuilt every
+			   module under the moving column and stole the frame;
+			   hold the newest snapshot until the morph settles */
+			if (data && state.model &&
+				document.documentElement.classList.contains('cb-side-animating')) {
+				state.lastData = data;
+				if (pendingUpdateTimer) clearTimeout(pendingUpdateTimer);
+				pendingUpdateTimer = setTimeout(function () {
+					pendingUpdateTimer = null;
+					if (!state.destroyed) update(state.lastData);
+				}, 450);
+				return;
+			}
 			state.lastData = data;
 			var model = buildModel(data, { deviceLabel: opts.deviceLabel });
 			state.model = model;
@@ -5490,8 +5513,17 @@
 		}
 
 		var resizeObserver = null;
+		var topoResizeTimer = null;
 		if (window.ResizeObserver) {
-			resizeObserver = new ResizeObserver(function () { drawTopology(); });
+			/* coalesce a resize stream (sidebar morph, window drag)
+			   into one redraw once the size settles */
+			resizeObserver = new ResizeObserver(function () {
+				if (topoResizeTimer) clearTimeout(topoResizeTimer);
+				topoResizeTimer = setTimeout(function () {
+					topoResizeTimer = null;
+					drawTopology();
+				}, 140);
+			});
 			resizeObserver.observe(topoCanvas);
 		}
 
@@ -5537,6 +5569,9 @@
 				document.removeEventListener('keydown', onDrawerKey);
 				if (copyHook) copyHook = null;
 				if (resizeObserver) resizeObserver.disconnect();
+			if (topoResizeTimer) clearTimeout(topoResizeTimer);
+			if (topoDeferTimer) clearTimeout(topoDeferTimer);
+			if (pendingUpdateTimer) clearTimeout(pendingUpdateTimer);
 				if (state.panelSettingsBtn && state.panelSettingsBtn.parentNode)
 					state.panelSettingsBtn.parentNode.removeChild(state.panelSettingsBtn);
 				if (root.parentNode) root.parentNode.removeChild(root);

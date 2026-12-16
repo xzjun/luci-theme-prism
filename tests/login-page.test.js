@@ -307,9 +307,13 @@ test('appearance syncs toolbar capsule <-> login page via UCI', () => {
 	assert.ok(js.includes('C.appearance.set(pendingAppearance)'));
 	/* save failures surface instead of silently staying session-only */
 	assert.ok(js.includes("t('Failed to save appearance.')"));
-	/* menu-prism loads with the theme version, not LuCI's */
+	/* every later L.require (menu-prism AND the Prism view modules)
+	   carries the theme version in its cache key, and it is not
+	   restored: restoring it left view/prism/dashboard.js cached
+	   across theme upgrades, so capsule switch fixes never arrived */
 	const footer = fs.readFileSync('ucode/template/themes/prism/footer.ut', 'utf8');
-	assert.ok(footer.includes("L.env.resource_version = '{{ prism_version }}'; L.require('menu-prism')"));
+	assert.ok(footer.includes("L.env.resource_version = (rv ? rv + '-' : '') + '{{ prism_version }}'; L.require('menu-prism')"));
+	assert.ok(!footer.includes('L.env.resource_version = rv'));
 	/* footer reads the version file itself, so it must import readfile
 	   (ucode has no global readfile; header.ut imports it the same way) */
 	assert.ok(footer.includes("import { readfile } from 'fs';"));
@@ -354,10 +358,10 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	assert.ok(login.indexOf("getElementById('cb-lg-capsule')") < login.indexOf('try { setupRefraction(); }'));
 });
 
-test('version is 1.4.2-r13 everywhere', () => {
+test('version is 1.4.2-r14 everywhere', () => {
 	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.4\.2$/m);
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=13$/m);
-	assert.equal(fs.readFileSync('root/usr/share/prism/version', 'utf8').trim(), '1.4.2-r13');
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=14$/m);
+	assert.equal(fs.readFileSync('root/usr/share/prism/version', 'utf8').trim(), '1.4.2-r14');
 	assert.ok(fs.existsSync('docs/releases/v1.4.2.md'));
 	/* provides of the old name conflicts with installed carbon on apk */
 	assert.doesNotMatch(fs.readFileSync('Makefile', 'utf8'), /^PKG_PROVIDES:=/m);

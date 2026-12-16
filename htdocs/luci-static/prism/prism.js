@@ -681,13 +681,34 @@
 	};
 
 	/* Collapsed sidebar (icon rail) — class on <html> so it applies before first paint */
+	let sideAnimTimer = 0;
 	C.sidebar = {
 		collapsed() { return rootEl.classList.contains('cb-collapsed'); },
 		set(on) {
+			/* flag the 360ms morph so CSS can drop backdrop blur (the
+			 * per-frame re-blur of every glass card is what made the
+			 * collapse stutter) and pause decorative loops */
+			const changed = rootEl.classList.contains('cb-collapsed') !== !!on;
+			const desktop = !window.matchMedia || window.matchMedia('(min-width: 1024px)').matches;
+			const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+			if (changed && desktop && !reduced) {
+				rootEl.classList.add('cb-side-animating');
+				if (sideAnimTimer) clearTimeout(sideAnimTimer);
+				/* blur returns as the 360ms morph lands, not 70ms
+				   later — a delayed return read as a separate
+				   brightness flash after the motion stopped */
+				sideAnimTimer = setTimeout(() => rootEl.classList.remove('cb-side-animating'), 375);
+			}
 			rootEl.classList.toggle('cb-collapsed', !!on);
 			store.set('carbon.collapsed', on ? '1' : '0');
-			const btn = document.getElementById('cb-collapse');
-			if (btn) btn.setAttribute('aria-label', on ? t('Expand sidebar') : t('Collapse sidebar'));
+			/* the brand card is the toggle: expanded it collapses the
+			 * sidebar, collapsed (avatar only) it expands it again */
+			const brand = document.getElementById('cb-brand');
+			if (brand) {
+				brand.setAttribute('aria-label', on ? t('Expand sidebar') : t('Collapse sidebar'));
+				brand.setAttribute('aria-expanded', on ? 'false' : 'true');
+				brand.title = (on ? t('Expand sidebar') : t('Collapse sidebar')) + ' (Ctrl+\\)';
+			}
 			hideFlyout(true);
 		},
 		toggle() { C.sidebar.set(!C.sidebar.collapsed()); }
@@ -1322,12 +1343,25 @@
 			if (actions.children.length) toolbar.appendChild(actions);
 		}
 
-		const collapse = document.getElementById('cb-collapse');
-		if (collapse) {
-			collapse.innerHTML = icon('chevleft');
-			collapse.title = t('Collapse sidebar') + ' (Ctrl+\\)';
-			collapse.setAttribute('aria-label', C.sidebar.collapsed() ? t('Expand sidebar') : t('Collapse sidebar'));
-			collapse.addEventListener('click', () => C.sidebar.toggle());
+		/* brand card toggles the sidebar — no separate arrow button.
+		 * Desktop: collapse to the icon rail / expand back (clicking
+		 * the avatar while collapsed). Drawer widths: the card sits
+		 * inside the open drawer, so clicking it closes the drawer. */
+		const brand = document.getElementById('cb-brand');
+		if (brand && !brand._cbBrandBound) {
+			brand._cbBrandBound = true;
+			brand.setAttribute('aria-controls', 'cb-sidebar');
+			const syncBrand = () => {
+				const on = C.sidebar.collapsed();
+				brand.setAttribute('aria-label', on ? t('Expand sidebar') : t('Collapse sidebar'));
+				brand.setAttribute('aria-expanded', on ? 'false' : 'true');
+				brand.title = (on ? t('Expand sidebar') : t('Collapse sidebar')) + ' (Ctrl+\\)';
+			};
+			syncBrand();
+			brand.addEventListener('click', () => {
+				if (drawerMode()) close();
+				else { C.sidebar.toggle(); syncBrand(); }
+			});
 		}
 
 		/* language switch — sidebar footer, bottom-left.

@@ -198,14 +198,65 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'collapsed tray chrome fully collapses, no dark slot left behind');
 	assert.match(shellCss, /\.cb-nav-items \{\s*\n\tdisplay: grid;\s*\n\tgrid-template-rows: 0fr;\s*\n\tvisibility: hidden;/,
 		'collapsed sub menu is hidden once closed');
-	assert.match(shellCss, /\.cb-nav-ico \{[\s\S]{0,300}border-radius: 10px;\s*\n\tbackground: var\(--cb-side-chip\);/,
-		'nav icons sit in glass chips');
+	assert.match(shellCss, /\.cb-nav-ico \{[\s\S]{0,300}border: 0;[\s\S]{0,200}background: transparent;\s*\n\tbox-shadow: none;/,
+		'first-level nav icons are bare, no inner frame');
+	assert.match(shellCss, /\.cb-nav-ico svg \{ width: 24px; height: 24px;/,
+		'expanded first-level icons are enlarged');
+	assert.match(shellCss, /\.cb-sub-ico \{[\s\S]{0,300}background: var\(--cb-side-chip\);/,
+		'second-level icons keep their glass chip frame');
 	assert.match(shellCss, /\.cb-brand \{[\s\S]{0,300}border-radius: 18px;\s*\n\tbackground: var\(--cb-side-head\);/,
 		'brand block is a glass tray');
 	assert.match(shellCss, /\.cb-sidebar::after \{[\s\S]{0,300}inset 0 1px 0 var\(--cb-side-line-hi\)/,
 		'panel rim catches light on top, shade below');
 	assert.match(shellCss, /html\.cb-collapsed \.cb-brand-logo \{ width: 58px; height: 58px; \}/,
 		'collapsed rail shrinks the avatar so it fits the mini sidebar');
+	/* brand card is the sidebar toggle; the arrow button is gone */
+	assert.match(shellCss, /\.cb-brand \{[\s\S]{0,200}width: 100%;[\s\S]{0,400}cursor: pointer;/,
+		'brand card is a full-width clickable button');
+	assert.doesNotMatch(shellCss, /\.cb-collapse[\s{]/,
+		'no separate collapse arrow button styles');
+	const headerUt = read('ucode/template/themes/prism/header.ut');
+	assert.match(headerUt, /<button type="button" class="cb-brand" id="cb-brand"[^>]*aria-controls="cb-sidebar">/,
+		'brand card renders as the sidebar toggle button, not a dashboard link');
+	assert.doesNotMatch(headerUt, /cb-collapse|class="cb-brand" href=/,
+		'header has no collapse arrow and brand is not a link');
+	const prismJsBrand = read('htdocs/luci-static/prism/prism.js');
+	assert.match(prismJsBrand, /getElementById\('cb-brand'\)[\s\S]{0,600}brand\.addEventListener\('click'/,
+		'initShell binds the brand card click');
+	assert.match(prismJsBrand, /if \(drawerMode\(\)\) close\(\);\s*\n\s*else \{ C\.sidebar\.toggle\(\);/,
+		'brand click closes the drawer on narrow screens, toggles the rail on desktop');
+	assert.doesNotMatch(prismJsBrand, /getElementById\('cb-collapse'\)/,
+		'no collapse arrow binding remains');
+	assert.match(shellCss, /html\.cb-collapsed \.cb-brand \{[^}]*border-color: transparent; background: transparent; box-shadow: none; \}/,
+		'collapsed brand card drops its tray frame, avatar only');
+	assert.match(shellCss, /html\.cb-collapsed \.cb-nav-head \{[^}]*height: 52px;/,
+		'collapsed nav rows are taller, filling the rail');
+	assert.match(shellCss, /html\.cb-collapsed \.cb-nav-ico \{ width: 44px; height: 44px;/,
+		'collapsed icon slots fill the rail');
+	assert.match(shellCss, /html\.cb-collapsed \.cb-nav-ico svg \{ transform: scale\(1\.333\); \}/,
+		'collapsed bare icons are enlarged further (24px glyph scaled to 32px, no layout resize)');
+	/* collapse/expand morph: one clock, valid visibility delays, no
+	   instant justify-content flips teleporting avatar/icons */
+	assert.match(shellCss, /--cb-side-dur: \.36s;/, 'morph runs on one 360ms clock');
+	assert.doesNotMatch(shellCss, /visibility 0s linear var\(--cb-side-anim\)/,
+		'visibility delay never carries the easing (invalid value dropped the whole transition)');
+	assert.doesNotMatch(shellCss, /html\.cb-collapsed \.cb-(?:brand|nav-link|nav-head) \{[^}]*justify-content: center/,
+		'collapsed centring comes from animated padding, not an instant justify flip');
+	assert.match(shellCss, /html\.cb-side-animating \.cb-main \.pd \*,/,
+		'inner module transitions freeze during the morph so nothing lags the clock');
+	const dashJs = read('htdocs/luci-static/prism/dashboard.js');
+	assert.match(dashJs, /cb-side-animating[\s\S]{0,300}topoDeferTimer/,
+		'topology redraw defers until the sidebar morph settles');
+	assert.match(dashJs, /pendingUpdateTimer/,
+		'2s repaint defers while the sidebar morphs');
+	assert.match(shellCss, /html\.cb-side-animating[\s\S]{0,400}backdrop-filter: none !important;/,
+		'backdrop blur drops during the collapse morph so it does not stutter');
+	assert.match(prismJsBrand, /cb-side-animating/,
+		'sidebar toggle flags the morph for the blur drop');
+	assert.doesNotMatch(shellCss, /html\.cb-side-animating[^{]*\{[^}]*(?:--cb-glass-solid|--cb-card-solid|box-shadow: none|text-shadow: none)/,
+		'morph drops only backdrop blur: solid surfaces / removed shadows brightened the page for 360ms');
+	assert.match(prismJsBrand, /remove\('cb-side-animating'\), 375\)/,
+		'blur returns as the morph lands, not as a delayed brightness flash');
 	assert.match(shellCss, /@keyframes cb-merged-pane-in-right/,
 		'settings pane eases in from the right');
 	assert.match(shellCss, /@keyframes cb-merged-pane-in-left/,
@@ -1093,7 +1144,9 @@ test('client search focus shows one frame (the pill), no inner ring', () => {
 	const dash = read('htdocs/luci-static/prism/dashboard.js');
 	assert.match(dash, /placeholder: t\('Search'\), 'aria-label': t\('Search clients'\)/,
 		'search pill shows only magnifier + Search');
-	assert.match(base[1], /width:\s*64px/, 'compact search pill');
+	assert.match(base[1], /width:\s*44px/, 'short search pill, placeholder fully visible');
+	assert.match(css, /\.pd-search:focus-within \.pd-search-input \{ width: 110px; \}/,
+		'search pill expands on focus');
 	assert.match(css, /@media \(min-width: 761px\) \{[\s\S]{0,200}\.pd-clients-card \.pd-card-head \{ flex-wrap: nowrap; \}/,
 		'iPad client header stays on one row');
 });
