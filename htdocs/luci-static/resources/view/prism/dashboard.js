@@ -7,12 +7,11 @@
 
 /*
  * The merged Prism page: Status → Prism Dashboard
- * (admin/status/prism-dashboard) and System → Prism Theme Settings
- * (admin/system/prism-update) are two sidebar entries onto this one
- * view, which shows the dashboard and the theme settings as two
- * tabs switched in place (the toolbar entry beside the refresh
- * indicator flips between them; #dashboard / #settings in the URL
- * hash selects a tab, and each sidebar entry opens its own tab).
+ * (admin/status/prism-dashboard) is the only sidebar entry; the
+ * theme settings live in the same view, switched in place by the
+ * two-segment capsule beside the refresh indicator (no tab bar, no
+ * System → Prism Theme entry; #dashboard / #settings in the URL
+ * hash selects the pane).
  * Status → Overview keeps its own dashboard and widgets.
  *
  * This view is only the data layer and the mount point. All rendering
@@ -457,48 +456,38 @@ const loadRenderer = () => {
 const tr = (s, ...args) => (window.Carbon && typeof window.Carbon.t === 'function') ?
 	window.Carbon.t(s, ...args) : (args.length ? _(s).format(...args) : _(s));
 
+let firstRefresh = null, rendererReady = null;
 return view.extend({
 	load() {
-		return Promise.all([ loadRenderer(), provider.refresh() ])
-			.then(([ ready, snapshot ]) => ({ ready: ready, snapshot: snapshot }));
+		/* First paint must not wait for every data source: the
+		 * slowest (per-MAC collector, gateway ping, USB sysfs
+		 * walk) used to block render() for seconds. Start the
+		 * refresh and the renderer download now so they overlap,
+		 * but await neither: render() paints the shell (gear
+		 * entry included) at once, the dashboard mounts when its
+		 * script arrives and the snapshot lands via
+		 * handle.update() when it is ready. */
+		firstRefresh = provider.refresh();
+		rendererReady = loadRenderer();
+		return Promise.resolve({ snapshot: provider.data });
 	},
 
 	render(data) {
-		const host = E('div', { 'id': 'prism-dashboard', 'class': 'prism-dashboard-page' });
-		if (!data.ready) {
-			host.appendChild(E('p', { 'class': 'alert-message warning', 'role': 'alert' },
-				tr('The Prism dashboard could not be loaded.')));
-			return host;
-		}
+		const host = E('div', { 'id': 'prism-dashboard', 'class': 'prism-dashboard-page cb-merged-pane', 'aria-busy': 'true' });
 
-		/* ---- merged page shell: dashboard tab + settings tab ---- */
+		/* ---- merged page shell: dashboard / settings panes, capsule entry only ---- */
 		const settingsPane = E('div', {
-			'class': 'cb-merged-pane', 'role': 'tabpanel',
+			'class': 'cb-merged-pane',
 			'id': 'prism-merged-settings', 'aria-label': tr('Prism Theme Settings'),
 			'hidden': true
 		});
-		host.setAttribute('role', 'tabpanel');
-		const tabButtons = {};
-		const tabBar = E('div', { 'class': 'cb-merged-tabs', 'role': 'tablist' },
-			[ [ 'dashboard', tr('Prism Dashboard') ],
-			  [ 'settings', tr('Prism Theme Settings') ] ].map(([ key, label ]) => {
-				const btn = E('button', {
-					'type': 'button', 'class': 'cb-merged-tab', 'role': 'tab',
-					'id': 'prism-merged-tab-' + key,
-					'aria-controls': key === 'dashboard' ? 'prism-dashboard' : 'prism-merged-settings',
-					'aria-selected': 'false',
-					'click': () => showTab(key)
-				}, [ label ]);
-				tabButtons[key] = btn;
-				return btn;
-			}));
-		const shell = E('div', { 'class': 'cb-merged-page' }, [ tabBar, host, settingsPane ]);
-		let activeTab = 'dashboard';
+		const shell = E('div', { 'class': 'cb-merged-page' }, [ host, settingsPane ]);
+		let activePane = 'dashboard';
 		let settingsLoaded = false, settingsLoading = false;
 
-		/* Settings tab: the existing settings view, loaded lazily on
+		/* Settings pane: the existing settings view, loaded lazily on
 		 * first open so the dashboard never pays for it (and a session
-		 * without the update ACL only loses this tab, honestly). */
+		 * without the update ACL only loses this pane, honestly). */
 		const loadSettings = () => {
 			if (settingsLoaded || settingsLoading) return;
 			settingsLoading = true;
@@ -525,59 +514,122 @@ return view.extend({
 				});
 		};
 
-		function showTab(key) {
-			activeTab = key === 'settings' ? 'settings' : 'dashboard';
-			host.hidden = activeTab !== 'dashboard';
-			settingsPane.hidden = activeTab !== 'settings';
-			Object.keys(tabButtons).forEach((k) => {
-				tabButtons[k].classList.toggle('cb-merged-tab-active', k === activeTab);
-				tabButtons[k].setAttribute('aria-selected', k === activeTab ? 'true' : 'false');
+		/* Two-segment capsule beside the refresh indicator, styled
+		 * like the weather forecast tabs (grey pill track, white
+		 * selected segment): owned by this shell and bound straight
+		 * to the pane switch, so it flips dashboard ⇄ settings both
+		 * ways regardless of the dashboard renderer's lifecycle. */
+		const segBtns = {};
+		/* sliding white thumb behind the selected segment */
+		const segThumb = E('span', { 'class': 'cb-merged-seg-thumb', 'aria-hidden': 'true' });
+		const seg = E('div', {
+			'class': 'cb-merged-seg', 'role': 'tablist',
+			'aria-label': tr('Prism Dashboard') + ' / ' + tr('Prism Theme Settings')
+		}, [ segThumb ].concat([ 'dashboard', 'settings' ].map((key) => {
+			const btn = E('button', {
+				'type': 'button', 'class': 'cb-merged-seg-btn',
+				'role': 'tab', 'aria-selected': 'false',
+				'data-pane': key,
+				'click': () => showPane(key)
+			}, tr(key === 'settings' ? 'Prism Theme Settings' : 'Prism Dashboard'));
+			segBtns[key] = btn;
+			return btn;
+		})));
+		let segReady = false;
+		function positionSegThumb() {
+			const btn = segBtns[activePane];
+			if (!btn || !btn.offsetWidth) return;
+			const segRect = seg.getBoundingClientRect();
+			const btnRect = btn.getBoundingClientRect();
+			segThumb.style.width = btnRect.width + 'px';
+			segThumb.style.transform = 'translateX(' +
+				(btnRect.left - segRect.left - seg.clientLeft) + 'px)';
+			if (!segReady) {
+				/* first placement lands without sliding in from the edge */
+				segReady = true;
+				requestAnimationFrame(() => seg.classList.add('cb-merged-seg-ready'));
+			}
+		}
+		window.addEventListener('resize', positionSegThumb);
+		(function mountSeg() {
+			const toolbar = document.querySelector('.cb-toolbar');
+			if (!toolbar) return;
+			const existing = toolbar.querySelector('.cb-merged-seg, .cb-panel-settings-btn');
+			if (existing) existing.remove();
+			const indicators = toolbar.querySelector('#indicators');
+			if (indicators) toolbar.insertBefore(seg, indicators);
+			else toolbar.appendChild(seg);
+		})();
+
+		let paneInitialized = false;
+		function showPane(key) {
+			const next = key === 'settings' ? 'settings' : 'dashboard';
+			if (paneInitialized && next === activePane) return;
+			const animate = paneInitialized;
+			activePane = next;
+			paneInitialized = true;
+			host.hidden = activePane !== 'dashboard';
+			settingsPane.hidden = activePane !== 'settings';
+			/* capsule selection follows the pane: settings ⇄ dashboard,
+			 * the white thumb slides to the newly selected segment */
+			Object.keys(segBtns).forEach((key) => {
+				const on = key === activePane;
+				segBtns[key].classList.toggle('cb-merged-seg-btn-active', on);
+				segBtns[key].setAttribute('aria-selected', on ? 'true' : 'false');
 			});
-			/* toolbar entry flips with the tab: settings ⇄ dashboard */
-			const entry = document.querySelector('.cb-panel-settings-btn');
-			if (entry) {
-				const label = activeTab === 'settings'
-					? tr('Prism Dashboard') : tr('Prism Theme Settings');
-				entry.title = label;
-				entry.setAttribute('aria-label', label);
-				const span = entry.querySelector('.cb-panel-settings-label');
-				if (span) span.textContent = label;
+			positionSegThumb();
+			/* incoming pane eases in from the side you switched towards:
+			 * settings from the right, dashboard back from the left */
+			if (animate) {
+				const pane = activePane === 'settings' ? settingsPane : host;
+				const cls = activePane === 'settings'
+					? 'cb-merged-pane-enter-right' : 'cb-merged-pane-enter-left';
+				pane.classList.remove('cb-merged-pane-enter-right', 'cb-merged-pane-enter-left');
+				void pane.offsetWidth;
+				pane.classList.add(cls);
+				pane.addEventListener('animationend',
+					() => pane.classList.remove(cls), { once: true });
 			}
 			try {
 				history.replaceState(null, '',
-					location.pathname + location.search + '#' + activeTab);
+					location.pathname + location.search + '#' + activePane);
 			} catch (e) { /* hash is a nicety, never break the switch */ }
-			if (activeTab === 'settings') loadSettings();
+			if (activePane === 'settings') loadSettings();
 		}
 
 		let handle = null;
-		try {
+		(rendererReady || loadRenderer()).then((ready) => {
+			if (!ready) throw new Error('renderer unavailable');
 			const app = document.querySelector('.cb-app');
 			handle = window.PrismDashboard.mount(host, provider, {
 				intervalMs: 0,
 				/* same label as the sidebar: real model, else CPU line */
 				deviceLabel: (app && app.dataset && app.dataset.deviceLabel) || '',
-				data: data.snapshot,
-				/* toolbar entry beside refresh: switch tabs in place */
-				onOpenSettings: () => showTab(activeTab === 'settings' ? 'dashboard' : 'settings'),
+				data: provider.data || data.snapshot,
+				/* capsule beside refresh: switch panes in place */
+				onOpenSettings: () => showPane(activePane === 'settings' ? 'dashboard' : 'settings'),
 				urls: {
 					overview: L.url('admin', 'status', 'overview'),
 					network: L.url('admin', 'network', 'network'),
 					wireless: L.url('admin', 'network', 'wireless'),
 					devices: L.url('admin', 'network', 'dhcp'),
 					openclash: L.url('admin', 'services', 'openclash'),
-					settings: L.url('admin', 'system', 'prism-update') + '#settings'
+					settings: L.url('admin', 'status', 'prism-dashboard') + '#settings'
 				}
 			});
-		}
-		catch (e) {
+			host.removeAttribute('aria-busy');
+			if (firstRefresh) return firstRefresh.then((snapshot) => {
+				if (handle && typeof handle.update === 'function' && snapshot)
+					handle.update(snapshot);
+			});
+		}).catch(() => {
+			host.removeAttribute('aria-busy');
 			host.textContent = '';
 			host.appendChild(E('p', { 'class': 'alert-message warning', 'role': 'alert' },
 				tr('The Prism dashboard could not be loaded.')));
-			return shell;
-		}
+		});
 
-		/* Refresh every 2 s while the dashboard tab is showing. LuCI
+		/* Refresh every 2 s while the dashboard pane is showing. LuCI
 		 * stops its poll loop on navigation; the isConnected guard
 		 * also covers a poll that outlives the view, so a detached
 		 * page never keeps querying the router. */
@@ -585,19 +637,16 @@ return view.extend({
 		poll.add(() => {
 			if (shell.isConnected) connected = true;
 			else if (connected) return Promise.resolve();
-			if (activeTab !== 'dashboard') return Promise.resolve();
+			if (activePane !== 'dashboard') return Promise.resolve();
 			return provider.refresh().then((snapshot) => {
 				if (handle && typeof handle.update === 'function' && snapshot)
 					handle.update(snapshot);
 			}).catch(() => {});
 		}, 2);
 
-		/* initial tab: URL hash wins, else the sidebar entry used —
-		 * System → Prism Theme Settings lands on the settings tab,
-		 * Status → Prism Dashboard on the dashboard tab */
+		/* initial pane: URL hash wins, else the dashboard */
 		const hash = String(location.hash || '').replace(/^#/, '');
-		showTab(hash === 'settings' || hash === 'dashboard' ? hash
-			: /\/prism-update\/?$/.test(location.pathname) ? 'settings' : 'dashboard');
+		showPane(hash === 'settings' ? 'settings' : 'dashboard');
 
 		return shell;
 	},

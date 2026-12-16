@@ -1410,6 +1410,7 @@ msgstr "Hazır ayar"
 msgid "Printer"
 msgstr "Yazıcı"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
@@ -1425,11 +1426,8 @@ msgstr "Prism pano modülleri"
 msgid "Prism panel settings"
 msgstr "Prism panel ayarları"
 
-#: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
-#: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Prism tema ayarları"
 

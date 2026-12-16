@@ -1410,6 +1410,7 @@ msgstr "Préréglage"
 msgid "Printer"
 msgstr "Imprimante"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
@@ -1425,11 +1426,8 @@ msgstr "Modules du tableau de bord Prism"
 msgid "Prism panel settings"
 msgstr "Réglages du panneau Prism"
 
-#: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
-#: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Réglages du thème Prism"
 

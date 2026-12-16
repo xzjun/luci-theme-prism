@@ -1410,6 +1410,7 @@ msgstr "布局预设"
 msgid "Printer"
 msgstr "打印机"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 #: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Dashboard"
@@ -1425,11 +1426,8 @@ msgstr "Prism 仪表盘模块"
 msgid "Prism panel settings"
 msgstr "Prism 面板设置"
 
-#: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
-#: root/usr/share/luci/menu.d/luci-theme-prism.json
 msgid "Prism Theme Settings"
 msgstr "Prism 主题"
 

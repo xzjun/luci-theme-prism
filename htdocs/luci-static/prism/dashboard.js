@@ -2944,6 +2944,7 @@
 				weatherFxTheme = data.icon;
 			}
 			nowBox.setAttribute('data-weather-theme', data.icon);
+			weatherBody.setAttribute('data-weather-theme', data.icon);
 			nowCache.locLabel.textContent = weatherLabelText(data.label);
 			nowCache.temp.textContent = weatherTemp(data.tempC);
 			nowCache.unit.textContent = '°' + weather.unit;
@@ -2962,20 +2963,20 @@
 				nowCache.solarBox.insertBefore(solar.svg,
 					nowCache.solarBox.firstChild);
 			nowCache.solarSvg = solar.svg;
-			var aqiColor = data.aqi == null ? 'var(--cb-text-3)'
-				: data.aqi <= 50 ? 'var(--cb-green)'
-				: data.aqi <= 100 ? 'var(--cb-orange)' : 'var(--cb-red)';
+			var aqiColor = data.aqi == null ? 'rgba(255,255,255,.75)'
+				: data.aqi <= 50 ? '#4ade80'
+				: data.aqi <= 100 ? '#fde047' : '#fca5a5';
 			function statFx(kind) {
 				var fx = h('div', { class: 'pd-stat-fx', 'aria-hidden': 'true' });
 				if (kind === 'aqi') {
-					var sweep = data.aqi == null ? 'rgba(148,163,184,0.24)'
-						: data.aqi <= 50 ? 'rgba(22,163,74,0.24)'
-						: data.aqi <= 100 ? 'rgba(232,135,11,0.24)'
-						: 'rgba(229,72,77,0.24)';
-					var stroke = data.aqi == null ? 'rgba(148,163,184,0.26)'
-						: data.aqi <= 50 ? 'rgba(22,163,74,0.26)'
-						: data.aqi <= 100 ? 'rgba(232,135,11,0.26)'
-						: 'rgba(229,72,77,0.26)';
+					var sweep = data.aqi == null ? 'rgba(255,255,255,0.22)'
+						: data.aqi <= 50 ? 'rgba(74,222,128,0.34)'
+						: data.aqi <= 100 ? 'rgba(253,224,71,0.34)'
+						: 'rgba(252,165,165,0.36)';
+					var stroke = data.aqi == null ? 'rgba(255,255,255,0.38)'
+						: data.aqi <= 50 ? 'rgba(255,255,255,0.38)'
+						: data.aqi <= 100 ? 'rgba(255,255,255,0.38)'
+						: 'rgba(255,255,255,0.38)';
 					var radar = svgEl('svg', { class: 'pd-stat-radar',
 						viewBox: '0 0 92 92', fill: 'none' });
 					radar.append(
@@ -3011,17 +3012,17 @@
 						viewBox: '0 0 120 76', fill: 'none' });
 					cloudSvg.appendChild(svgEl('path', {
 						d: 'M24 66 H96 A15 15 0 0 0 90 38 A22 22 0 0 0 48 33 A15 15 0 0 0 24 42 A13 13 0 0 0 24 66 Z',
-						fill: 'rgba(56,189,248,0.22)' }));
+						fill: 'rgba(255,255,255,0.24)' }));
 					fx.appendChild(cloudSvg);
 				} else if (kind === 'wind') {
 					var windSvg = svgEl('svg', { class: 'pd-stat-wind-svg',
 						viewBox: '0 0 132 64', fill: 'none' });
 					[['pd-wind-line', 'M12 24 Q 46 14, 78 24 T 126 20',
-							'rgba(13,159,155,0.36)', 2, null],
+							'rgba(255,255,255,0.5)', 2, null],
 						['pd-wind-line is-slow', 'M24 38 Q 58 28, 88 38 T 128 34',
-							'rgba(59,130,246,0.32)', 1.8, null],
+							'rgba(255,255,255,0.38)', 1.8, null],
 						['pd-wind-line', 'M36 50 Q 68 42, 98 50 T 126 48',
-							'rgba(13,159,155,0.26)', 1.6, 'animation-delay:-0.8s']]
+							'rgba(255,255,255,0.3)', 1.6, 'animation-delay:-0.8s']]
 						.forEach(function (line) {
 							windSvg.appendChild(svgEl('path', {
 								class: line[0], d: line[1], stroke: line[2],
@@ -3746,7 +3747,7 @@
 			} catch (e) { return defaultModuleLayout(); }
 		};
 		state.moduleLayout = loadModuleLayout();
-		/* the merged settings tab edits the same storage key while the
+		/* the merged settings pane edits the same storage key while the
 		 * dashboard stays mounted: pick changes up on the next paint */
 		function syncModuleLayoutFromStorage() {
 			try {
@@ -3788,28 +3789,31 @@
 		/* Merged-page entry in the shell toolbar, beside the refresh
 		 * indicator (#indicators): the dashboard and Prism Theme
 		 * Settings are one page with two tabs, so this switches to
-		 * the settings tab in place (opts.onOpenSettings, provided
+		 * the settings pane in place (opts.onOpenSettings, provided
 		 * by the merged view; the view flips the label back to the
-		 * dashboard while the settings tab is showing). Standalone
+		 * dashboard while the settings pane is showing). Standalone
 		 * embeddings without the merged shell keep the old behaviour:
 		 * open the panel-settings drawer and repaint live. */
 		(function mountPanelSettingsButton() {
 			var toolbar = document.querySelector('.cb-toolbar');
 			var C = window.Carbon;
 			var merged = opts && typeof opts.onOpenSettings === 'function';
-			if (!toolbar || (!merged && (!C || typeof C.openPanelSettings !== 'function'))) return;
+			/* merged page: the view shell owns the segmented capsule
+			 * (bound directly to its pane switch, both directions); mounting
+			 * a second one here would clobber it */
+			if (merged) return;
+			if (!toolbar || !C || typeof C.openPanelSettings !== 'function') return;
 			var existing = toolbar.querySelector('.cb-panel-settings-btn');
 			if (existing) existing.remove();
-			var label = merged ? t('Prism Theme Settings') : t('Prism panel settings');
+			var label = t('Prism panel settings');
 			var btn = h('button', {
 				type: 'button', class: 'cb-panel-settings-btn',
 				title: label,
 				'aria-label': label
 			}, [icon('gear', 'cb-panel-settings-ico'),
 				h('span', { class: 'cb-panel-settings-label', text: label })]);
-			if (!merged) btn.setAttribute('aria-haspopup', 'dialog');
+			btn.setAttribute('aria-haspopup', 'dialog');
 			btn.addEventListener('click', function () {
-				if (merged) { opts.onOpenSettings(btn); return; }
 				C.openPanelSettings(btn, {
 					onChange: function (layout) {
 						state.moduleLayout = layout;

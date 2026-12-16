@@ -34,33 +34,69 @@ test('menu registers admin/status/prism-dashboard without overriding status/over
 	assert.equal(entry.action && entry.action.type, 'view');
 	assert.match(String(entry.action.path || ''), /dashboard/);
 	/* the native overview keeps its own registration; Prism must not
-	   shadow it, and the existing settings page stays registered */
+	   shadow it. The merged page has ONE sidebar entry (Status →
+	   Prism Dashboard): no System → Prism Theme entry, settings are
+	   reached via the segmented capsule; the update ACL rides on the
+	   dashboard entry so settings RPCs stay granted. */
 	assert.ok(!('admin/status/overview' in menu), 'menu json must not override admin/status/overview');
-	assert.ok(menu['admin/system/prism-update'], 'existing prism-update entry must remain');
-	/* merged page: both sidebar entries open the same view, each
-	   landing on its own tab (dashboard vs theme settings) */
-	assert.equal(menu['admin/system/prism-update'].action.path, entry.action.path,
-		'settings sidebar entry points at the merged dashboard/settings page');
+	assert.ok(!('admin/system/prism-update' in menu),
+		'no System → Prism Theme sidebar entry');
+	assert.ok(entry.depends.acl.includes('luci-theme-prism-update'),
+		'dashboard entry carries the theme-settings ACL');
 });
 
-test('merged page: dashboard + theme settings tabs switched in place', () => {
+test('merged page: dashboard + theme settings switched by segmented capsule only', () => {
 	const view = read('htdocs/luci-static/resources/view/prism/dashboard.js');
-	assert.match(view, /cb-merged-tabs/, 'merged page renders a tab bar');
-	assert.match(view, /onOpenSettings: \(\) => showTab\(activeTab === 'settings' \? 'dashboard' : 'settings'\)/,
-		'toolbar entry flips tabs in place, no navigation');
+	assert.doesNotMatch(view, /cb-merged-tabs|cb-merged-tab/, 'merged page has no tab bar — capsule entry only');
+	assert.match(view, /onOpenSettings: \(\) => showPane\(activePane === 'settings' \? 'dashboard' : 'settings'\)/,
+		'capsule flips panes in place, no navigation');
 	assert.match(view, /L\.require\('view\.system\.prism-update'\)/,
-		'settings tab lazily loads the existing settings view');
-	assert.match(view, /prism-update.*location\.pathname.*'settings'/,
-		'system sidebar entry lands on the settings tab');
-	assert.match(view, /if \(activeTab !== 'dashboard'\) return Promise\.resolve\(\);/,
-		'dashboard polling pauses while the settings tab shows');
+		'settings pane lazily loads the existing settings view');
+	assert.match(view, /'class': 'cb-merged-seg', 'role': 'tablist'/,
+		'shell-owned two-segment capsule beside refresh, no gear button');
+	assert.match(view, /\[ 'dashboard', 'settings' \]\.map\(\(key\) => \{[\s\S]{0,400}'click': \(\) => showPane\(key\)/,
+		'both capsule segments switch panes directly, both ways');
+	assert.match(view, /tr\(key === 'settings' \? 'Prism Theme Settings' : 'Prism Dashboard'\)/,
+		'segments read Prism Dashboard / Prism Theme');
+	assert.doesNotMatch(view, /gearBtn|gearIco/,
+		'no gear entry left in the merged view');
+	assert.match(view, /segBtns\[key\]\.classList\.toggle\('cb-merged-seg-btn-active', on\)/,
+		'selected segment follows the active pane');
+	const shellCss = read('styles/03-shell.css');
+	assert.match(shellCss, /\.cb-merged-seg \{[\s\S]{0,200}border-radius: 999px;[\s\S]{0,80}background: var\(--cb-fill-2\);/,
+		'capsule track is a grey pill like the weather forecast tabs');
+	assert.match(view, /cb-merged-seg-thumb/,
+		'capsule has a sliding white thumb');
+	assert.match(view, /btnRect\.left - segRect\.left - seg\.clientLeft/,
+		'thumb slides to the selected segment');
+	assert.match(shellCss, /\.cb-merged-seg-thumb \{[\s\S]{0,300}background: var\(--cb-card-solid\);[\s\S]{0,200}transition: transform \.38s/,
+		'white thumb pill slides with a .38s ease');
+	assert.match(shellCss, /@keyframes cb-merged-pane-in-right/,
+		'settings pane eases in from the right');
+	assert.match(shellCss, /@keyframes cb-merged-pane-in-left/,
+		'dashboard pane eases back in from the left');
+	assert.match(view, /cb-merged-pane-enter-right/,
+		'pane switch plays the enter animation');
+	assert.match(shellCss, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,200}cb-merged-pane-enter-right/,
+		'pane/capsule animation stops under reduced motion');
+	assert.match(view, /hash === 'settings' \? 'settings' : 'dashboard'/,
+		'#settings hash opens the settings pane');
+	assert.match(view, /if \(activePane !== 'dashboard'\) return Promise\.resolve\(\);/,
+		'dashboard polling pauses while the settings pane shows');
 	const dash = read('htdocs/luci-static/prism/dashboard.js');
-	assert.match(dash, /opts\.onOpenSettings\(btn\)/,
-		'toolbar button delegates to the merged shell when present');
-	assert.match(dash, /t\('Prism Theme Settings'\)/,
-		'merged toolbar entry is labelled Prism Theme Settings');
-	assert.match(read('styles/03-shell.css'), /\.cb-merged-tab-active/,
-		'merged tab styles present');
+	assert.match(dash, /if \(merged\) return;/,
+		'dashboard renderer does not mount a second entry on the merged page');
+	const prism = read('htdocs/luci-static/prism/prism.js');
+	assert.match(prism, /typeof opts\.writable === 'function' \? !!opts\.writable\(\)/,
+		'panel drawer writable check calls opts.writable (not opts.canWrite)');
+	assert.doesNotMatch(prism, /opts\.canWrite\(\)/,
+		'no opts.canWrite typo — it killed the Customize panel drawer');
+	assert.doesNotMatch(read('styles/03-shell.css'), /\.cb-merged-tab/,
+		'no merged tab styles remain');
+	assert.match(view, /firstRefresh = provider\.refresh\(\);\s*rendererReady = loadRenderer\(\);/,
+		'first paint does not wait for all data sources');
+	assert.doesNotMatch(view, /Promise\.all\(\[ loadRenderer\(\), provider\.refresh\(\) \]\)/,
+		'load() must not block render on the slowest source');
 });
 
 test('device label: real model wins, DMI placeholder falls back to CPU line', () => {
@@ -842,7 +878,7 @@ test('module switches/order: shared panel drawer, dashboard toolbar + settings e
 		'dashboard reorders resource blocks from the saved sub-items');
 	assert.match(dash, /RES_ITEM_KEYS/, 'dashboard knows the sub-item keys');
 	assert.match(dash, /syncModuleLayoutFromStorage\(\)/,
-		'merged settings-tab edits repaint the dashboard on next paint');
+		'merged settings-pane edits repaint the dashboard on next paint');
 	assert.match(read('styles/17-update-page.css'), /\.cb-dashmod-sublist/,
 		'sub-item list styles present');
 	assert.match(css, /\.pd-resources-body/, 'resource blocks stack with uniform gap');
@@ -967,10 +1003,10 @@ test('weather module sits above internet information with real-data honesty', ()
 		'.pd-stat-cloud', '.pd-stat-wind-svg', '.pd-stat-uv-orb',
 		'.pd-weather-day-lunar'])
 		assert.ok(css.includes(sel), 'scenic weather style present: ' + sel);
-	assert.match(css, /data-weather-theme="sunny"\][^{]*\{[^}]*#0369a1/,
-		'sunny scene is full sky-blue');
-	assert.match(css, /data-weather-theme="night"\][^{]*\{[^}]*#030712/,
-		'night scene is full dark sky');
+	assert.match(css, /data-weather-theme="sunny"\][^{]*\{[^}]*linear-gradient\(145deg, #0284c7 0%, #0ea5e9 52%, #38bdf8 100%\)/,
+		'sunny scene is the reference sky-blue gradient');
+	assert.match(css, /data-weather-theme="night"\][^{]*\{[^}]*linear-gradient\(145deg, #090d1e 0%, #111936 52%, #1a254d 100%\)/,
+		'night scene is the reference dark-sky gradient');
 	/* Scene-switch crossfade: the card is rebuilt per repaint, so
 	 * background transitions never run and fx animations restart —
 	 * sunny -> partly-cloudy flashed. The outgoing gradient+fx is
@@ -1019,6 +1055,81 @@ test('weather module sits above internet information with real-data honesty', ()
 	assert.match(css, /\.pd-weather-hour-item:hover, \.pd-weather-day-card:hover \{[^}]*translateY\(-2px\) scale\(1\.01\)/,
 		'inner forecast cards keep the hover lift');
 	assert.match(dash, /pd-weather-stat pd-hover/, 'metric small cards keep pd-hover');
+	assert.match(dash, /weatherBody\.setAttribute\('data-weather-theme', data\.icon\)/,
+		'whole weather body carries the scene theme');
+	for (const theme of ['sunny', 'partly-cloudy', 'cloudy', 'fog', 'rain', 'thunder', 'snow', 'night'])
+		assert.ok(css.includes('.pd-weather-body[data-weather-theme="' + theme + '"]'),
+			'saturated scene sheet defined for ' + theme);
+	assert.match(css, /\.pd-weather-stat \{[\s\S]{0,300}linear-gradient\(145deg, var\(--pd-wx-tint\) 0%, var\(--pd-wx-mid\) var\(--pd-wx-mid-pos\), var\(--pd-wx-tint-2\) 100%\)/,
+		'metric cards wear the same 145deg three-stop scene gradient');
+	assert.match(css, /\.pd-weather-forecast \{[\s\S]{0,300}linear-gradient\(145deg, var\(--pd-wx-tint\) 0%, var\(--pd-wx-mid\) var\(--pd-wx-mid-pos\), var\(--pd-wx-tint-2\) 100%\)/,
+		'forecast panel wears the same 145deg three-stop scene gradient');
+	assert.match(css, /--pd-wx-chip/,
+		'inner forecast chips sit glassy on the scene sheet');
+	/* Hsia's reference palettes verbatim (--w-surface): every scene
+	 * is a 145deg three-stop gradient shared by the left card, the
+	 * scene-fade layer, the metric cards and the forecast panel
+	 * (the latter two via the --pd-wx-* vars), with the reference
+	 * stroke/pill alphas; default (no theme) is partly-cloudy. */
+	const wxPalettes = {
+		'sunny': ['#0284c7', '#0ea5e9', '52%', '#38bdf8',
+			'rgba(255, 255, 255, .28)', 'rgba(255, 255, 255, .15)'],
+		'partly-cloudy': ['#4393d9', '#64ade6', '52%', '#89c5f0',
+			'rgba(255, 255, 255, .30)', 'rgba(255, 255, 255, .16)'],
+		'cloudy': ['#475569', '#5b6b82', '54%', '#6e7f96',
+			'rgba(255, 255, 255, .20)', 'rgba(255, 255, 255, .11)'],
+		'fog': ['#52667a', '#6b8094', '52%', '#8599ad',
+			'rgba(255, 255, 255, .22)', 'rgba(255, 255, 255, .12)'],
+		'rain': ['#37475a', '#485a6f', '54%', '#596d83',
+			'rgba(226, 232, 240, .24)', 'rgba(226, 232, 240, .11)'],
+		'thunder': ['#1d2330', '#283040', '52%', '#343e52',
+			'rgba(203, 213, 225, .24)', 'rgba(203, 213, 225, .10)'],
+		'snow': ['#155e8a', '#1d7cb5', '52%', '#3898d4',
+			'rgba(186, 230, 253, .30)', 'rgba(186, 230, 253, .14)'],
+		'night': ['#090d1e', '#111936', '52%', '#1a254d',
+			'rgba(129, 140, 248, .25)', 'rgba(129, 140, 248, .08)']
+	};
+	for (const [theme, [a, mid, pos, b, line, chip]] of
+		Object.entries(wxPalettes)) {
+		assert.ok(css.includes('.pd-weather-body[data-weather-theme="' +
+			theme + '"] { --pd-wx-tint: ' + a + '; --pd-wx-mid: ' + mid +
+			'; --pd-wx-mid-pos: ' + pos + '; --pd-wx-tint-2: ' + b +
+			'; --pd-wx-line: ' + line + '; --pd-wx-chip: ' + chip + '; }'),
+			theme + ' vars are the exact reference palette');
+		assert.ok(css.includes('.pd-weather-now[data-weather-theme="' +
+			theme + '"], .pd-weather-scene-fade[data-weather-theme="' +
+			theme + '"] {\n\tcolor: #ffffff;\n\tbackground: ' +
+			'linear-gradient(145deg, ' + a + ' 0%, ' + mid + ' ' + pos +
+			', ' + b + ' 100%);'),
+			theme + ' left card + scene-fade share the exact gradient');
+	}
+	assert.ok(css.includes('--pd-wx-tint: #4393d9;\n\t--pd-wx-mid: #64ade6;'),
+		'default (no theme) vars are the partly-cloudy palette');
+	assert.ok(css.includes('.pd-weather-now {\n\tposition: relative; ' +
+		'overflow: hidden;\n\tdisplay: flex; flex-direction: column; ' +
+		'justify-content: space-between;\n\tpadding: 16px 18px; ' +
+		'border-radius: var(--cb-radius-md);\n\tcolor: #ffffff;\n\t' +
+		'background: linear-gradient(145deg, #4393d9 0%, #64ade6 52%, ' +
+		'#89c5f0 100%);'),
+		'default left card is the partly-cloudy gradient');
+	assert.match(css, /@property --pd-wx-mid \{ syntax: "<color>"/,
+		'mid stop is a registered colour so it crossfades');
+	assert.match(css, /@property --pd-wx-mid-pos \{ syntax: "<percentage>"/,
+		'mid position is registered so it crossfades');
+	assert.match(css, /transition: --pd-wx-tint \.9s ease, --pd-wx-mid \.9s ease, --pd-wx-mid-pos \.9s ease, --pd-wx-tint-2 \.9s ease/,
+		'all gradient stops crossfade over 0.9s');
+	for (const stale of ['#2f6fe4', '#6aa9f8', '#3730a3', '#5b54d6',
+		'#1e1b4b', '#0369a1', '#030712'])
+		assert.ok(!css.includes(stale),
+			'invented saturated colour removed: ' + stale);
+	assert.ok(!/--pd-wx-tint: rgba\([^)]*, \.1[0-9]\)/.test(css),
+		'no pale 1x% alpha wash left in scene tints');
+	assert.ok(!css.includes('var(--pd-wx-tint-2) 58%, var(--pd-sub)'),
+		'stat/forecast gradient has no pale tail');
+	assert.match(css, /\.pd-weather-body\[data-weather-theme\] \.pd-weather-stat-val \{ color: #ffffff; \}/,
+		'metric values are white on the scene sheet');
+	assert.match(css, /\.pd-weather-body\[data-weather-theme\] \.pd-weather-hour-temp,[\s\S]{0,200}color: #ffffff/,
+		'forecast temps are white on the scene sheet');
 	assert.ok(!dash.includes('netNote'),
 		'internet card has no pppoe-wan/CGNAT subtitle in the top-right');
 	/* DPI tiles are <button>s: without opting out of the global

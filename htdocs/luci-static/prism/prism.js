@@ -437,7 +437,7 @@
 		] },
 		{ group: N_('System'), items: [
 			{ title: N_('Software'), icon: 'box', paths: ['system/package-manager', 'system/opkg'] },
-			{ title: N_('Prism Theme Settings'), icon: 'prism', paths: ['system/prism-update'] },
+			{ title: N_('Prism Dashboard'), icon: 'prism', paths: ['status/prism-dashboard'] },
 			{ title: N_('Password'), icon: 'key', paths: ['system/admin'] },
 			{ title: N_('Backup & Upgrade'), icon: 'download', paths: ['system/flash'] },
 			{ title: N_('Reboot'), icon: 'power', paths: ['system/reboot'] }
@@ -2725,7 +2725,7 @@
 	let panelDrawer = null;
 	C.openPanelSettings = function (opener, opts) {
 		opts = opts || {};
-		const canWrite = () => typeof opts.writable === 'function' ? !!opts.canWrite() : opts.writable !== false;
+		const canWrite = () => typeof opts.writable === 'function' ? !!opts.writable() : opts.writable !== false;
 		const clone = (v) => JSON.parse(JSON.stringify(v));
 		const notify = () => { if (typeof opts.onChange === 'function') opts.onChange(clone(layout)); };
 		let layout = C.panelLayout.load();
@@ -3026,7 +3026,7 @@
 		}
 
 		panelDrawer = { close };
-		paint();
+		try { paint(); } catch (e) { panelDrawer = null; throw e; }
 		document.body.appendChild(scrim);
 		document.body.appendChild(sheet);
 		document.body.classList.add('cb-sheet-open');

@@ -971,7 +971,7 @@ test('simpleMenu validates paths, resolves defaults and opkg/package-manager ali
 		'admin/status/overview': { path: 'admin/status/overview', title: 'Overview' },
 		'admin/network/network': { path: 'admin/network/network', title: 'Interfaces' },
 		'admin/system/opkg': { path: 'admin/system/opkg', title: 'Software' },
-		'admin/system/prism-update': { path: 'admin/system/prism-update', title: 'Prism Theme Settings' },
+		'admin/status/prism-dashboard': { path: 'admin/status/prism-dashboard', title: 'Prism Dashboard' },
 		'admin/system/admin': { path: 'admin/system/admin', title: 'Administration' },
 		'admin/system/flash': { path: 'admin/system/flash', title: 'Backup / Flash Firmware' },
 		'admin/system/reboot': { path: 'admin/system/reboot', title: 'Reboot' }
@@ -979,7 +979,7 @@ test('simpleMenu validates paths, resolves defaults and opkg/package-manager ali
 	const def24 = plain(M.defaultConfig(known24, 'admin'));
 	assert.deepEqual(def24, {
 		common: ['status/overview', 'network/network'],
-		system: ['system/opkg', 'system/prism-update', 'system/admin', 'system/flash', 'system/reboot']
+		system: ['system/opkg', 'status/prism-dashboard', 'system/admin', 'system/flash', 'system/reboot']
 	});
 	assert.equal(M.isDefault(def24, known24, 'admin'), true);
 	assert.equal(M.isDefault({ common: ['status/overview'], system: def24.system }, known24, 'admin'), false);

@@ -704,43 +704,82 @@
 	.cb-panel-settings-btn:hover { transform: none; }
 }
 
-/* merged Prism page: dashboard / theme-settings tabs switched in place */
-.cb-merged-tabs {
+/* merged-page entry: two-segment capsule beside refresh, same spec as
+   the weather forecast tabs (.pd-tabs/.pd-tab): grey pill track, the
+   selected segment is a white pill with a frame + shadow, the other
+   stays grey text. Concentric pills (outer 999px, inner 999px). The
+   white pill is a thumb that slides between the segments. */
+.cb-merged-seg {
+	position: relative;
 	display: inline-flex;
 	gap: 2px;
-	margin: 0 0 14px;
+	flex: none;
 	padding: 4px;
 	border: 1px solid var(--cb-border);
 	border-radius: 999px;
 	background: var(--cb-fill-2);
 }
-.cb-merged-tab {
-	padding: 6px 18px;
-	border: 0;
+.cb-merged-seg-thumb {
+	position: absolute;
+	top: 4px;
+	bottom: 4px;
+	left: 0;
+	width: 0;
+	border: 1px solid var(--cb-border-strong);
+	border-radius: 999px;
+	background: var(--cb-card-solid);
+	box-shadow: 0 1px 4px rgba(15, 23, 42, .14);
+	pointer-events: none;
+	transition: transform .38s cubic-bezier(.22, 1, .36, 1), width .38s cubic-bezier(.22, 1, .36, 1);
+}
+:root[data-darkmode="true"] .cb-merged-seg-thumb {
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+}
+/* first placement must not slide in from the track edge */
+.cb-merged-seg:not(.cb-merged-seg-ready) .cb-merged-seg-thumb { transition: none; }
+.cb-merged-seg-btn {
+	position: relative;
+	z-index: 1;
+	padding: 5px 14px;
+	border: 1px solid transparent;
 	border-radius: 999px;
 	background: transparent;
+	box-shadow: none;
 	color: var(--cb-text-2);
 	font: inherit;
-	font-size: 13px;
-	font-weight: 600;
+	font-size: 12.5px;
+	font-weight: 550;
+	white-space: nowrap;
 	cursor: pointer;
-	transition: transform .25s cubic-bezier(0,0,.2,1), color .2s var(--cb-ease), background .2s var(--cb-ease);
+	transition: color .25s ease;
 }
-@media (hover: hover) {
-	.cb-merged-tab:hover { color: var(--cb-text); transform: translateY(-2px) scale(1.01); }
-}
-.cb-merged-tab:active { transform: scale(.97); }
-.cb-merged-tab:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
-.cb-merged-tab-active {
-	background: var(--cb-card-solid);
+.cb-merged-seg-btn:hover { color: var(--cb-text); }
+.cb-merged-seg-btn-active {
 	color: var(--cb-text);
-	box-shadow: 0 1px 4px rgba(15, 23, 42, .14);
+	font-weight: 700;
 }
-:root[data-darkmode="true"] .cb-merged-tab-active { box-shadow: 0 2px 8px rgba(0, 0, 0, .45); }
+.cb-merged-seg-btn:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
+@media (max-width: 720px) {
+	.cb-merged-seg-btn { padding: 5px 10px; font-size: 12px; }
+}
+
+/* merged Prism page: dashboard / theme-settings panes switched in place
+   by the two-segment capsule beside refresh (no tab bar). The incoming
+   pane fades/slides in from the side switched towards. */
 .cb-merged-pane[hidden], .prism-dashboard-page[hidden] { display: none; }
+@keyframes cb-merged-pane-in-right {
+	from { opacity: 0; transform: translateX(18px) scale(.995); }
+	to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes cb-merged-pane-in-left {
+	from { opacity: 0; transform: translateX(-18px) scale(.995); }
+	to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.cb-merged-pane-enter-right { animation: cb-merged-pane-in-right .34s cubic-bezier(.22, 1, .36, 1); }
+.cb-merged-pane-enter-left { animation: cb-merged-pane-in-left .34s cubic-bezier(.22, 1, .36, 1); }
 @media (prefers-reduced-motion: reduce) {
-	.cb-merged-tab { transition: none; }
-	.cb-merged-tab:hover { transform: none; }
+	.cb-merged-seg-btn, .cb-merged-seg-thumb { transition: none; }
+	.cb-merged-pane-enter-right, .cb-merged-pane-enter-left { animation: none; }
 }
 
 .cb-github {
