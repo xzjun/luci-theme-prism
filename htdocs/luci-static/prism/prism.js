@@ -1251,7 +1251,15 @@
 				}
 			});
 		}
-		const watch = new MutationObserver(schedule);
+		const watch = new MutationObserver((records) => {
+			schedule();
+			/* Without ResizeObserver the only sidebar signal is the class
+			 * flip at animation start, when the plot width is still the old
+			 * one; transitionend is not guaranteed (reduced motion, load).
+			 * Re-sync once the 360ms sidebar morph has landed. */
+			if (!resize && records.some((r) => r.target === rootEl))
+				setTimeout(schedule, 400);
+		});
 		watch.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['points'] });
 		window.addEventListener('resize', schedule, { passive: true });
 		if (!resize) {

@@ -195,6 +195,9 @@ test('legacy resize fallback handles sidebar changes with and without motion', a
 			await page.emulateMedia({ reducedMotion });
 			await page.locator('#cb-brand').click();
 			await settle(page);
+			/* legacy fallback re-syncs 400ms after the class flip */
+			await page.waitForTimeout(450);
+			await settle(page);
 			fillsPlot(await geometry(page));
 		}
 		const resized = page.evaluate(() => new Promise((resolve) => window.addEventListener('resize', resolve, { once: true })));
