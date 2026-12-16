@@ -100,8 +100,19 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'fallback documents the view.* root cause');
 	assert.doesNotMatch(prismJs, /function switchTo[\s\S]{0,500}location\.reload/,
 		'capsule switch never reloads the page');
-	assert.match(prismJs, /function switchTo\(key\) \{[\s\S]{0,300}applyPane\(key\)/,
-		'pressing a segment applies the pane in place');
+	assert.match(prismJs, /function switchTo\(key\) \{[\s\S]{0,300}applyPane\(key, true\)/,
+		'pressing a segment applies the pane in place, entrance included');
+	/* the fallback swaps panes on pointerdown, so it must also start
+	 * the entrance then: starting it on click painted the incoming
+	 * pane at rest first, then dropped it 38px to keyframe one */
+	assert.match(prismJs, /else if \(animateEnter && switching\) \{[\s\S]{0,900}pane\.classList\.add\('cb-merged-pane-enter'\);\s*pane\.dataset\.cbEntered = '1';/,
+		'fallback starts the pane entrance on pointerdown, not click');
+	assert.match(prismJs, /if \(h === 'dashboard' \|\| h === 'settings'\) applyPane\(h, true\);/,
+		'hash switches animate from the fallback swap too');
+	assert.match(view, /if \(pane\.dataset\.cbEntered !== '1'\) \{\s*pane\.classList\.remove\('cb-merged-pane-enter'\);/,
+		'view never restarts an entrance the fallback already started');
+	assert.match(view, /delete pane\.dataset\.cbEntered;/,
+		'entered flag clears when the pane hides, so the next switch animates');
 	const shellCss = read('styles/03-shell.css');
 	assert.match(shellCss, /\.cb-merged-seg \{[\s\S]{0,200}border-radius: 999px;[\s\S]{0,80}background: var\(--cb-fill-2\);/,
 		'capsule track is a grey pill like the weather forecast tabs');

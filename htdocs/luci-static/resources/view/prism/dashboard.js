@@ -596,8 +596,10 @@ return view.extend({
 				pane.hidden = !on;
 				if (on) pane.style.removeProperty('display');
 				else pane.style.setProperty('display', 'none', 'important');
-				if (!on)
+				if (!on) {
 					pane.classList.remove('cb-merged-pane-enter');
+					delete pane.dataset.cbEntered;
+				}
 			});
 			/* capsule selection follows the pane: settings ⇄ dashboard,
 			 * the white thumb slides to the newly selected segment */
@@ -609,12 +611,19 @@ return view.extend({
 			positionSegThumb();
 			/* incoming pane plays Hsia's Fade Slide Up entrance
 			 * (1s, see 03-shell.css); drop the class just after
-			 * it lands so will-change does not linger */
+			 * it lands so will-change does not linger. Unless the
+			 * prism.js fallback already started it on pointerdown
+			 * (cbEntered): it swaps panes on press, so restarting
+			 * here on click dropped the already-visible pane back
+			 * to translateY(38px) — down first, then up. */
 			if (animate) {
 				const pane = activePane === 'settings' ? liveSettings : liveHost;
-				pane.classList.remove('cb-merged-pane-enter');
-				void pane.offsetWidth;
-				pane.classList.add('cb-merged-pane-enter');
+				if (pane.dataset.cbEntered !== '1') {
+					pane.classList.remove('cb-merged-pane-enter');
+					void pane.offsetWidth;
+					pane.classList.add('cb-merged-pane-enter');
+					pane.dataset.cbEntered = '1';
+				}
 				clearTimeout(showPane._animTimer);
 				showPane._animTimer = setTimeout(() =>
 					pane.classList.remove('cb-merged-pane-enter'), 1050);

@@ -75,16 +75,44 @@
 	 * and a 400 ms watchdog reconciles panes with the active
 	 * segment/hash. No reload: switching is in place again. */
 	(function capsuleFallback() {
-		function applyPane(key) {
+		function applyPane(key, animateEnter) {
 			const dash = document.getElementById('prism-dashboard');
 			const settings = document.getElementById('prism-merged-settings');
 			if (!dash || !settings) return false;
+			const incoming = key === 'settings' ? settings : dash;
+			const switching = incoming.hidden ||
+				incoming.style.getPropertyValue('display') === 'none';
 			[ [ dash, 'dashboard' ], [ settings, 'settings' ] ].forEach(([ pane, k ]) => {
 				const on = k === key;
 				pane.hidden = !on;
 				if (on) pane.style.removeProperty('display');
 				else pane.style.setProperty('display', 'none', 'important');
+				if (!on) {
+					pane.classList.remove('cb-merged-pane-enter');
+					delete pane.dataset.cbEntered;
+					clearTimeout(pane._cbEnterTimer);
+				}
+				else if (animateEnter && switching) {
+					/* Start the Fade Slide Up HERE, on pointerdown,
+					 * in the same task that unhides the pane. This
+					 * fallback swaps panes on press, but the view
+					 * only added the entrance class on click — so
+					 * the incoming pane first painted at its final
+					 * position, then dropped 38px to the animation's
+					 * first keyframe and rose: the downward hitch
+					 * before every capsule switch. cbEntered tells
+					 * the view this showing already animated, so
+					 * its click handler must not restart it (a long
+					 * press outlives the class, hence a flag that
+					 * only clears when the pane hides again). */
+					pane.classList.add('cb-merged-pane-enter');
+					pane.dataset.cbEntered = '1';
+					clearTimeout(pane._cbEnterTimer);
+					pane._cbEnterTimer = setTimeout(() =>
+						pane.classList.remove('cb-merged-pane-enter'), 1050);
+				}
 			});
+			if (animateEnter && switching) window.scrollTo(0, 0);
 			document.querySelectorAll('.cb-merged-seg').forEach((seg) => {
 				let activeBtn = null;
 				seg.querySelectorAll('.cb-merged-seg-btn[data-pane]').forEach((b) => {
@@ -107,7 +135,7 @@
 		function switchTo(key) {
 			/* in place: apply the pane state and the hash; the view
 			 * handler (not stopped) lazy-loads settings / animates */
-			if (!applyPane(key)) return;
+			if (!applyPane(key, true)) return;
 			try {
 				history.replaceState(null, '',
 					location.pathname + location.search + '#' + key);
@@ -135,7 +163,7 @@
 		document.addEventListener('click', onPress, true);
 		window.addEventListener('hashchange', () => {
 			const h = String(location.hash || '').replace(/^#/, '');
-			if (h === 'dashboard' || h === 'settings') applyPane(h);
+			if (h === 'dashboard' || h === 'settings') applyPane(h, true);
 		});
 		/* watchdog: panes must always match the active segment/hash */
 		if (typeof window.setInterval === 'function') window.setInterval(() => {
