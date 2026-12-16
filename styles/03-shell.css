@@ -1070,6 +1070,26 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 }
 .cb-merged-pane-enter-right { animation: cb-merged-pane-in-right var(--cb-merged-anim); will-change: transform; }
 .cb-merged-pane-enter-left { animation: cb-merged-pane-in-left var(--cb-merged-anim); will-change: transform; }
+/* While a pane rises, same frame-killer as the sidebar morph: the
+   whole pane (thousands of px, every glass card) transforms for
+   1.8s, so each card would re-blur its backdrop every frame — on
+   the real router that read as a hitch mid-switch. Drop ONLY the
+   filter, pause decorative loops, let off-screen cards skip paint;
+   translucent backgrounds/shadows stay (solid swap = brightness
+   flash, measured in the sidebar morph). Flag set by showPane. */
+html.cb-merged-animating .cb-main *,
+html.cb-merged-animating .cb-sidebar * {
+	-webkit-backdrop-filter: none !important;
+	backdrop-filter: none !important;
+}
+html.cb-merged-animating .cb-main * { animation-play-state: paused !important; }
+html.cb-merged-animating .cb-merged-pane-enter-right,
+html.cb-merged-animating .cb-merged-pane-enter-left { animation-play-state: running !important; }
+html.cb-merged-animating .cb-main .pd-card,
+html.cb-merged-animating .cb-main .cb-card {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 320px;
+}
 @media (prefers-reduced-motion: reduce) {
 	.cb-merged-seg-btn, .cb-merged-seg-thumb { transition: none; }
 	.cb-merged-pane-enter-right, .cb-merged-pane-enter-left { animation: none; }

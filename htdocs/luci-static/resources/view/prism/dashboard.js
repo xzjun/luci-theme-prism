@@ -610,6 +610,13 @@ return view.extend({
 			/* incoming pane eases in from the side you switched towards:
 			 * settings from the right, dashboard back from the left */
 			if (animate) {
+				/* flag the rise so CSS drops backdrop blur / pauses
+				 * decorative loops for its duration (see 03-shell.css);
+				 * blur returns as it lands, not as a delayed flash */
+				document.documentElement.classList.add('cb-merged-animating');
+				clearTimeout(showPane._animTimer);
+				showPane._animTimer = setTimeout(() =>
+					document.documentElement.classList.remove('cb-merged-animating'), 1825);
 				const pane = activePane === 'settings' ? liveSettings : liveHost;
 				const cls = activePane === 'settings'
 					? 'cb-merged-pane-enter-right' : 'cb-merged-pane-enter-left';
@@ -626,10 +633,15 @@ return view.extend({
 			if (activePane === 'settings') loadSettings();
 			else if (animate && typeof handle !== 'undefined' && handle &&
 				typeof handle.update === 'function' && provider.data) {
-				/* repaint at once: charts sized while the pane was
-				 * hidden come back at their real size, not blank */
-				try { handle.update(provider.data); } catch (e) { /* poll repaints */ }
-				window.dispatchEvent(new Event('resize'));
+				/* repaint when the rise lands, not in the switch frame:
+				 * a full chart repaint + resize in the same frame the
+				 * animation starts is the hitch. Charts keep their last
+				 * size during the rise, then size for real. */
+				clearTimeout(showPane._paintTimer);
+				showPane._paintTimer = setTimeout(() => {
+					try { handle.update(provider.data); } catch (e) { /* poll repaints */ }
+					window.dispatchEvent(new Event('resize'));
+				}, 1825);
 			}
 			/* the incoming pane starts at its top; without this the
 			 * browser's scroll anchoring can keep the outgoing

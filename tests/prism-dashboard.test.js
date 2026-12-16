@@ -310,6 +310,10 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'no scale: pane heights differ, so scale made one page look faster');
 	assert.doesNotMatch(shellCss, /@keyframes cb-merged-pane-in-(?:right|left) \{[^}]*opacity/,
 		'pane switch never fades through transparent (bare background flash)');
+	assert.match(shellCss, /html\.cb-merged-animating[\s\S]{0,400}backdrop-filter: none !important;/,
+		'backdrop blur drops during the pane rise so it does not hitch');
+	assert.match(view, /cb-merged-animating/,
+		'pane switch flags the rise for the blur drop');
 	assert.match(view, /cb-merged-pane-enter-right/,
 		'pane switch plays the enter animation');
 	assert.match(shellCss, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,200}cb-merged-pane-enter-right/,
