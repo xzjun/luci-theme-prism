@@ -5,7 +5,7 @@
 # wireless-less soft router) POSTs its associated stations here so
 # the Prism dashboard can tell Wi-Fi clients apart from wired ones:
 #
-#   POST /cgi-bin/prism-ap-report?ap=<name>
+#   POST /cgi-bin/prism-ap-report?ap=<name>&n=<station count>
 #   Authorization: Bearer <prism.ap_report.token>
 #
 # The token rides the standard Authorization header, not a custom
@@ -73,10 +73,12 @@ mkdir -p "$report_dir" 2>/dev/null || reply '500 Internal Server Error' 'state'
 chmod 755 "$report_dir" 2>/dev/null || :
 
 tmp="$report_dir/.$ap.tmp.$$"
-trap 'rm -f "$tmp"' EXIT INT TERM
+trap 'rm -f "$tmp" "$tmp.raw"' EXIT INT TERM
+head -c "$CONTENT_LENGTH" > "$tmp.raw" ||
+	reply '500 Internal Server Error' 'state'
 {
 	printf '#at=%s ap=%s\n' "$(date +%s)" "$ap"
-	head -c "$CONTENT_LENGTH" | head -n "$max_stations" |
+	head -n "$max_stations" "$tmp.raw" |
 	awk -F'\t' '
 		{
 			mac = tolower($1)
@@ -94,8 +96,32 @@ trap 'rm -f "$tmp"' EXIT INT TERM
 			printf "%s\t%s\t%s\t%s\n", mac, ssid, band, sig
 		}'
 } > "$tmp" || reply '500 Internal Server Error' 'state'
+stations=$(($(wc -l < "$tmp") - 1))
+[ "$stations" -ge 0 ] || stations=0
+# A non-empty body with zero valid station lines is a mangled
+# payload (fetcher rewrote the TSV, wrong content type, ...), not
+# "zero stations": publishing it would flip every client to
+# "wired". Keep the previous list and say so. A genuinely empty
+# body (or a lone newline) still clears the list.
+if [ "$stations" -eq 0 ] && grep -q '[^[:space:]]' "$tmp.raw"; then
+	reply '400 Bad Request' 'no valid stations'
+fi
+# The sender declares how many stations it collected (&n=). If the
+# body arrived empty or truncated in transit (fetcher dropped it,
+# chunked body uhttpd did not hand over, ...), the parsed count
+# cannot match: reject and keep the previous list instead of
+# publishing a short/empty one that flips clients to "wired".
+# Absent &n= is a legacy AP script; keep the old behaviour for it.
+expected=$(printf '%s' "$QUERY_STRING" |
+	sed -n 's/.*\(^\|&\)n=\([0-9]\{1,3\}\)\(&\|$\)/\2/p')
+if [ -n "$expected" ] && [ "$stations" -ne "$expected" ]; then
+	reply '400 Bad Request' "count mismatch $stations/$expected"
+fi
+rm -f "$tmp.raw"
 chmod 644 "$tmp" 2>/dev/null || :
 mv -f "$tmp" "$report_dir/$ap.tsv" ||
 	reply '500 Internal Server Error' 'state'
 trap - EXIT INT TERM
-reply '200 OK' 'ok'
+# The count lets `prism-ap-report once` show what actually landed
+# on the router instead of a bare OK for an empty list.
+reply '200 OK' "ok $stations"

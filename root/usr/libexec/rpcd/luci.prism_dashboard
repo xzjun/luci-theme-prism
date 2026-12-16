@@ -974,7 +974,20 @@ ap_stations() {
 			sed -n 's/^#at=\([0-9]\{1,15\}\) .*/\1/p')
 		valid_uint "$at" || continue
 		age=$((now - at))
-		[ "$age" -ge 0 ] && [ "$age" -le 180 ] || continue
+		# A future #at means the router clock stepped backwards
+		# after the CGI wrote the report (NTP sync, manual set):
+		# the header alone would drop a live report and flip
+		# every client back to unknown. The file mtime is set by
+		# the same write, so judge a future-dated report by its
+		# mtime instead; a past-dated stale report stays dropped.
+		if [ "$age" -lt 0 ]; then
+			mtime=$(stat -c %Y "$file" 2>/dev/null)
+			if valid_uint "$mtime"; then
+				age=$((now - mtime))
+			fi
+			[ "$age" -lt 0 ] && age=0
+		fi
+		[ "$age" -le 180 ] || continue
 		json_add_object ""
 		json_add_string name "$name"
 		json_add_int age "$age"

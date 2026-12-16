@@ -948,6 +948,18 @@ test('ap_stations returns fresh downstream AP reports, drops stale/invalid', () 
 		{ mac: 'a6:83:e7:2c:91:0f', ssid: 'Home-5G', band: '5g', signal: -58 },
 		{ mac: 'aa:bb:cc:dd:ee:ff', ssid: 'Home', band: '', signal: '' }
 	], 'invalid mac dropped; bad band/signal blanked, not invented');
+	/* clock stepped backwards after the CGI wrote the report:
+	 * #at is in the future but the file was just written, so the
+	 * live report must not be dropped (real-device: dashboard
+	 * stayed all-wired/unknown despite collect+once OK) */
+	fs.writeFileSync(path.join(b.files.apReport, 'xiaomi-ap.tsv'),
+		`#at=${now + 3600} ap=xiaomi-ap\n` +
+		'68:ab:bc:a6:05:ba\tRedMi\t2g\t-37\n');
+	const future = b.call('ap_stations');
+	assert.equal(future.aps.length, 1, 'future-dated fresh report kept');
+	assert.ok(future.aps[0].age >= 0 && future.aps[0].age <= 30,
+		'age judged by mtime, not the future header');
+	assert.equal(future.aps[0].stations[0].mac, '68:ab:bc:a6:05:ba');
 });
 
 test('ap-report CGI requires the token and validates every line', () => {
@@ -993,8 +1005,8 @@ test('ap-report CGI requires the token and validates every line', () => {
 	assert.doesNotMatch(apScript, /X-Prism-Token: \$TOKEN/,
 		'AP script must not send the token in a custom X- header');
 	assert.match(run({ HTTP_AUTHORIZATION:
-		'Bearer testtoken0123456789abcdef' }, body), /200 OK/,
-		'correct Bearer token accepted');
+		'Bearer testtoken0123456789abcdef' }, body), /200 OK[\s\S]*ok 2/,
+		'correct Bearer token accepted, reply carries station count');
 	const saved = fs.readFileSync(path.join(reportDir, 'xiaomi-ap.tsv'), 'utf8');
 	assert.match(saved, /^#at=\d+ ap=xiaomi-ap\n/);
 	assert.deepEqual(saved.trim().split('\n').slice(1), [
@@ -1014,6 +1026,31 @@ test('ap-report CGI requires the token and validates every line', () => {
 	assert.match(run({ HTTP_AUTHORIZATION:
 		'Bearer testtoken0123456789abcdef', CONTENT_LENGTH: 'junk' }, ''),
 		/400 Bad Request/, 'non-numeric Content-Length still rejected');
+	/* a non-empty body with zero valid lines is a mangled payload,
+	 * not zero stations: reject it and keep the previous list
+	 * instead of flipping every client to wired */
+	run({ HTTP_AUTHORIZATION: 'Bearer testtoken0123456789abcdef' }, body);
+	assert.match(run({ HTTP_AUTHORIZATION:
+		'Bearer testtoken0123456789abcdef' }, 'garbage not tsv\n'),
+		/400 Bad Request[\s\S]*no valid stations/,
+		'mangled payload rejected');
+	assert.equal(fs.readFileSync(path.join(reportDir, 'xiaomi-ap.tsv'),
+		'utf8').trim().split('\n').length, 3,
+		'previous station list preserved after mangled payload');
+	/* Sender declares &n=<collected count>: a body that arrives
+	 * empty/truncated in transit (real device: collect=7, stored
+	 * list empty) must 400 and keep the previous list, not publish
+	 * the short list. Matching count is accepted. */
+	assert.match(run({ HTTP_AUTHORIZATION: 'Bearer testtoken0123456789abcdef',
+		QUERY_STRING: 'ap=xiaomi-ap&n=2' }, ''),
+		/400 Bad Request[\s\S]*count mismatch 0\/2/,
+		'empty body with declared stations rejected');
+	assert.equal(fs.readFileSync(path.join(reportDir, 'xiaomi-ap.tsv'),
+		'utf8').trim().split('\n').length, 3,
+		'previous station list preserved after count mismatch');
+	assert.match(run({ HTTP_AUTHORIZATION: 'Bearer testtoken0123456789abcdef',
+		QUERY_STRING: 'ap=xiaomi-ap&n=2' }, body),
+		/200 OK[\s\S]*ok 2/, 'matching declared count accepted');
 });
 
 test('ap-report script collects stations from Qualcomm wl interfaces', () => {
@@ -1069,7 +1106,11 @@ esac
 			'@*) cat "${a#@}" > "$CAPTURE_BODY" ;;\n' +
 			'--post-file=*) cat "${a#--post-file=}" > "$CAPTURE_BODY" ;;\n' +
 			'esac; done\n' +
-			'printf \'%s\\n\' "$@" > "$CAPTURE_ARGS"\nexit 0\n',
+			'printf \'%s\\n\' "$@" > "$CAPTURE_ARGS"\n' +
+			/* curl mangles it (ok 0 of 2): sender must fall
+			 * through to uclient-fetch, which lands ok 2 */
+			(tool === 'curl' ? 'echo "ok 0"\n' : 'echo "ok 2"\n') +
+			'exit 0\n',
 			{ mode: 0o755 });
 	const conf = path.join(dir, 'prism-ap-report.conf');
 	fs.writeFileSync(conf, 'ROUTER=192.168.100.1\n' +
@@ -1090,6 +1131,8 @@ esac
 	assert.match(sent, /aa:bb:cc:dd:ee:01\tRedMi\t2g\t-60/,
 		'2.4 GHz wl station collected');
 	assert.match(sent, /Authorization: Bearer testtoken0123456789abcdef/);
+	assert.match(sent, /ap=xiaomi-ap&n=2/,
+		'sender declares collected count for receiver verification');
 	const apScript = fs.readFileSync(path.join(ROOT,
 		'htdocs/luci-static/prism/ap-report.sh'), 'utf8');
 	assert.doesNotMatch(apScript, /\/sys\/class\/net\/\*\/phy80211/,

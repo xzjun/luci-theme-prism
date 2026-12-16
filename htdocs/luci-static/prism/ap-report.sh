@@ -221,7 +221,6 @@ report_once() {
 		log "TOKEN is empty; set it in $CONFIG (see docs/ap-report.md)"
 		return 1
 	fi
-	url="http://$ROUTER/cgi-bin/prism-ap-report?ap=$AP_NAME"
 	if ! payload=$(collect); then
 		# No source could be read: keep the router's previous
 		# list (it goes stale and the dashboard falls back to
@@ -236,36 +235,69 @@ report_once() {
 	# newline: BusyBox wget/uclient-fetch omit the Content-Length
 	# header for an empty --post-data, which strict CGI receivers
 	# reject as a malformed request (400).
+	# Declare the collected count so the receiver can reject a
+	# body that arrives empty/truncated instead of publishing it
+	# as the complete Wi-Fi list (real-device bug: collect had
+	# 7 stations, the router stored an empty list, every client
+	# flipped to "wired", and the bare OK hid it).
+	expected=$(printf '%s' "$payload" | grep -c .)
+	url="http://$ROUTER/cgi-bin/prism-ap-report?ap=$AP_NAME&n=$expected"
 	nl=$(printf '\nX'); payload="$payload${nl%X}"
 	# Send from a file, not a --post-data argument: the payload is
 	# tab/newline TSV and argument handling in the various
 	# fetchers is one more place it can be mangled.
 	payload_file=$(mktemp /tmp/prism-ap-report.XXXXXX) || return 1
 	printf '%s' "$payload" > "$payload_file"
-	rc=1
-	if command -v curl >/dev/null 2>&1; then
-		curl -fsS --connect-timeout 3 --max-time 5 \
+	# Capture the receiver's reply ("ok <station count>"): a bare
+	# HTTP 200 for an empty/mangled list looked exactly like
+	# success while the dashboard flipped every client to wired.
+	# `once` prints it; the loop stays quiet.
+	# Try each available fetcher until one is *verified*: the
+	# receiver replies "ok <count>" and the count must equal what
+	# we collected. A transport that mangles/drops the TSV (the
+	# receiver then 400s on the count mismatch) falls through to
+	# the next fetcher instead of silently publishing an empty
+	# list. A bare/empty reply is a pre-count receiver; accept it.
+	rc=1; response=''
+	try_send() { # response on stdout, rc = fetcher rc
+		case "$1" in
+		curl) curl -fsS --connect-timeout 3 --max-time 5 \
 			-H "Authorization: Bearer $TOKEN" \
 			-H 'Content-Type: text/plain' \
-			--data-binary "@$payload_file" "$url" >/dev/null
-		rc=$?
-	elif command -v uclient-fetch >/dev/null 2>&1; then
-		uclient-fetch -q -O /dev/null \
+			--data-binary "@$payload_file" "$url" 2>/dev/null ;;
+		uclient-file) uclient-fetch -q -O - \
 			--header="Authorization: Bearer $TOKEN" \
-			--post-file="$payload_file" "$url" ||
-		uclient-fetch -q -O /dev/null \
+			--post-file="$payload_file" "$url" 2>/dev/null ;;
+		uclient-data) uclient-fetch -q -O - \
 			--header="Authorization: Bearer $TOKEN" \
-			--post-data="$payload" "$url"
-		rc=$?
-	elif command -v wget >/dev/null 2>&1; then
-		wget -q -O /dev/null \
+			--post-data="$payload" "$url" 2>/dev/null ;;
+		wget) wget -q -O - \
 			--header="Authorization: Bearer $TOKEN" \
-			--post-file="$payload_file" "$url"
-		rc=$?
-	else
+			--post-file="$payload_file" "$url" 2>/dev/null ;;
+		esac
+	}
+	attempts=''
+	command -v curl >/dev/null 2>&1 && attempts="$attempts curl"
+	command -v uclient-fetch >/dev/null 2>&1 &&
+		attempts="$attempts uclient-file uclient-data"
+	command -v wget >/dev/null 2>&1 && attempts="$attempts wget"
+	[ -n "$attempts" ] ||
 		log "no curl/uclient-fetch/wget available to send the report"
-	fi
+	for attempt in $attempts; do
+		response=$(try_send "$attempt"); rc=$?
+		[ "$rc" -eq 0 ] || continue
+		case "$response" in
+		"ok $expected"|"ok $expected"[!0-9]*|'') break ;;
+		ok\ [0-9]*)
+			log "router accepted ${response#ok } of $expected stations via $attempt; trying next fetcher"
+			rc=1 ;;
+		*) break ;;
+		esac
+	done
 	rm -f "$payload_file"
+	if [ "$rc" -eq 0 ] && [ "$1" = verbose ]; then
+		printf 'router accepted report: %s\n' "${response:-ok}"
+	fi
 	return $rc
 }
 
@@ -282,7 +314,7 @@ case "${1:-once}" in
 		fi
 		;;
 	once)
-		report_once
+		report_once verbose
 		;;
 	loop)
 		while :; do

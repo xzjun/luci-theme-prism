@@ -208,9 +208,14 @@ which POSTs MAC/SSID/band/signal TSV lines to
 `X-` header never arrives; the CGI still accepts the legacy
 `X-Prism-Token` where a server forwards it); the CGI
 validates every line and writes `/tmp/prism-ap/<name>.tsv` with a
-`#at=<epoch>` header. No token configured = receiver off (403).
+`#at=<epoch>` header, replying `ok <station count>`; a non-empty
+body with zero valid lines is rejected (400) and the previous list
+is kept, so a mangled payload cannot flip every client to wired.
+No token configured = receiver off (403).
 This method re-validates the files and drops reports older than
-180 s. Setup guide: `docs/ap-report.md`.
+180 s; a future `#at` (router clock stepped backwards after the
+write) is judged by the file mtime instead of being dropped.
+Setup guide: `docs/ap-report.md`.
 
 Success: `{ "available": true, "checked_at": ..., "aps": [{ "name":
 "xiaomi-ap", "age": 7, "stations": [{ "mac": "aa:bb:cc:dd:ee:ff",

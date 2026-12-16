@@ -23,6 +23,10 @@ msgstr "%d dispositivo"
 msgid "%d devices"
 msgstr "%d dispositivi"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d h %d min"
+msgstr "%d h %d min"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%d min"
 msgstr "%d min"
@@ -53,6 +57,10 @@ msgstr "%d g %d h"
 msgid "%dh %dm"
 msgstr "%d h %d min"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%dh %dm of daylight left"
+msgstr "Ancora %dh %dm di luce"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%ds ago"
 msgstr "%d s fa"
@@ -65,6 +73,10 @@ msgstr "Dispositivo %s"
 #: htdocs/luci-static/prism/prism.js
 msgid "%s left"
 msgstr "%s rimanenti"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s · force %d"
+msgstr "%s · forza %d"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -129,8 +141,20 @@ msgid "Added"
 msgstr "Aggiunto"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "After sunset · %s of daylight"
+msgstr "Dopo il tramonto · %s di luce"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Afternoon"
+msgstr "Pomeriggio"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Aggregated from OpenClash connections"
 msgstr "Aggregato dalle connessioni OpenClash"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Air quality"
+msgstr "Qualità dell’aria"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "All"
@@ -198,9 +222,17 @@ msgstr "Automatico (tramite indirizzo IP)."
 msgid "Back"
 msgstr "Indietro"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Back to default city (Shenzhen)"
+msgstr "Torna alla città predefinita (Shenzhen)"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Backup & Upgrade"
 msgstr "Backup e aggiornamento"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Beijing"
+msgstr "Pechino"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Bing daily wallpaper"
@@ -277,10 +309,15 @@ msgstr "Scegli quali moduli compaiono nella dashboard Prism e il loro ordine. Sa
 msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
 msgstr "Scegli quali pagine mostrare nella barra laterale Semplice e disponi il loro ordine. Salvato sul router tra dispositivi e aggiornamenti firmware."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "City name (e.g. Hangzhou / Tokyo)"
+msgstr "Nome città (es. Hangzhou / Tokyo)"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "City name (empty = automatic)"
 msgstr "Nome della città (vuoto = automatico)"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "City not found. Check the name and try again; the previous weather location was kept."
 msgstr "Città non trovata. Controlla il nome e riprova; la posizione meteo precedente è stata mantenuta."
@@ -296,6 +333,10 @@ msgstr "Cancella"
 #: htdocs/luci-static/prism/prism.js
 msgid "Clear filter"
 msgstr "Rimuovi filtro"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Clear night"
+msgstr "Notte serena"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "click to switch"
@@ -314,6 +355,10 @@ msgstr "Client su questa porta"
 #: htdocs/luci-static/prism/prism.js
 msgid "Close"
 msgstr "Chiudi"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Cloudy"
+msgstr "Nuvoloso"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse panel to preview"
@@ -385,6 +430,15 @@ msgstr "Impossibile modificare l’accesso a Internet di %s. Lo stato precedente
 msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
 msgstr "Impossibile scaricare lo sfondo Bing. Controlla internet, DNS e ora del router; riproverà automaticamente."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Could not load weather. Check internet access and try again."
+msgstr "Impossibile caricare il meteo. Controlla la connessione e riprova."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Could not locate by IP. The previous weather location was kept."
+msgstr "Localizzazione IP non riuscita. La posizione precedente è stata mantenuta."
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
 msgstr "Impossibile cercare la città. Controlla accesso a Internet, DNS e ora del router; la posizione meteo precedente è stata mantenuta."
@@ -392,6 +446,10 @@ msgstr "Impossibile cercare la città. Controlla accesso a Internet, DNS e ora d
 #: htdocs/luci-static/prism/prism.js
 msgid "CPU"
 msgstr "CPU"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Current city: %s (%s)"
+msgstr "Città attuale: %s (%s)"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Current login background"
@@ -404,6 +462,10 @@ msgstr "Logo attuale"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Current-period total"
 msgstr "Totale del periodo corrente"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Custom city, or follow the direct-connection IP (weather module only)"
+msgstr "Città personalizzata o segui l’IP diretto (solo modulo meteo)"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Custom image"
@@ -439,10 +501,22 @@ msgstr "Personalizza menu semplice"
 msgid "Dark"
 msgstr "Scuro"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Daylight & station details"
+msgstr "Luce diurna e dettagli stazione"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Daylight length"
+msgstr "Durata del giorno"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Default"
 msgstr "Predefinito"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Default city"
+msgstr "Città predefinita"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Default dashboard layout restored."
@@ -484,6 +558,10 @@ msgstr "La velocità usa le statistiche di traffico esistenti. Include solo il t
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Devices using it"
 msgstr "Dispositivi che lo usano"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Dew point %d°"
+msgstr "Punto di rugiada %d°"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -535,6 +613,14 @@ msgstr "Mirror di download"
 msgid "Downloading update…"
 msgstr "Download dell’aggiornamento…"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Early morning"
+msgstr "Prima mattina"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "East wind"
+msgstr "Vento da est"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
 msgstr "Inserisci un prefisso mirror HTTPS come https://mirror.example.com/ (solo lettere, cifre e . _ ~ % + -)."
@@ -542,6 +628,10 @@ msgstr "Inserisci un prefisso mirror HTTPS come https://mirror.example.com/ (sol
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Errors"
 msgstr "Errori"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Evening"
+msgstr "Sera"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -565,17 +655,41 @@ msgid "Failed to save menu."
 msgstr "Salvataggio del menu non riuscito."
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Fair"
+msgstr "Discreta"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Feels %d°"
+msgstr "Percepita %d°"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Feels like %d°"
+msgstr "Percepita %d°"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Filtered: %s"
 msgstr "Filtrato: %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Fog"
+msgstr "Nebbia"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "For a downstream AP (for example a Xiaomi router in AP mode behind this router): install prism-ap-report on the AP and put this token in its config. The AP then reports its Wi-Fi stations here, so the dashboard can tell wireless clients from wired ones. No token means reporting is off."
 msgstr "Per un AP a valle (ad esempio un router Xiaomi in modalità AP dietro questo router): installa prism-ap-report sull’AP e inserisci questo token nella sua configurazione. L’AP segnalerà qui le sue stazioni Wi-Fi, così la dashboard potrà distinguere i client wireless da quelli cablati. Nessun token significa segnalazione disattivata."
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Force %d"
+msgstr "Forza %d"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Free"
 msgstr "Libera"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Fri"
+msgstr "ven"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Full width"
@@ -615,8 +729,16 @@ msgid "GitHub (opens in a new tab)"
 msgstr "GitHub (si apre in una nuova scheda)"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Good"
+msgstr "Buona"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Grouping is inferred from hostname and MAC OUI brand data; randomised MAC addresses may be misclassified."
 msgstr "Il raggruppamento è dedotto da nome host e dati marca OUI MAC; le MAC casuali possono essere classificate in modo errato."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Gusts %d km/h"
+msgstr "Raffiche %d km/h"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -631,6 +753,10 @@ msgstr "Nascondi stato dettagliato"
 msgid "High"
 msgstr "Alto"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "High %d° · Low %d°"
+msgstr "Max %d° · Min %d°"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Home Wi-Fi"
 msgstr "Wi-Fi casa"
@@ -638,6 +764,10 @@ msgstr "Wi-Fi casa"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Host hint"
 msgstr "Indicazione host"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Hourly forecast"
+msgstr "Previsioni orarie"
 
 #: htdocs/luci-static/prism/topology.js
 msgid "Idle"
@@ -767,6 +897,10 @@ msgstr "IP LAN"
 msgid "Language"
 msgstr "Lingua"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Late night"
+msgstr "Notte fonda"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Latest stable version"
 msgstr "Ultima versione stabile"
@@ -788,6 +922,10 @@ msgid "Link"
 msgstr "Collegamento"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Live"
+msgstr "Live"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Live rate"
 msgstr "Velocità in tempo reale"
 
@@ -806,6 +944,26 @@ msgstr "Carico"
 #: htdocs/luci-static/prism/prism.js
 msgid "Load average"
 msgstr "Carico medio"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Loading weather…"
+msgstr "Caricamento meteo…"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Locate"
+msgstr "Localizza"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Locate by IP again"
+msgstr "Localizza di nuovo via IP"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Located by IP"
+msgstr "Localizzato via IP"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Location scope"
+msgstr "Ambito di localizzazione"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Log out"
@@ -852,6 +1010,10 @@ msgid "Manage"
 msgstr "Gestisci"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Manual city"
+msgstr "Città manuale"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Matched rule"
 msgstr "Regola corrispondente"
 
@@ -871,6 +1033,22 @@ msgstr "Memoria"
 #: htdocs/luci-static/prism/prism.js
 msgid "Menu"
 msgstr "Menu"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Midday"
+msgstr "Mezzogiorno"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Moderate"
+msgstr "Moderata"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Mon"
+msgstr "lun"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Morning"
+msgstr "Mattina"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -912,6 +1090,14 @@ msgstr "Dispositivi di rete"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Network topology"
 msgstr "Topologia di rete"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Next 5 days"
+msgstr "Prossimi 5 giorni"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Night"
+msgstr "Notte"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No application traffic source"
@@ -993,6 +1179,18 @@ msgstr "Nessun Wi-Fi"
 msgid "Normal"
 msgstr "Normale"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "North wind"
+msgstr "Vento da nord"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Northeast wind"
+msgstr "Vento da nord-est"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Northwest wind"
+msgstr "Vento da nord-ovest"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Not checked"
 msgstr "Non controllato"
@@ -1018,6 +1216,7 @@ msgstr "Non installato"
 msgid "Not set — reporting is off"
 msgstr "Non impostato — segnalazione disattivata"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "Ora"
@@ -1073,6 +1272,10 @@ msgid "Open the external NAT test in a new window"
 msgstr "Apri il test NAT esterno in una nuova finestra"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Open-Meteo live"
+msgstr "Open-Meteo live"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash connections contain no recognised application traffic."
 msgstr "Le connessioni OpenClash non contengono traffico di applicazioni riconosciute."
 
@@ -1108,6 +1311,10 @@ msgstr "Altri dispositivi"
 msgid "Outbound"
 msgstr "Uscita"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Overcast"
+msgstr "Coperto"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Overview"
 msgstr "Panoramica"
@@ -1115,6 +1322,10 @@ msgstr "Panoramica"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Packets"
 msgstr "Pacchetti"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Partly cloudy"
+msgstr "Parzialmente nuvoloso"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Password"
@@ -1149,6 +1360,10 @@ msgstr "Telefono"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Physical interfaces"
 msgstr "Interfacce fisiche"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Poor"
+msgstr "Scarsa"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1203,6 +1418,14 @@ msgstr "QoS non ancora collegato"
 msgid "QoS is not connected yet: it needs an SQM/QoS backend policy, so this switch is disabled and changes nothing."
 msgstr "QoS non è ancora collegato: serve un criterio backend SQM/QoS, quindi questo interruttore è disabilitato e non cambia nulla."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Quick city switch (live Open-Meteo)"
+msgstr "Cambio rapido città (Open-Meteo live)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Rain"
+msgstr "Pioggia"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Randomised MAC address"
 msgstr "Indirizzo MAC casuale"
@@ -1218,6 +1441,14 @@ msgstr "Solo applicazioni riconosciute, aggregate per host dalle connessioni Ope
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Refresh now"
 msgstr "Aggiorna ora"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Refresh weather"
+msgstr "Aggiorna meteo"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Relative humidity"
+msgstr "Umidità relativa"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
@@ -1291,6 +1522,10 @@ msgid "Router overview"
 msgstr "Panoramica router"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Sat"
+msgstr "sab"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Save"
@@ -1320,6 +1555,14 @@ msgstr "Cerca client"
 #: htdocs/luci-static/prism/prism.js
 msgid "Search pages or plugins…"
 msgstr "Cerca pagine o plugin…"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Shanghai"
+msgstr "Shanghai"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Shenzhen"
+msgstr "Shenzhen"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Show all %d devices"
@@ -1354,6 +1597,10 @@ msgstr "Semplice"
 msgid "Simple menu"
 msgstr "Menu semplice"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Simulated preview data"
+msgstr "Dati di anteprima simulati"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Since %s"
 msgstr "Dal %s"
@@ -1362,6 +1609,10 @@ msgstr "Dal %s"
 #: htdocs/luci-static/prism/prism.js
 msgid "Since boot"
 msgstr "Dall’avvio"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Singapore"
+msgstr "Singapore"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Smart device"
@@ -1372,12 +1623,28 @@ msgid "Smart QoS rate limiting"
 msgstr "Limitazione QoS intelligente"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Snow"
+msgstr "Neve"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Social / cloud"
 msgstr "Social / cloud"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Software"
 msgstr "Software"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "South wind"
+msgstr "Vento da sud"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Southeast wind"
+msgstr "Vento da sud-est"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Southwest wind"
+msgstr "Vento da sud-ovest"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Speaker"
@@ -1415,8 +1682,36 @@ msgid "Streaming media"
 msgstr "Media in streaming"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Strong"
+msgstr "Forte"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Sun"
+msgstr "dom"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Sunny"
+msgstr "Soleggiato"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Sunrise"
+msgstr "Alba"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Sunrise in %dh %dm"
+msgstr "Alba tra %dh %dm"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Sunset"
+msgstr "Tramonto"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Swap"
 msgstr "Swap"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Switch city or location mode"
+msgstr "Cambia città o modalità di localizzazione"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the simple menu."
@@ -1439,6 +1734,10 @@ msgstr "Tablet"
 #: htdocs/luci-static/prism/prism.js
 msgid "Temperature"
 msgstr "Temperatura"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Temperature unit"
+msgstr "Unità di temperatura"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Test NAT"
@@ -1496,6 +1795,18 @@ msgstr "Questo router non ha un Wi-Fi proprio attivo: i client che arrivano via 
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "Questo SVG contiene script, gestori di eventi, link o documenti incorporati ed è stato rifiutato. Salvalo come SVG semplice o PNG."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Thu"
+msgstr "gio"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Thunderstorm"
+msgstr "Temporale"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Today"
+msgstr "Oggi"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "Sfondo Bing di oggi: %s"
@@ -1516,6 +1827,10 @@ msgstr "Interfaccia del traffico"
 msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
 msgstr "Trasparenza dello sfondo della scheda di accesso. 1 mantiene l'attuale aspetto vetro; 0 rende la scheda completamente trasparente, così solo testo e controlli galleggiano sullo sfondo."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Tue"
+msgstr "mar"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Turn off"
 msgstr "Disattiva"
@@ -1531,6 +1846,10 @@ msgstr "Impossibile accedere all’archivio dello stato di aggiornamento."
 #: htdocs/luci-static/prism/prism.js
 msgid "Unavailable"
 msgstr "Non disponibile"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Unhealthy"
+msgstr "Insalubre"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -1629,9 +1948,21 @@ msgstr "È attivo un menu semplice personalizzato."
 msgid "Using the default simple menu."
 msgstr "È attivo il menu semplice predefinito."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "UV %d %s"
+msgstr "UV %d %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "UV index"
+msgstr "Indice UV"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Verifying update…"
 msgstr "Verifica dell’aggiornamento…"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Very strong"
+msgstr "Molto forte"
 
 #: htdocs/luci-static/prism/topology.js
 msgid "Via %s"
@@ -1644,6 +1975,10 @@ msgstr "Vedi dispositivi"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "View releases on GitHub"
 msgstr "Vedi le release su GitHub"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Visibility %d km"
+msgstr "Visibilità %d km"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1660,13 +1995,58 @@ msgstr "IP WAN"
 msgid "WAN IPv6"
 msgstr "IPv6 WAN"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weak"
+msgstr "Debole"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Weather & environment"
+msgstr "Meteo e ambiente"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather & environment module only (direct connection)"
+msgstr "Solo modulo meteo e ambiente (connessione diretta)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather data"
+msgstr "Dati meteo"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Weather location"
 msgstr "Posizione meteo"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather location & daylight"
+msgstr "Posizione meteo e luce diurna"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Weather location saved: %s"
 msgstr "Posizione meteo salvata: %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather scene preview"
+msgstr "Anteprima scena meteo"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather scene preview: %s"
+msgstr "Anteprima scena meteo: %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather unavailable"
+msgstr "Meteo non disponibile"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather updated: %s %d°"
+msgstr "Meteo aggiornato: %s %d°"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Wed"
+msgstr "mer"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "West wind"
+msgstr "Vento da ovest"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
@@ -1676,6 +2056,10 @@ msgstr "Dove si trova la scheda nella pagina di accesso. Sugli schermi stretti r
 #: htdocs/luci-static/prism/prism.js
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Wind"
+msgstr "Vento"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js

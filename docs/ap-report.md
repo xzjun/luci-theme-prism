@@ -123,6 +123,19 @@ chmod +x /etc/init.d/prism-ap-report
   `/tmp/prism-ap/<AP_NAME>.tsv` 是否只有表头。名单为空多半是
   AP 上脚本太旧（主题升级后重新下载脚本，配置不用改），或
   服务环境 PATH 里没有 `iw` 所在的 sbin 目录（新版脚本已
-  自行补 PATH）。
+  自行补 PATH）。`prism-ap-report once` 会打印路由器实际收到
+  的站数（`router accepted report: ok <站数>`），collect 有站
+  但这里是 `ok 0` 说明名单在发送途中被弄空；接收端对
+  「非空但零行有效」的 body 直接回 400 且保留旧名单，不再
+  误清。脚本还会声明采集站数（`&n=`），接收端核对实际收到
+  的站数，不一致（空 body / 截断）同样回 400 保旧名单，脚本
+  随即换一种发送方式（curl → uclient-fetch → wget）重试，
+  直到路由器回复的站数与采集一致才算成功。若 tsv 里有站但仪表盘仍不显示，在软路由跑
+  `ubus call luci.prism_dashboard ap_stations` 看后端输出，
+  并确认主题升级后已重启 rpcd（新版 uci-defaults 会在升级时
+  自动重启 rpcd 并清 LuCI 缓存；旧版升级后需手动
+  `/etc/init.d/rpcd restart` 或重启路由器，ACL 新方法才生效）。
+  软路由时钟回拨（NTP 同步等）会让 tsv 头部时间戳落在未来，
+  后端已按文件 mtime 判新鲜度，不会因此丢弃名单。
 - 软路由自己带 Wi-Fi 时不需要这个功能，仪表盘直接读本机
   assoclist；两者同时存在时本机数据优先。

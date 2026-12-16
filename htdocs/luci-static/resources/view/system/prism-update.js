@@ -549,6 +549,7 @@ function widthSection(data) {
 function dashboardModulesSection() {
 	const MODULES = [
 		['hero', tr('Router overview')],
+		['weather', tr('Weather & environment')],
 		['internet', tr('Internet information')],
 		['topology', tr('Network topology') + ' (LAN / Wi-Fi)'],
 		['traffic', tr('Live Traffic') + ' (WAN / LAN)'],
@@ -571,7 +572,7 @@ function dashboardModulesSection() {
 					out.push({ key: m.key, on: m.on !== false });
 				}
 			});
-			MODULES.forEach(m => { if (!seen[m[0]]) out.push({ key: m[0], on: true }); });
+			MODULES.forEach((m, idx) => { if (!seen[m[0]]) out.splice(Math.min(idx, out.length), 0, { key: m[0], on: true }); });
 			return out.some(m => m.on) ? out : defaults();
 		}
 		catch (e) { return defaults(); }

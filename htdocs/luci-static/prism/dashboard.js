@@ -133,6 +133,10 @@
 		game: '<path d="M7 8h10a5 5 0 0 1 5 5v1a3.5 3.5 0 0 1-6.2 2.2L14.5 15h-5l-1.3 1.2A3.5 3.5 0 0 1 2 14v-1a5 5 0 0 1 5-5z"/><path d="M8 11v4M6 13h4M16.5 11.5h.01M18.5 14h.01"/>',
 		chat: '<path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/>',
 		/* standard USB trident: circle / arrow / square terminals */
+		sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>',
+		pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+		sunrise: '<path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v7M8 6l4-4 4 4M2 18h20M4 22h16"/>',
+		sunset: '<path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 9V2M8 6l4 4 4-4M2 18h20M4 22h16"/>',
 		usb: '<path d="M12 22V6.5M12 17H7.5V9.5M12 13.5h4.7V9"/>' +
 			'<path d="M12 2l2.8 4.5H9.2z" fill="currentColor" stroke="none"/>' +
 			'<circle cx="7.5" cy="6.8" r="2.3" fill="currentColor" stroke="none"/>' +
@@ -845,7 +849,11 @@
 		root.aps.forEach(function (ap) {
 			if (!obj(ap)) return;
 			var age = num(ap.age);
-			if (age != null && (age < 0 || age > 180)) return;
+			/* negative age = router clock stepped back after the
+			 * report was written; the backend already judged
+			 * freshness, so clamp instead of dropping the list */
+			if (age != null && age < 0) age = 0;
+			if (age != null && age > 180) return;
 			var name = str(ap.name) || 'AP';
 			var count = 0;
 			arr(ap.stations).forEach(function (st) {
@@ -1791,6 +1799,91 @@
 		];
 	}
 
+	/* Leaf link colours: each brand leaf gets its own colour so the
+	 * crossing LAN/Wi-Fi streams into different brands are told apart
+	 * at a glance (Apple graphite, Xiaomi orange, Espressif red, HP
+	 * blue, …) instead of every leaf sharing the branch blue/purple.
+	 * The base is the brand glyph's tile colour (glyph.bg); inverted
+	 * glyphs (Apple/Sony/ASUS/…: white mark on a black tile, no bg)
+	 * take a graphite-family tone, hashed per brand so two such
+	 * brands still differ, and a brand with no glyph colour at all
+	 * takes a hashed slot from a colourful palette. Light/dark are
+	 * both derived up front (CSS picks via [data-darkmode], so a
+	 * theme toggle recolours instantly): very light brand colours
+	 * (realme yellow, Android green) are deepened for the light
+	 * card, very dark ones (Samsung navy, OPPO green, graphite)
+	 * are lifted for the dark card, hue always preserved. */
+	function hexToHsl(hex) {
+		var m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+		if (!m) return null;
+		var n = parseInt(m[1], 16);
+		var r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+		var max = Math.max(r, g, b), min = Math.min(r, g, b);
+		var l = (max + min) / 2, h = 0, s = 0, d = max - min;
+		if (d) {
+			s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+			if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+			else if (max === g) h = ((b - r) / d + 2) / 6;
+			else h = ((r - g) / d + 4) / 6;
+		}
+		return { h: h, s: s, l: l };
+	}
+	function hslToHex(hsl) {
+		var h = hsl.h, s = hsl.s, l = hsl.l;
+		var f = function (p, q, t) {
+			if (t < 0) t += 1;
+			if (t > 1) t -= 1;
+			if (t < 1 / 6) return p + (q - p) * 6 * t;
+			if (t < 1 / 2) return q;
+			if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+			return p;
+		};
+		var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+		var rgb = s === 0 ? [l, l, l]
+			: [f(p, q, h + 1 / 3), f(p, q, h), f(p, q, h - 1 / 3)];
+		return '#' + rgb.map(function (v) {
+			var hex = Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16);
+			return hex.length < 2 ? '0' + hex : hex;
+		}).join('');
+	}
+	var LEAF_GRAPHITE = ['#3a3a3c', '#334155', '#1f2937', '#374151', '#3f3f46', '#2f3e46'];
+	var LEAF_GRAPHITE_BY_KEY = { apple: '#3a3a3c', sony: '#334155',
+		asus: '#2f3e46', honor: '#3f3f46', dji: '#1f2937' };
+	var LEAF_PALETTE = ['#0d9f9b', '#e8870b', '#db2777', '#7c3aed',
+		'#0891b2', '#65a30d', '#dc2626', '#2563eb', '#9333ea', '#0f766e'];
+	function brandLinkColors(key, brand, glyph) {
+		if (key === 'other')
+			return { light: '#8e8e93', dark: '#aeaeb2' };
+		var base = glyph && glyph.bg;
+		if (!hexToHsl(base)) {
+			var seed = String(key || brand || ''), hash = 0;
+			for (var i = 0; i < seed.length; i++)
+				hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+			base = (key === 'apple' || (glyph && glyph.inv))
+				? LEAF_GRAPHITE[hash % LEAF_GRAPHITE.length]
+				: LEAF_PALETTE[hash % LEAF_PALETTE.length];
+			if (LEAF_GRAPHITE_BY_KEY[key]) base = LEAF_GRAPHITE_BY_KEY[key];
+		}
+		var hsl = hexToHsl(base);
+		var n = parseInt(base.slice(1), 16);
+		var lin = function (v) {
+			v /= 255;
+			return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+		};
+		var lum = 0.2126 * lin(n >> 16 & 255) + 0.7152 * lin(n >> 8 & 255) +
+			0.0722 * lin(n & 255);
+		var light = { h: hsl.h, s: hsl.s, l: hsl.l };
+		/* HSL lightness alone misses how pale yellow/green/cyan brand
+		 * colours look on the light card, so gate on luminance too */
+		if (lum > 0.45) light.l = Math.min(light.l, 0.44);
+		else if (light.l > 0.68) light.l = 0.58;
+		if (light.l < 0.14) light.l = 0.22;
+		var dark = { h: hsl.h, s: hsl.s, l: hsl.l };
+		if (dark.l < 0.60) dark.l = 0.60;
+		if (dark.s > 0.08 && dark.s < 0.18) dark.s = 0.18;
+		return { light: hslToHex(light), dark: hslToHex(dark) };
+	}
+
 	/* One merged brand-leaf group to the right of the LAN + Wi-Fi
 	 * branches, generated from the brands actually present among the
 	 * active clients: one leaf per identified brand (with its brand
@@ -1827,10 +1920,12 @@
 				.localeCompare(brandLeafLabel(b.key, b.brand));
 		});
 		return leaves.map(function (leaf) {
+			var colors = brandLinkColors(leaf.key, leaf.brand, leaf.glyph);
 			return { title: brandLeafLabel(leaf.key, leaf.brand),
 				sub: t('%d devices', leaf.n) + ' \u2192',
 				group: leaf.key, access: 'online',
-				brand: leaf.brand, glyph: leaf.glyph, iconGroup: leaf.group };
+				brand: leaf.brand, glyph: leaf.glyph, iconGroup: leaf.group,
+				color: colors.light, colorDark: colors.dark };
 		});
 	}
 
@@ -2020,6 +2115,7 @@
 			toastText.textContent = message;
 			toastEl.className = 'pd-toast pd-toast-show' + (kind ? ' pd-toast-' + kind : '');
 			if (state.toastTimer) clearTimeout(state.toastTimer);
+				if (weather.timer) clearInterval(weather.timer);
 			state.toastTimer = setTimeout(function () {
 				toastEl.classList.remove('pd-toast-show');
 			}, kind === 'error' ? 4200 : 2600);
@@ -2111,6 +2207,1025 @@
 			])
 		]);
 		root.appendChild(hero);
+
+		/* ----- weather & environment (above internet information) -----
+		 * Real Open-Meteo data fetched by the browser; nothing is
+		 * estimated. Default city is Shenzhen (the login-page city);
+		 * a manually chosen city is kept in this browser, and IP
+		 * location only runs on demand from the drawer (a proxy exit
+		 * must never silently move the weather). Preview builds may
+		 * inject opts.weatherMock (normalised shape below) instead of
+		 * fetching; the card then says so. */
+		var WEATHER_PRESETS = {
+			shenzhen: { label: 'Shenzhen', lat: 22.5431, lon: 114.0579, tz: 'Asia/Shanghai' },
+			beijing: { label: 'Beijing', lat: 39.9042, lon: 116.4074, tz: 'Asia/Shanghai' },
+			shanghai: { label: 'Shanghai', lat: 31.2304, lon: 121.4737, tz: 'Asia/Shanghai' },
+			singapore: { label: 'Singapore', lat: 1.3521, lon: 103.8198, tz: 'Asia/Singapore' }
+		};
+		var weather = {
+			mode: 'default', cityKey: 'shenzhen',
+			label: WEATHER_PRESETS.shenzhen.label,
+			lat: WEATHER_PRESETS.shenzhen.lat, lon: WEATHER_PRESETS.shenzhen.lon,
+			tz: WEATHER_PRESETS.shenzhen.tz,
+			unit: 'C', tab: 'hourly', data: null, live: false,
+			loading: false, error: false, seq: 0, timer: null,
+			mock: obj(opts.weatherMock) || null
+		};
+		(function loadWeatherPrefs() {
+			try {
+				var raw = window.localStorage &&
+					window.localStorage.getItem('prism.dashboard.weather.v1');
+				var p = raw ? JSON.parse(raw) : null;
+				if (!obj(p)) return;
+				if (p.unit === 'F' || p.unit === 'C') weather.unit = p.unit;
+				if (p.tab === 'daily' || p.tab === 'hourly') weather.tab = p.tab;
+				if (p.mode === 'manual' && str(p.label) &&
+					num(p.lat) != null && num(p.lon) != null &&
+					Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180) {
+					weather.mode = 'manual';
+					weather.cityKey = WEATHER_PRESETS[p.cityKey] ? p.cityKey : 'custom';
+					weather.label = p.label;
+					weather.lat = p.lat; weather.lon = p.lon;
+					weather.tz = str(p.tz) || weather.tz;
+				}
+			} catch (e) { /* private mode: defaults stand */ }
+		})();
+		function saveWeatherPrefs() {
+			try {
+				if (window.localStorage)
+					window.localStorage.setItem('prism.dashboard.weather.v1',
+						JSON.stringify({
+							mode: weather.mode, cityKey: weather.cityKey,
+							label: weather.label, lat: weather.lat, lon: weather.lon,
+							tz: weather.tz, unit: weather.unit, tab: weather.tab
+						}));
+			} catch (e) { /* ignore */ }
+		}
+		var WEATHER_CITY_LABELS = {
+			Shenzhen: t('Shenzhen'), Beijing: t('Beijing'),
+			Shanghai: t('Shanghai'), Singapore: t('Singapore')
+		};
+		function weatherLabelText(label) {
+			return WEATHER_CITY_LABELS[label] || label;
+		}
+		function weatherTemp(c) {
+			if (!isNum(c)) return '—';
+			return String(weather.unit === 'F'
+				? Math.round(c * 9 / 5 + 32) : Math.round(c));
+		}
+		function weatherCond(icon) {
+			return {
+				sunny: t('Sunny'), night: t('Clear night'),
+				'partly-cloudy': t('Partly cloudy'), cloudy: t('Overcast'),
+				fog: t('Fog'), rain: t('Rain'), thunder: t('Thunderstorm'),
+				snow: t('Snow')
+			}[icon] || t('Cloudy');
+		}
+		function weatherIconSvg(type) {
+			var icons = {
+				sunny: '<circle class="pd-wico-pulse" cx="12" cy="12" r="4.5" fill="rgba(245,158,11,.25)"/><path class="pd-wico-spin" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>',
+				'partly-cloudy': '<circle class="pd-wico-pulse" cx="9.5" cy="9.5" r="4" fill="rgba(245,158,11,.24)"/><path class="pd-wico-rock" d="M9.5 3v1.5M4.5 9.5H3M6 6L5 5"/><path class="pd-wico-float" d="M17.5 19H9a5 5 0 1 1 4.8-6.4A3.5 3.5 0 1 1 17.5 19Z" fill="rgba(148,163,184,.22)"/>',
+				cloudy: '<path class="pd-wico-float" d="M17.5 19H8a6 6 0 1 1 5.7-7.8A4 4 0 1 1 17.5 19Z" fill="rgba(148,163,184,.22)"/>',
+				fog: '<path class="pd-wico-fog" d="M4 10h16"/><path class="pd-wico-fog pd-wico-fog-rev" d="M3 14h18"/><path class="pd-wico-fog" style="animation-delay:-1.2s" d="M5 18h14"/>',
+				rain: '<path class="pd-wico-float" d="M17.5 16H8a5.5 5.5 0 1 1 5.3-7.1A3.8 3.8 0 1 1 17.5 16Z" fill="rgba(148,163,184,.22)"/><path class="pd-wico-rain" d="M9 19l-1 3"/><path class="pd-wico-rain" style="animation-delay:-.4s" d="M13 19l-1 3"/><path class="pd-wico-rain" style="animation-delay:-.8s" d="M17 19l-1 3"/>',
+				thunder: '<path class="pd-wico-float" d="M17.5 15.5H8a5.5 5.5 0 1 1 5.3-7.1A3.8 3.8 0 1 1 17.5 15.5Z" fill="rgba(99,102,241,.22)"/><polyline class="pd-wico-bolt" points="13 13 10.5 17.5 13.5 17.5 11.5 22"/>',
+				snow: '<path class="pd-wico-float" d="M17.5 16H8a5.5 5.5 0 1 1 5.3-7.1A3.8 3.8 0 1 1 17.5 16Z" fill="rgba(186,230,253,.28)"/><g fill="currentColor" stroke="none"><circle class="pd-wico-snow" cx="9" cy="19.5" r="1.2"/><circle class="pd-wico-snow" style="animation-delay:-.8s" cx="13" cy="21" r="1.2"/><circle class="pd-wico-snow" style="animation-delay:-1.6s" cx="17" cy="19.5" r="1.2"/></g>',
+				night: '<path class="pd-wico-sway" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="rgba(129,140,248,.22)"/><circle class="pd-wico-twinkle" cx="17.5" cy="5.5" r="1" fill="currentColor" stroke="none"/>'
+			};
+			var span = h('span', { class: 'pd-weather-ico pd-weather-ico-' + (type || 'partly-cloudy'), 'aria-hidden': 'true' });
+			span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+				(icons[type] || icons['partly-cloudy']) + '</svg>';
+			return span;
+		}
+		function weatherFx(theme) {
+			var fx = h('div', { class: 'pd-weather-fx', 'aria-hidden': 'true' });
+			var cloudPath = 'M 36 80 H 124 A 18 18 0 0 0 116 46 A 27 27 0 0 0 64 40 A 18 18 0 0 0 36 50 A 16 16 0 0 0 36 80 Z';
+			function cloud(cls, style, fill, opacity) {
+				var svg = svgEl('svg', { class: cls, style: style,
+					viewBox: '0 0 160 96', fill: 'none' });
+				svg.appendChild(svgEl('path', { d: cloudPath, fill: fill,
+					'fill-opacity': opacity }));
+				return svg;
+			}
+			function sun(small) {
+				var wrap = h('div', { class: 'pd-fx-sun-wrap',
+					style: small ? 'top:2px;right:12px;width:86px;height:86px;opacity:.88' : null });
+				if (!small) wrap.appendChild(h('div', { class: 'pd-fx-sun-halo-outer' }));
+				wrap.append(h('div', { class: 'pd-fx-sun-halo-inner' }),
+					h('div', { class: 'pd-fx-sun-core',
+						style: small ? 'width:34px;height:34px' : null }));
+				return wrap;
+			}
+			var i;
+			if (theme === 'sunny') {
+				fx.appendChild(sun(false));
+			} else if (theme === 'partly-cloudy') {
+				/* solid fill, no gradient id: repaints duplicate/remove
+				 * ids and url(#id) paint can vanish (solar-arc pitfall) */
+				fx.append(sun(true),
+					cloud('pd-fx-white-cloud',
+						'top:6px;right:10px;width:146px;height:88px',
+						'#ffffff', '.92'),
+					cloud('pd-fx-white-cloud',
+						'top:54px;right:74px;width:112px;height:68px;animation-delay:-4s',
+						'#ffffff', '.78'));
+			} else if (theme === 'cloudy') {
+				fx.append(
+					cloud('pd-fx-dark-cloud',
+						'top:-22px;left:-26px;width:236px;height:132px',
+						'#334155', '.58'),
+					cloud('pd-fx-dark-cloud',
+						'top:-10px;right:-28px;width:228px;height:126px;animation-delay:-5s',
+						'#475569', '.70'),
+					cloud('pd-fx-dark-cloud',
+						'top:24px;left:16%;width:196px;height:110px;animation-delay:-2.5s',
+						'#cbd5e1', '.30'));
+			} else if (theme === 'fog') {
+				[['is-left', 'top:16px;height:36px'],
+					['is-right', 'top:56px;height:44px;animation-delay:-3s'],
+					['is-left', 'top:104px;height:40px;animation-delay:-6s'],
+					['is-right', 'bottom:14px;height:34px;animation-delay:-2s']]
+					.forEach(function (band) {
+						fx.appendChild(h('div', {
+							class: 'pd-fx-mist-band ' + band[0], style: band[1] }));
+					});
+			} else if (theme === 'rain' || theme === 'thunder') {
+				var thunder = theme === 'thunder';
+				var count = thunder ? 44 : 18;
+				for (i = 0; i < count; i++) {
+					fx.appendChild(h('span', { class: 'pd-fx-raindrop',
+						style: 'left:' + ((i * (100 / count) + (i % 3) * 1.4) % 99).toFixed(1) +
+							'%;height:' + (thunder ? 20 : 16) + 'px;animation-duration:' +
+							(thunder ? 0.44 + (i % 4) * 0.08
+								: 0.68 + (i % 4) * 0.14).toFixed(2) +
+							's;animation-delay:-' + ((i % 9) * 0.13).toFixed(2) + 's' }));
+				}
+				if (thunder) {
+					fx.appendChild(h('div', { class: 'pd-fx-flash' }));
+					[['top:12px;right:26px;width:44px;height:78px', '#fef08a', '#f59e0b'],
+						['top:24px;right:74px;width:28px;height:52px;animation-delay:.18s',
+							'#e0e7ff', '#6366f1']].forEach(function (b) {
+						var bolt = svgEl('svg', { class: 'pd-fx-bolt-svg',
+							style: b[0], viewBox: '0 0 48 84', fill: 'none' });
+						bolt.appendChild(svgEl('path', {
+							d: 'M28 2 L10 42 H24 L15 80 L40 36 H25 L34 2 Z',
+							fill: b[1], stroke: b[2], 'stroke-width': 1.6,
+							'stroke-linejoin': 'round' }));
+						fx.appendChild(bolt);
+					});
+				}
+			} else if (theme === 'snow') {
+				var ground = svgEl('svg', { class: 'pd-scenic-svg',
+					viewBox: '0 0 320 220', preserveAspectRatio: 'none' });
+				ground.appendChild(svgEl('path', {
+					d: 'M0 192 Q 95 174 185 188 T 320 182 L 320 220 L 0 220 Z',
+					fill: 'rgba(255,255,255,.22)' }));
+				fx.appendChild(ground);
+				for (i = 0; i < 20; i++) {
+					var size = 3.2 + (i % 3) * 1.3;
+					fx.appendChild(h('span', { class: 'pd-fx-snowflake',
+						style: 'left:' + ((i * 5.1 + 2) % 97) + '%;width:' + size +
+							'px;height:' + size + 'px;animation-duration:' +
+							(2.6 + (i % 4) * 0.55).toFixed(1) +
+							's;animation-delay:-' + ((i % 7) * 0.42).toFixed(2) + 's' }));
+				}
+				[22, 68, 84].forEach(function (left, idx) {
+					var crystal = svgEl('svg', { class: 'pd-fx-snow-svg',
+						style: 'left:' + left + '%;width:16px;height:16px;animation-duration:' +
+							(4.2 + idx * 0.7) + 's;animation-delay:-' + (idx * 1.3) + 's',
+						viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+						'stroke-width': 2 });
+					crystal.appendChild(svgEl('path', {
+						d: 'M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07' }));
+					fx.appendChild(crystal);
+				});
+			} else if (theme === 'night') {
+				var moon = svgEl('svg', { class: 'pd-fx-moon-svg',
+					viewBox: '0 0 48 48', fill: 'none' });
+				moon.appendChild(svgEl('path', {
+					d: 'M36.5 31.2A16.5 16.5 0 0 1 16.8 11.5c0-1.6.2-3.1.7-4.5A17.5 17.5 0 1 0 41 30.5c-1.4.5-2.9.7-4.5.7Z',
+					fill: '#fef08a' }));
+				fx.append(moon, h('div', { class: 'pd-fx-meteor' }));
+				for (i = 0; i < 24; i++) {
+					var ssize = i % 4 === 0 ? 2.8 : 1.8;
+					fx.appendChild(h('span', { class: 'pd-fx-star',
+						style: 'left:' + ((i * 4.2 + 4) % 95) + '%;top:' +
+							(8 + ((i * 17) % 64)) + '%;width:' + ssize + 'px;height:' +
+							ssize + 'px;animation-duration:' +
+							(1.2 + (i % 4) * 0.45).toFixed(1) + 's' }));
+				}
+			}
+			return fx;
+		}
+
+		var weatherBadge = badge(t('Default city'), 'ok');
+		/* Per-instance suffix for weather svg gradient ids (hourly
+		 * trend): fixed ids duplicated/removed across repaints can
+		 * make browsers drop the url(#id) paint entirely. */
+		var weatherGradSeq = 0;
+		/* Persistent scenic fx node: paintWeather rebuilds the whole
+		 * card on every repaint, so a fresh fx layer restarts every
+		 * sun/cloud/rain animation from phase 0 and the new card's
+		 * gradient background can never transition (new element, and
+		 * gradient backgrounds do not interpolate anyway) — switching
+		 * scene flashed the whole card. Reuse the fx node while the
+		 * theme is unchanged (animation phase survives tab/unit/
+		 * refresh repaints), and on a theme change keep the outgoing
+		 * fx + its gradient as a fading layer over the new scene. */
+		var weatherFxNode = null, weatherFxTheme = null;
+		/* Forecast/metrics nodes cached by content signature: a scene
+		 * preview switch only changes the scenic card, so rebuilding
+		 * the forecast restarted every icon animation from phase 0
+		 * (icons visibly jumped) even though their data was identical. */
+		var weatherForecastCache = { key: null, node: null };
+		var weatherNowCache = null;
+		var weatherMetricsCache = { key: null, node: null };
+		var weatherTabBtns = {}, weatherUnitBtns = {};
+		var weatherTools = h('div', { class: 'pd-weather-tools' });
+		var weatherForecastTabs = h('div', { class: 'pd-tabs', role: 'tablist',
+			'aria-label': t('Weather & environment') });
+		[['hourly', t('Hourly forecast')], ['daily', t('Next 5 days')]]
+			.forEach(function (pair) {
+				var btn = h('button', { class: 'pd-tab', type: 'button', role: 'tab',
+					text: pair[1] });
+				btn.addEventListener('click', function () {
+					weather.tab = pair[0];
+					saveWeatherPrefs();
+					paintWeather();
+				});
+				weatherTabBtns[pair[0]] = btn;
+				weatherForecastTabs.appendChild(btn);
+			});
+		var weatherUnitTabs = h('div', { class: 'pd-tabs', role: 'tablist',
+			'aria-label': t('Temperature unit') });
+		['C', 'F'].forEach(function (u) {
+			var btn = h('button', { class: 'pd-tab', type: 'button', role: 'tab',
+				text: '°' + u });
+			btn.addEventListener('click', function () {
+				weather.unit = u;
+				saveWeatherPrefs();
+				paintWeather();
+			});
+			weatherUnitBtns[u] = btn;
+			weatherUnitTabs.appendChild(btn);
+		});
+		var weatherRefreshBtn = h('button', {
+			class: 'pd-weather-refresh', type: 'button',
+			'aria-label': t('Refresh weather'), title: t('Refresh weather')
+		});
+		weatherRefreshBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
+		weatherRefreshBtn.addEventListener('click', function () {
+			loadWeather(true);
+		});
+		weatherTools.append(weatherForecastTabs, weatherUnitTabs, weatherRefreshBtn);
+		var weatherCard = card('pd-span-12 pd-weather-card',
+			t('Weather & environment'), weatherTools);
+		weatherCard.head.querySelector('.pd-card-title')
+			.prepend(icon('sun'));
+		weatherCard.head.querySelector('.pd-card-title')
+			.appendChild(weatherBadge);
+		var weatherBody = h('div', { class: 'pd-weather-body' });
+		weatherCard.body.appendChild(weatherBody);
+		root.appendChild(weatherCard.el);
+
+		function weatherSolar(data, scenic) {
+			function toMin(hhmm) {
+				var p = String(hhmm || '06:30').split(':');
+				return (+p[0] || 0) * 60 + (+p[1] || 0);
+			}
+			var rise = toMin(data.sunrise), set = toMin(data.sunset);
+			var now = new Date();
+			var cur = now.getHours() * 60 + now.getMinutes();
+			if (data.tz) {
+				try {
+					var parts = new Intl.DateTimeFormat('en-GB', {
+						timeZone: data.tz, hour: '2-digit', minute: '2-digit',
+						hour12: false
+					}).format(now).split(':');
+					cur = (+parts[0]) * 60 + (+parts[1]);
+				} catch (e) { /* local time stands */ }
+			}
+			var total = Math.max(1, set - rise);
+			var tt = clamp((cur - rise) / total, 0.06, 0.94);
+			/* Arc geometry: 320x54 viewBox matching the column aspect
+			 * (the old 240x46 box was letterboxed by preserveAspectRatio
+			 * "meet", shrinking the arc to a flat sliver), baseline y=46,
+			 * control y=-20 so the apex rises ~33 units clear of the
+			 * horizon line instead of hugging it. */
+			var x = (1 - tt) * (1 - tt) * 18 + 2 * (1 - tt) * tt * 160 + tt * tt * 302;
+			var y = (1 - tt) * (1 - tt) * 46 + 2 * (1 - tt) * tt * -20 + tt * tt * 46;
+			var dayLength = t('%d h %d min', Math.floor(total / 60), total % 60);
+			var mid;
+			if (cur >= rise && cur <= set)
+				mid = t('%dh %dm of daylight left',
+					Math.floor((set - cur) / 60), (set - cur) % 60);
+			else if (cur < rise)
+				mid = t('Sunrise in %dh %dm',
+					Math.floor((rise - cur) / 60), (rise - cur) % 60);
+			else mid = t('After sunset · %s of daylight', dayLength);
+			var svg = svgEl('svg', { class: 'pd-solar-svg', viewBox: '0 0 320 54',
+				preserveAspectRatio: 'none',
+				'aria-label': t('Sunrise') + ' / ' + t('Sunset') });
+			var pct = Math.round(tt * 100);
+			/* Build with DOM nodes and solid strokes, no innerHTML and no
+			 * gradient url(#id) paint: this svg is created twice (card +
+			 * drawer) and re-created on every weather repaint, and a
+			 * duplicate/removed gradient id makes some browsers drop the
+			 * arc stroke entirely, leaving only the horizon line. The
+			 * elapsed part is an orange dash over a grey track instead. */
+			var arc = 'M 18 46 Q 160 -20 302 46';
+			var arcActive = scenic ? '#fde047' : '#f97316';
+			svg.append(
+				svgEl('line', { x1: 10, y1: 46, x2: 310, y2: 46,
+					stroke: scenic ? 'rgba(255,255,255,0.35)'
+						: 'var(--cb-border-strong)',
+					'stroke-dasharray': '3 3', 'stroke-width': 1 }),
+				svgEl('path', { d: arc, fill: 'none',
+					stroke: scenic ? 'rgba(255,255,255,0.32)'
+						: 'rgba(148,163,184,0.45)', 'stroke-width': 2.5,
+					'stroke-linecap': 'round' }),
+				svgEl('path', { d: arc, fill: 'none', stroke: arcActive,
+					'stroke-width': 3, 'stroke-linecap': 'round',
+					pathLength: 100, 'stroke-dasharray': pct + ' 100' }),
+				svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 10,
+					fill: 'rgba(245,158,11,0.18)' }),
+				svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 5.5,
+					fill: arcActive, stroke: '#ffffff', 'stroke-width': 2 }));
+			return { svg: svg, mid: mid, dayLength: dayLength };
+		}
+
+		/* Chinese lunar date for the 5-day cards (冬月初八 etc.),
+		 * via Intl chinese calendar; empty when unsupported. */
+		function weatherLunar(dateObj) {
+			try {
+				var parts = new Intl.DateTimeFormat('zh-Hans-u-ca-chinese',
+					{ month: 'long', day: 'numeric' }).formatToParts(dateObj);
+				var monthPart = '', dayPart = '';
+				parts.forEach(function (part) {
+					if (part.type === 'month') monthPart = part.value;
+					if (part.type === 'day') dayPart = part.value;
+				});
+				var monthMap = { '1': '正月', '一月': '正月', '2': '二月',
+					'3': '三月', '4': '四月', '5': '五月', '6': '六月',
+					'7': '七月', '8': '八月', '9': '九月', '10': '十月',
+					'11': '冬月', '十一月': '冬月', '12': '腊月',
+					'十二月': '腊月' };
+				var mStr = monthMap[monthPart] || monthPart;
+				if (monthPart.indexOf('闰') === 0) {
+					var base = monthPart.slice(1);
+					mStr = '闰' + (monthMap[base] || base);
+				}
+				var cnDays = ['', '初一', '初二', '初三', '初四', '初五',
+					'初六', '初七', '初八', '初九', '初十', '十一', '十二',
+					'十三', '十四', '十五', '十六', '十七', '十八', '十九',
+					'二十', '廿一', '廿二', '廿三', '廿四', '廿五', '廿六',
+					'廿七', '廿八', '廿九', '三十'];
+				var dayNum = parseInt(dayPart, 10);
+				var dStr = cnDays[dayNum] || dayPart;
+				return { label: mStr + dStr, first: dStr === '初一' };
+			} catch (e) { return { label: '', first: false }; }
+		}
+
+		function paintWeatherForecast(data) {
+			var box = h('div', { class: 'pd-weather-forecast pd-hover' });
+			if (weather.tab === 'hourly') {
+				var hourly = arr(data.hourly).slice(0, 6);
+				var temps = hourly.map(function (it) {
+					return weather.unit === 'F'
+						? Math.round(it.tempC * 9 / 5 + 32) : Math.round(it.tempC);
+				});
+				var minT = Math.min.apply(null, temps.concat([0]));
+				var maxT = Math.max.apply(null, temps.concat([0]));
+				if (hourly.length) {
+					minT = Math.min.apply(null, temps);
+					maxT = Math.max.apply(null, temps);
+				}
+				var spanT = Math.max(1, maxT - minT), n = Math.max(1, hourly.length);
+				var coords = temps.map(function (v, i) {
+					return { x: ((i + 0.5) / n) * 600,
+						y: 26 - ((v - minT) / spanT) * 18 };
+				});
+				var trend = null;
+				if (coords.length > 1) {
+					var pathD = 'M ' + coords[0].x.toFixed(1) + ' ' + coords[0].y.toFixed(1);
+					for (var i = 0; i < coords.length - 1; i++) {
+						var cx = ((coords[i].x + coords[i + 1].x) / 2).toFixed(1);
+						pathD += ' C ' + cx + ' ' + coords[i].y.toFixed(1) + ', ' + cx +
+							' ' + coords[i + 1].y.toFixed(1) + ', ' +
+							coords[i + 1].x.toFixed(1) + ' ' + coords[i + 1].y.toFixed(1);
+					}
+					var areaD = pathD + ' L ' + coords[coords.length - 1].x.toFixed(1) +
+						' 34 L ' + coords[0].x.toFixed(1) + ' 34 Z';
+					trend = svgEl('svg', { class: 'pd-hourly-trend-svg',
+						viewBox: '0 0 600 34', preserveAspectRatio: 'none',
+						'aria-hidden': 'true' });
+					/* Build with DOM nodes, never innerHTML with fixed
+					 * gradient ids: the weather card repaints (tab /
+					 * unit / refresh / drawer), and a duplicate or removed
+					 * fixed hourly gradient id makes some browsers drop
+					 * the url(#id) stroke/fill entirely — the same pitfall
+					 * that hid the sunrise arc. Gradient ids get a
+					 * per-instance counter suffix, and the dot ring uses
+					 * style stroke var() (var() in a presentation
+					 * attribute is invalid in some browsers). */
+					var gradSeq = ++weatherGradSeq;
+					var lineGradId = 'pdHourlyLine-' + gradSeq;
+					var areaGradId = 'pdHourlyArea-' + gradSeq;
+					function hourlyGradient(id, x2, y2, stops) {
+						var grad = svgEl('linearGradient',
+							{ id: id, x1: 0, y1: 0, x2: x2, y2: y2 });
+						stops.forEach(function (s) {
+							grad.appendChild(svgEl('stop',
+								{ offset: s[0], 'stop-color': s[1] }));
+						});
+						return grad;
+					}
+					var trendDefs = svgEl('defs');
+					trendDefs.append(
+						hourlyGradient(lineGradId, 1, 0, [
+							['0%', '#38bdf8'], ['50%', '#f59e0b'],
+							['100%', '#60a5fa'] ]),
+						hourlyGradient(areaGradId, 0, 1, [
+							['0%', 'rgba(245,158,11,0.22)'],
+							['100%', 'rgba(245,158,11,0)'] ]));
+					trend.appendChild(trendDefs);
+					trend.appendChild(svgEl('path',
+						{ d: areaD, fill: 'url(#' + areaGradId + ')' }));
+					trend.appendChild(svgEl('path', { d: pathD, fill: 'none',
+						stroke: 'url(#' + lineGradId + ')',
+						'stroke-width': 2.4, 'stroke-linecap': 'round' }));
+					coords.forEach(function (pt, idx) {
+						trend.appendChild(svgEl('circle', {
+							cx: pt.x.toFixed(1), cy: pt.y.toFixed(1),
+							r: idx === 0 ? 4.2 : 3.2,
+							fill: idx === 0 ? '#4f5bea' : '#f59e0b',
+							style: 'stroke:var(--cb-card-solid)',
+							'stroke-width': 1.6 }));
+					});
+				}
+				var grid = h('div', { class: 'pd-weather-hourly' },
+					hourly.map(function (it, idx) {
+						var pill = (it.pop || 0) >= 10
+							? h('span', { class: 'pd-hour-pill is-rain',
+								text: '\uD83D\uDCA7 ' + Math.round(it.pop) + '%' })
+							: h('span', { class: 'pd-hour-pill is-wind',
+								text: '\uD83C\uDF43 ' + t('Force %d', it.windForce || 0) });
+						return h('div', {
+							class: 'pd-weather-hour-item' + (idx === 0 ? ' is-now' : '')
+						}, [
+							h('div', { class: 'pd-hour-head' }, [
+								h('span', { class: 'pd-weather-hour-time',
+									text: idx === 0 ? t('Now') : it.time }),
+								h('span', { class: 'pd-hour-period',
+									text: idx === 0 ? t('Live') : (it.period || '') })
+							]),
+							h('div', { class: 'pd-hour-mid' }, [
+								weatherIconSvg(it.icon),
+								h('span', { class: 'pd-hour-cond',
+									text: weatherCond(it.icon) })
+							]),
+							h('div', { class: 'pd-hour-temp-zone' }, [
+								h('span', { class: 'pd-weather-hour-temp',
+									text: weatherTemp(it.tempC) + '°' }),
+								h('span', { class: 'pd-hour-feels',
+									text: t('Feels %d°',
+										+weatherTemp(it.feelsC != null ? it.feelsC : it.tempC)) })
+							]),
+							pill
+						]);
+					}));
+				box.appendChild(h('div', { class: 'pd-weather-hourly-wrap' },
+					[trend, grid]));
+			} else {
+				var daily = arr(data.daily).slice(0, 5);
+				var lows = daily.map(function (d) { return d.lowC; });
+				var highs = daily.map(function (d) { return d.highC; });
+				var minB = daily.length ? Math.min.apply(null, lows) : 0;
+				var maxB = daily.length ? Math.max.apply(null, highs) : 1;
+				var span = Math.max(1, maxB - minB);
+				box.appendChild(h('div', { class: 'pd-weather-daily' },
+					daily.map(function (d, idx) {
+						var left = ((d.lowC - minB) / span) * 100;
+						var width = Math.max(18, ((d.highC - d.lowC) / span) * 100);
+						var itemDate = d.dateStr
+							? new Date(d.dateStr + 'T12:00:00')
+							: new Date(Date.now() + idx * 86400000);
+						var lunar = weatherLunar(itemDate);
+						return h('div', {
+							class: 'pd-weather-day-card' + (idx === 0 ? ' is-today' : '')
+						}, [
+							h('div', { class: 'pd-weather-day-head' }, [
+								h('span', { class: 'pd-weather-day-name',
+									text: idx === 0 ? t('Today') : d.day }),
+								h('span', { class: 'pd-weather-day-date', text: d.date || '' }),
+								lunar.label ? h('span', {
+									class: 'pd-weather-day-lunar' +
+										(lunar.first ? ' is-lunar-first' : ''),
+									text: lunar.label }) : null
+							]),
+							h('div', { class: 'pd-weather-day-mid' }, [
+								weatherIconSvg(d.icon),
+								h('span', { class: 'pd-weather-day-cond',
+									text: weatherCond(d.icon) })
+							]),
+							h('div', { class: 'pd-weather-day-foot' }, [
+								h('div', { class: 'pd-weather-bar-track' }, [
+									h('span', { class: 'pd-weather-bar-fill',
+										style: 'left:' + left.toFixed(1) + '%;width:' +
+											width.toFixed(1) + '%' })
+								]),
+								h('div', { class: 'pd-weather-day-temps' }, [
+									h('span', { class: 'pd-weather-day-high',
+										text: weatherTemp(d.highC) + '°' }),
+									h('span', { class: 'pd-weather-day-sep', text: '/' }),
+									h('span', { class: 'pd-weather-day-low',
+										text: weatherTemp(d.lowC) + '°' })
+								])
+							])
+						]);
+					})));
+			}
+			return box;
+		}
+
+		function paintWeather() {
+			Object.keys(weatherTabBtns).forEach(function (k) {
+				weatherTabBtns[k].classList.toggle('pd-tab-active', k === weather.tab);
+				weatherTabBtns[k].setAttribute('aria-selected',
+					k === weather.tab ? 'true' : 'false');
+			});
+			Object.keys(weatherUnitBtns).forEach(function (k) {
+				weatherUnitBtns[k].classList.toggle('pd-tab-active', k === weather.unit);
+				weatherUnitBtns[k].setAttribute('aria-selected',
+					k === weather.unit ? 'true' : 'false');
+			});
+			weatherRefreshBtn.classList.toggle('is-spinning', weather.loading);
+			setBadge(weatherBadge,
+				weather.mode === 'auto' ? t('Located by IP')
+					: weather.mode === 'manual' ? t('Manual city')
+					: t('Default city'),
+				weather.mode === 'manual' ? 'info' : 'ok');
+			var data = weather.data;
+			if (!data) {
+				setChildren(weatherBody, h('div', { class: 'pd-weather-empty' }, [
+					emptyState(weather.loading ? t('Loading weather…')
+						: t('Weather unavailable'),
+						weather.loading ? weather.label
+							: t('Could not load weather. Check internet access and try again.'))
+				]));
+				return;
+			}
+			var scenic = ['sunny', 'partly-cloudy', 'cloudy', 'fog',
+				'snow', 'night'].indexOf(data.icon) >= 0;
+			var solar = weatherSolar(data, scenic);
+			/* Persistent now-card, updated in place: rebuilding it (or
+			 * moving the fx node into a fade wrapper) re-inserts nodes,
+			 * which restarts every CSS animation phase — the visible
+			 * flash/jump on scene switches. Outgoing fx stays put and
+			 * fades out over an old-gradient layer; incoming fx fades in
+			 * underneath. Nothing animated is ever moved. */
+			if (!weatherNowCache) {
+				var locLabel = h('span', {});
+				var locBtn = h('button', {
+					class: 'pd-weather-now-loc', type: 'button',
+					title: t('Switch city or location mode')
+				}, [icon('pin'), locLabel,
+					h('span', { class: 'pd-weather-loc-caret', text: '▾' })]);
+				locBtn.addEventListener('click', function () {
+					openDrawer('weather', 'weather');
+				});
+				weatherNowCache = {
+					locLabel: locLabel,
+					temp: h('span', { class: 'pd-weather-temp' }),
+					unit: h('span', { class: 'pd-weather-unit' }),
+					cond: h('div', { class: 'pd-weather-cond' }),
+					range: h('div', { class: 'pd-weather-range' }),
+					sunrise: h('span', { class: 'pd-solar-val' }),
+					sunset: h('span', { class: 'pd-solar-val' }),
+					solarMid: h('span', { class: 'pd-solar-mid' }),
+					solarSvg: null, fx: null, theme: null
+				};
+				weatherNowCache.solarBox = h('div',
+					{ class: 'pd-weather-solar' }, [
+						h('div', { class: 'pd-solar-times' }, [
+							h('span', { class: 'pd-solar-item' }, [
+								icon('sunrise'), t('Sunrise'),
+								weatherNowCache.sunrise]),
+							weatherNowCache.solarMid,
+							h('span', { class: 'pd-solar-item' }, [
+								t('Sunset'), weatherNowCache.sunset,
+								icon('sunset')])
+						])
+					]);
+				weatherNowCache.box = h('div',
+					{ class: 'pd-weather-now pd-hover' }, [
+						h('div', {}, [
+							h('div', { class: 'pd-weather-now-top' }, [
+								h('div', { class: 'pd-weather-now-main' }, [
+								locBtn,
+								h('div', { class: 'pd-weather-temp-wrap' },
+									[weatherNowCache.temp, weatherNowCache.unit])
+							])
+						]),
+						weatherNowCache.cond, weatherNowCache.range
+					]),
+					weatherNowCache.solarBox
+				]);
+			}
+			var nowCache = weatherNowCache;
+			var nowBox = nowCache.box;
+			if (nowCache.theme !== data.icon) {
+				var newFx = weatherFx(data.icon);
+				if (nowCache.fx && nowBox.contains(nowCache.fx)) {
+					var oldFx = nowCache.fx;
+					var fadeBg = h('div', {
+						class: 'pd-weather-scene-fade',
+						'data-weather-theme': nowCache.theme,
+						'aria-hidden': 'true' });
+					newFx.classList.add('pd-weather-fx-in');
+					oldFx.classList.add('pd-weather-fx-out');
+					nowBox.insertBefore(newFx, nowBox.firstChild);
+					nowBox.insertBefore(fadeBg, oldFx);
+					setTimeout(function () {
+						if (fadeBg.parentNode)
+							fadeBg.parentNode.removeChild(fadeBg);
+						if (oldFx.parentNode)
+							oldFx.parentNode.removeChild(oldFx);
+						newFx.classList.remove('pd-weather-fx-in');
+					}, 1000);
+				} else {
+					nowBox.insertBefore(newFx, nowBox.firstChild);
+				}
+				nowCache.fx = newFx;
+				nowCache.theme = data.icon;
+				weatherFxNode = newFx;
+				weatherFxTheme = data.icon;
+			}
+			nowBox.setAttribute('data-weather-theme', data.icon);
+			nowCache.locLabel.textContent = weatherLabelText(data.label);
+			nowCache.temp.textContent = weatherTemp(data.tempC);
+			nowCache.unit.textContent = '°' + weather.unit;
+			nowCache.cond.textContent = weatherCond(data.icon) + ' · ' +
+				t('Feels like %d°', +weatherTemp(data.feelsC));
+			nowCache.range.textContent = t('High %d° · Low %d°',
+				+weatherTemp(data.highC), +weatherTemp(data.lowC)) +
+				' · ' + (weather.live ? t('Open-Meteo live')
+					: t('Simulated preview data'));
+			nowCache.sunrise.textContent = data.sunrise;
+			nowCache.sunset.textContent = data.sunset;
+			nowCache.solarMid.textContent = solar.mid;
+			if (nowCache.solarSvg)
+				nowCache.solarBox.replaceChild(solar.svg, nowCache.solarSvg);
+			else
+				nowCache.solarBox.insertBefore(solar.svg,
+					nowCache.solarBox.firstChild);
+			nowCache.solarSvg = solar.svg;
+			var aqiColor = data.aqi == null ? 'var(--cb-text-3)'
+				: data.aqi <= 50 ? 'var(--cb-green)'
+				: data.aqi <= 100 ? 'var(--cb-orange)' : 'var(--cb-red)';
+			function statFx(kind) {
+				var fx = h('div', { class: 'pd-stat-fx', 'aria-hidden': 'true' });
+				if (kind === 'aqi') {
+					var sweep = data.aqi == null ? 'rgba(148,163,184,0.24)'
+						: data.aqi <= 50 ? 'rgba(22,163,74,0.24)'
+						: data.aqi <= 100 ? 'rgba(232,135,11,0.24)'
+						: 'rgba(229,72,77,0.24)';
+					var stroke = data.aqi == null ? 'rgba(148,163,184,0.26)'
+						: data.aqi <= 50 ? 'rgba(22,163,74,0.26)'
+						: data.aqi <= 100 ? 'rgba(232,135,11,0.26)'
+						: 'rgba(229,72,77,0.26)';
+					var radar = svgEl('svg', { class: 'pd-stat-radar',
+						viewBox: '0 0 92 92', fill: 'none' });
+					radar.append(
+						svgEl('circle', { cx: 46, cy: 46, r: 14,
+							stroke: stroke, 'stroke-width': 1 }),
+						svgEl('circle', { cx: 46, cy: 46, r: 27,
+							stroke: stroke, 'stroke-width': 1,
+							'stroke-dasharray': '3 3' }),
+						svgEl('circle', { cx: 46, cy: 46, r: 40,
+							stroke: stroke, 'stroke-width': 1 }),
+						svgEl('line', { x1: 46, y1: 4, x2: 46, y2: 88,
+							stroke: stroke, 'stroke-width': 0.8 }),
+						svgEl('line', { x1: 4, y1: 46, x2: 88, y2: 46,
+							stroke: stroke, 'stroke-width': 0.8 }));
+					var sweepG = svgEl('g', { class: 'pd-stat-radar-sweep' });
+					sweepG.append(
+						svgEl('path', { d: 'M46 46 L46 6 A40 40 0 0 1 81 26 Z',
+							fill: sweep }),
+						svgEl('line', { x1: 46, y1: 46, x2: 46, y2: 6,
+							stroke: aqiColor, 'stroke-width': 1.4,
+							'stroke-opacity': 0.65 }));
+					radar.appendChild(sweepG);
+					fx.appendChild(radar);
+				} else if (kind === 'humidity') {
+					[['right:26px;bottom:22px;width:5px;height:5px', null],
+						['right:48px;bottom:18px;width:4px;height:4px;animation-delay:-1.1s', null],
+						['right:66px;bottom:24px;width:5.5px;height:5.5px;animation-delay:-2.1s', null]]
+						.forEach(function (d) {
+							fx.appendChild(h('span',
+								{ class: 'pd-stat-drop', style: d[0] }));
+						});
+					var cloudSvg = svgEl('svg', { class: 'pd-stat-cloud',
+						viewBox: '0 0 120 76', fill: 'none' });
+					cloudSvg.appendChild(svgEl('path', {
+						d: 'M24 66 H96 A15 15 0 0 0 90 38 A22 22 0 0 0 48 33 A15 15 0 0 0 24 42 A13 13 0 0 0 24 66 Z',
+						fill: 'rgba(56,189,248,0.22)' }));
+					fx.appendChild(cloudSvg);
+				} else if (kind === 'wind') {
+					var windSvg = svgEl('svg', { class: 'pd-stat-wind-svg',
+						viewBox: '0 0 132 64', fill: 'none' });
+					[['pd-wind-line', 'M12 24 Q 46 14, 78 24 T 126 20',
+							'rgba(13,159,155,0.36)', 2, null],
+						['pd-wind-line is-slow', 'M24 38 Q 58 28, 88 38 T 128 34',
+							'rgba(59,130,246,0.32)', 1.8, null],
+						['pd-wind-line', 'M36 50 Q 68 42, 98 50 T 126 48',
+							'rgba(13,159,155,0.26)', 1.6, 'animation-delay:-0.8s']]
+						.forEach(function (line) {
+							windSvg.appendChild(svgEl('path', {
+								class: line[0], d: line[1], stroke: line[2],
+								'stroke-width': line[3], 'stroke-linecap': 'round',
+								style: line[4] }));
+						});
+					fx.appendChild(windSvg);
+				} else if (kind === 'uv') {
+					fx.append(h('div', { class: 'pd-stat-uv-glow' }),
+						h('div', { class: 'pd-stat-uv-orb' }));
+				}
+				return fx;
+			}
+			function stat(kind, label, tag, value, sub, color) {
+				return h('div', { class: 'pd-weather-stat pd-hover' }, [
+					statFx(kind),
+					h('div', { class: 'pd-weather-stat-head' }, [
+						h('span', { text: label }), h('span', { text: tag })
+					]),
+					h('div', { class: 'pd-weather-stat-val',
+						style: color ? 'color:' + color : null, text: value }),
+					h('div', { class: 'pd-weather-stat-sub', text: sub })
+				]);
+			}
+			var metrics = h('div', { class: 'pd-weather-metrics' }, [
+				stat('aqi', t('Air quality'), 'AQI',
+					data.aqi == null ? '—' : data.aqi + ' · ' + data.aqiLabel,
+					data.pm25 == null ? t('No data')
+						: 'PM2.5 ' + data.pm25 + ' μg/m³', aqiColor),
+				stat('humidity', t('Relative humidity'), 'RH',
+					data.humidity == null ? '—' : data.humidity + '%',
+					t('Dew point %d°', +weatherTemp(data.dewC))),
+				stat('wind', t('Wind'), 'WIND', data.wind || '—',
+					data.gust == null ? '' : t('Gusts %d km/h', data.gust)),
+				stat('uv', t('UV index'), 'UV / VIS',
+					data.uv == null ? '—' : t('UV %d %s', data.uv, data.uvLabel),
+					data.visibility == null ? ''
+						: t('Visibility %d km', data.visibility))
+			]);
+			var metricsKey = JSON.stringify([weather.unit, data.aqi,
+				data.aqiLabel, data.pm25, data.humidity, data.dewC,
+				data.wind, data.gust, data.uv, data.uvLabel, data.visibility]);
+			if (weatherMetricsCache.key !== metricsKey) {
+				weatherMetricsCache = { key: metricsKey, node: metrics };
+			}
+			var forecastKey = JSON.stringify([weather.tab, weather.unit,
+				data.hourly, data.daily]);
+			if (weatherForecastCache.key !== forecastKey) {
+				weatherForecastCache = { key: forecastKey,
+					node: paintWeatherForecast(data) };
+			}
+			[nowBox, weatherMetricsCache.node,
+				weatherForecastCache.node].forEach(function (node, i) {
+				if (weatherBody.children[i] !== node)
+					weatherBody.insertBefore(node,
+						weatherBody.children[i] || null);
+			});
+			while (weatherBody.children.length > 3)
+				weatherBody.removeChild(weatherBody.lastChild);
+			if (state.drawer && state.drawer.kind === 'weather') paintDrawer();
+		}
+
+		function weatherPeriod(hhmm) {
+			var hr = parseInt(String(hhmm || '12:00').split(':')[0], 10);
+			if (hr < 6) return t('Early morning');
+			if (hr < 11) return t('Morning');
+			if (hr < 14) return t('Midday');
+			if (hr < 17) return t('Afternoon');
+			if (hr < 19) return t('Evening');
+			if (hr < 23) return t('Night');
+			return t('Late night');
+		}
+		function weatherDecode(code, isDay) {
+			code = num(code);
+			if (code === 0) return isDay ? 'sunny' : 'night';
+			if (code === 1 || code === 2) return isDay ? 'partly-cloudy' : 'night';
+			if (code === 3) return 'cloudy';
+			if (code === 45 || code === 48) return 'fog';
+			if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
+			if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+			if (code >= 95) return 'thunder';
+			return isDay ? 'partly-cloudy' : 'night';
+		}
+		function weatherForce(kmh) {
+			var ms = (num(kmh) || 0) / 3.6;
+			return ms < 0.3 ? 0 : ms < 1.6 ? 1 : ms < 3.4 ? 2 : ms < 5.5 ? 3
+				: ms < 8 ? 4 : ms < 10.8 ? 5 : ms < 13.9 ? 6 : 7;
+		}
+		function weatherWindText(kmh, deg) {
+			var dirs = [t('North wind'), t('Northeast wind'), t('East wind'),
+				t('Southeast wind'), t('South wind'), t('Southwest wind'),
+				t('West wind'), t('Northwest wind')];
+			var dir = dirs[Math.round((((num(deg) || 0) % 360) + 360) % 360 / 45) % 8];
+			return t('%s · force %d', dir, weatherForce(kmh));
+		}
+		function normalizeWeather(w, a, label, tz) {
+			if (!obj(w) || !obj(w.current)) return null;
+			var cur = w.current;
+			var daily = obj(w.daily) || {}, hourly = obj(w.hourly) || {};
+			var sunrise = String(arr(daily.sunrise)[0] || 'T06:30').split('T')[1] || '06:30';
+			var sunset = String(arr(daily.sunset)[0] || 'T17:30').split('T')[1] || '17:30';
+			var aqi = null, pm25 = null;
+			if (obj(a) && obj(a.current)) {
+				aqi = num(a.current.us_aqi);
+				pm25 = num(a.current.pm2_5);
+			}
+			var nowPrefix = String(cur.time || '').slice(0, 13);
+			var start = arr(hourly.time).findIndex(function (v) {
+				return String(v).indexOf(nowPrefix) === 0;
+			});
+			if (start < 0) start = 0;
+			var hours = [];
+			for (var i = 0; i < 6; i++) {
+				var idx = start + i * 2;
+				var ts = arr(hourly.time)[idx];
+				if (!ts) break;
+				var hhmm = String(ts).split('T')[1].slice(0, 5);
+				hours.push({
+					time: hhmm, period: weatherPeriod(hhmm),
+					icon: weatherDecode(arr(hourly.weather_code)[idx],
+						arr(hourly.is_day)[idx] == null ? 1 : arr(hourly.is_day)[idx]),
+					pop: Math.round(num(arr(hourly.precipitation_probability)[idx]) || 0),
+					windForce: weatherForce(arr(hourly.wind_speed_10m)[idx]),
+					tempC: Math.round(num(arr(hourly.temperature_2m)[idx]) || 0),
+					feelsC: Math.round(num(arr(hourly.apparent_temperature)[idx]) || 0)
+				});
+			}
+			var week = [t('Sun'), t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat')];
+			var days = arr(daily.time).slice(0, 5).map(function (dStr, idx) {
+				var dObj = new Date(dStr + 'T12:00:00');
+				return {
+					day: week[dObj.getDay()],
+					date: String(dStr).slice(5).replace('-', '/'), dateStr: dStr,
+					icon: weatherDecode(arr(daily.weather_code)[idx], 1),
+					lowC: Math.round(num(arr(daily.temperature_2m_min)[idx]) || 0),
+					highC: Math.round(num(arr(daily.temperature_2m_max)[idx]) || 0)
+				};
+			});
+			var uv = Math.round(num(arr(daily.uv_index_max)[0]) || 0);
+			return {
+				label: label, tz: str(w.timezone) || tz,
+				tempC: Math.round(num(cur.temperature_2m) || 0),
+				feelsC: Math.round(num(cur.apparent_temperature) || 0),
+				highC: Math.round(num(arr(daily.temperature_2m_max)[0]) || 0),
+				lowC: Math.round(num(arr(daily.temperature_2m_min)[0]) || 0),
+				icon: weatherDecode(cur.weather_code, cur.is_day),
+				aqi: aqi == null ? null : Math.round(aqi),
+				aqiLabel: aqi == null ? '' : aqi <= 50 ? t('Good')
+					: aqi <= 100 ? t('Fair') : aqi <= 150 ? t('Unhealthy')
+					: t('Poor'),
+				pm25: pm25 == null ? null : Math.round(pm25),
+				humidity: Math.round(num(cur.relative_humidity_2m) || 0),
+				dewC: Math.round(num(cur.dew_point_2m) || 0),
+				wind: weatherWindText(cur.wind_speed_10m, cur.wind_direction_10m),
+				gust: Math.round(num(cur.wind_gusts_10m) || 0),
+				uv: uv,
+				uvLabel: uv <= 2 ? t('Weak') : uv <= 5 ? t('Moderate')
+					: uv <= 7 ? t('Strong') : t('Very strong'),
+				visibility: Math.max(1, Math.round((num(cur.visibility) || 0) / 1000)),
+				sunrise: sunrise.slice(0, 5), sunset: sunset.slice(0, 5),
+				hourly: hours, daily: days
+			};
+		}
+		function weatherFetchJson(url, ms) {
+			var fetchFn = typeof opts.weatherFetch === 'function'
+				? opts.weatherFetch
+				: (typeof window.fetch === 'function' ? window.fetch.bind(window) : null);
+			if (!fetchFn) return Promise.reject(new Error('no fetch'));
+			var controller = typeof AbortController !== 'undefined'
+				? new AbortController() : null;
+			var timer = controller
+				? setTimeout(function () { controller.abort(); }, ms || 6000) : null;
+			return Promise.resolve(fetchFn(url,
+				controller ? { signal: controller.signal } : undefined))
+				.then(function (r) {
+					if (timer) clearTimeout(timer);
+					if (!r || !r.ok) throw new Error('http ' + (r && r.status));
+					return r.json();
+				}, function (e) {
+					if (timer) clearTimeout(timer);
+					throw e;
+				});
+		}
+		function loadWeather(notify) {
+			if (state.destroyed) return Promise.resolve();
+			var seq = ++weather.seq;
+			weather.loading = true;
+			paintWeather();
+			if (weather.mock) {
+				weather.data = weather.mock;
+				weather.live = false;
+				weather.loading = false;
+				weather.error = false;
+				paintWeather();
+				if (notify) toast(t('Simulated preview data'), 'ok');
+				return Promise.resolve();
+			}
+			var lat = weather.lat, lon = weather.lon, label = weather.label;
+			var wUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat +
+				'&longitude=' + lon +
+				'&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,dew_point_2m,visibility' +
+				'&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,is_day' +
+				'&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max' +
+				'&timezone=auto&forecast_days=5';
+			var aUrl = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' +
+				lat + '&longitude=' + lon + '&current=pm2_5,us_aqi&timezone=auto';
+			return Promise.all([
+				weatherFetchJson(wUrl, 6000),
+				weatherFetchJson(aUrl, 6000).catch(function () { return null; })
+			]).then(function (r) {
+				if (state.destroyed || seq !== weather.seq) return;
+				var data = normalizeWeather(r[0], r[1], label, weather.tz);
+				weather.loading = false;
+				if (!data) throw new Error('bad weather payload');
+				weather.data = data;
+				weather.live = true;
+				weather.error = false;
+				weather.tz = data.tz;
+				paintWeather();
+				if (notify)
+					toast(t('Weather updated: %s %d°', label,
+						+weatherTemp(data.tempC)), 'ok');
+			}).catch(function () {
+				if (state.destroyed || seq !== weather.seq) return;
+				weather.loading = false;
+				weather.error = true;
+				/* keep the last good reading on screen, say it failed */
+				paintWeather();
+				if (notify || !weather.data)
+					toast(t('Could not load weather. Check internet access and try again.'),
+						'error');
+			});
+		}
+		function setWeatherCity(mode, key, label, lat, lon, tz, notify) {
+			weather.mode = mode;
+			weather.cityKey = key;
+			weather.label = label;
+			weather.lat = lat; weather.lon = lon; weather.tz = tz || weather.tz;
+			saveWeatherPrefs();
+			return loadWeather(notify);
+		}
+		function weatherGeocode(query) {
+			return weatherFetchJson(
+				'https://geocoding-api.open-meteo.com/v1/search?name=' +
+				encodeURIComponent(query) + '&count=1&language=zh&format=json', 6000)
+				.then(function (r) {
+					var hit = r && arr(r.results)[0];
+					if (!hit || num(hit.latitude) == null) return null;
+					return { label: str(hit.name) || query,
+						lat: hit.latitude, lon: hit.longitude,
+						tz: str(hit.timezone) || 'Asia/Shanghai' };
+				});
+		}
+		function locateWeatherByIp() {
+			weather.loading = true;
+			paintWeather();
+			return weatherFetchJson('https://api.vore.top/api/IPdata', 4000)
+				.then(function (r) {
+					var city = r && obj(r.ipdata)
+						? (str(r.ipdata.info2) || str(r.ipdata.info1)) : null;
+					if (!city) throw new Error('no city');
+					var keys = Object.keys(WEATHER_PRESETS);
+					for (var i = 0; i < keys.length; i++) {
+						var p = WEATHER_PRESETS[keys[i]];
+						if (city.indexOf(p.label) >= 0 ||
+							city.indexOf(weatherLabelText(p.label)) >= 0)
+							return setWeatherCity('auto', keys[i], p.label,
+								p.lat, p.lon, p.tz, true);
+					}
+					return weatherGeocode(city).then(function (hit) {
+						if (!hit) throw new Error('no coords');
+						return setWeatherCity('auto', 'custom', hit.label,
+							hit.lat, hit.lon, hit.tz, true);
+					});
+				}).catch(function () {
+					weather.loading = false;
+					paintWeather();
+					toast(t('Could not locate by IP. The previous weather location was kept.'),
+						'error');
+				});
+		}
+		paintWeather();
+		loadWeather(false);
+		weather.timer = setInterval(function () {
+			if (!document.hidden) loadWeather(false);
+		}, 30 * 60 * 1000);
 
 		/* ----- internet ----- */
 		var netNote = h('span', { class: 'pd-card-note' });
@@ -2435,6 +3550,7 @@
 		 * Theme Settings; this page only applies the saved layout) ----- */
 		var MODULES = [
 			['hero', t('Router overview')],
+			['weather', t('Weather & environment')],
 			['internet', t('Internet information')],
 			['topology', t('Network topology') + ' (LAN / Wi-Fi)'],
 			['traffic', t('Live Traffic') + ' (WAN / LAN)'],
@@ -2444,7 +3560,7 @@
 			['ports', t('Physical interfaces') + ' / USB']
 		];
 		var moduleEls = {
-			hero: hero, internet: net.el, topology: topo.el,
+			hero: hero, weather: weatherCard.el, internet: net.el, topology: topo.el,
 			traffic: traffic.el, resources: resources.el,
 			apps: appsCard.el, clients: clientsCard.el, ports: portsCard.el
 		};
@@ -2464,8 +3580,10 @@
 						out.push({ key: m.key, on: m.on !== false });
 					}
 				});
-				MODULES.forEach(function (m) {
-					if (!seen[m[0]]) out.push({ key: m[0], on: true });
+				MODULES.forEach(function (m, idx) {
+					if (!seen[m[0]])
+						out.splice(Math.min(idx, out.length), 0,
+							{ key: m[0], on: true });
 				});
 				if (!out.some(function (m) { return m.on; })) return defaultModuleLayout();
 				return out;
@@ -2726,6 +3844,7 @@
 							return leafEl;
 						},
 						function (leafEl, leaf) {
+							leafEl._pdLeaf = leaf;
 							if (leaf.group) {
 								leafEl.dataset.group = leaf.group;
 								leafEl.dataset.label = leaf.title;
@@ -2791,7 +3910,9 @@
 						 * brand leaves, so the LAN and Wi-Fi streams
 						 * cross on their way to each leaf */
 						topoNodes.leaves.forEach(function (leaf) {
-							links.push({ from: center(b.el, 'right'), to: center(leaf, 'left'), kind: b.kind, leaf: true });
+							links.push({ from: center(b.el, 'right'), to: center(leaf, 'left'), kind: b.kind, leaf: true,
+								color: leaf._pdLeaf && leaf._pdLeaf.color,
+								colorDark: leaf._pdLeaf && leaf._pdLeaf.colorDark });
 						});
 					});
 				}
@@ -2805,8 +3926,49 @@
 						' C' + (link.from.x + dx) + ' ' + link.from.y + ', ' +
 						(link.to.x - dx) + ' ' + link.to.y + ', ' + link.to.x + ' ' + link.to.y;
 					var g = svgEl('g', { class: 'pd-link pd-link-' + link.kind + (link.leaf ? ' pd-link-leaf' : '') });
-					g.appendChild(svgEl('path', { class: 'pd-link-base', d: d }));
-					g.appendChild(svgEl('path', { class: 'pd-link-stream', d: d }));
+					var basePath = svgEl('path', { class: 'pd-link-base', d: d });
+					var streamPath = svgEl('path', { class: 'pd-link-stream', d: d });
+					if (link.leaf && link.color) {
+						/* branch colour at the LAN/Wi-Fi end blending into
+						 * the leaf's brand colour at the leaf end, so each
+						 * brand's crossing streams read as its own colour;
+						 * the travelling dot takes the brand colour too
+						 * (CSS .pd-link-leaf .pd-link-dot). Stop colours go
+						 * through CSS variables so light/dark recolours
+						 * without a redraw; the stop-color attributes are
+						 * the light-mode fallback. Gradient ids are unique
+						 * per link and the whole SVG is rebuilt per draw,
+						 * so no stale paint server is ever referenced. */
+						g.style.setProperty('--pd-link-brand', link.color);
+						g.style.setProperty('--pd-link-brand-dark', link.colorDark || link.color);
+						var gradId = 'pd-topo-grad-' + idx;
+						var grad = svgEl('linearGradient', {
+							id: gradId, gradientUnits: 'userSpaceOnUse',
+							x1: link.from.x, y1: link.from.y,
+							x2: link.to.x, y2: link.to.y
+						});
+						var branchHex = link.kind === 'wifi' ? '#8b5cf6' : '#3b82f6';
+						grad.appendChild(svgEl('stop', {
+							class: 'pd-link-grad-from', offset: '0%',
+							'stop-color': branchHex
+						}));
+						/* brand colour takes over by mid-span so the
+						 * crossing middle reads as the brand, not as a
+						 * blue/purple blend */
+						grad.appendChild(svgEl('stop', {
+							class: 'pd-link-grad-to', offset: '45%',
+							'stop-color': link.color
+						}));
+						grad.appendChild(svgEl('stop', {
+							class: 'pd-link-grad-to', offset: '100%',
+							'stop-color': link.color
+						}));
+						g.appendChild(grad);
+						basePath.style.stroke = 'url(#' + gradId + ')';
+						streamPath.style.stroke = 'url(#' + gradId + ')';
+					}
+					g.appendChild(basePath);
+					g.appendChild(streamPath);
 					/* opacity starts at 0 and is animated in by SMIL in
 					 * lockstep with the motion: where animateMotion has
 					 * not started (or is unsupported) the dot would
@@ -3531,11 +4693,173 @@
 			/* never clobber a remark being typed */
 			var active = document.activeElement;
 			if (active && active.classList &&
-				active.classList.contains('pd-remark-input') &&
+				(active.classList.contains('pd-remark-input') ||
+				active.classList.contains('pd-weather-city-input')) &&
 				drawerBody.contains(active)) return;
 			if (state.drawer.kind === 'client') paintClientDrawer(model);
 			else if (state.drawer.kind === 'port') paintPortDrawer(model);
 			else if (state.drawer.kind === 'app') paintAppDrawer(model);
+			else if (state.drawer.kind === 'weather') paintWeatherDrawer();
+		}
+
+		function paintWeatherDrawer() {
+			var data = weather.data;
+			drawerTitle.textContent = t('Weather location & daylight');
+			drawerSub.textContent = t('Current city: %s (%s)',
+				weatherLabelText(weather.label),
+				weather.mode === 'auto' ? t('Located by IP')
+					: weather.mode === 'manual' ? t('Manual city')
+					: t('Default city'));
+			setChildren(drawerIcon, icon('sun'));
+			drawerIcon.className = 'pd-drawer-icon pd-weather-drawer-icon';
+			/* skip repaint while the city input is being typed in */
+			var active = document.activeElement;
+			if (active && active.classList &&
+				active.classList.contains('pd-weather-city-input') &&
+				drawerBody.contains(active)) return;
+
+			var input = h('input', {
+				class: 'pd-remark-input pd-weather-city-input', type: 'text',
+				maxlength: '80',
+				placeholder: t('City name (e.g. Hangzhou / Tokyo)'),
+				'aria-label': t('City name (e.g. Hangzhou / Tokyo)')
+			});
+			var locateBtn = h('button', {
+				class: 'pd-remark-save pd-weather-locate-btn', type: 'button',
+				text: t('Locate')
+			});
+			var saveCity = function () {
+				var val = input.value.trim();
+				if (!val) { locateWeatherByIp(); return; }
+				var keys = Object.keys(WEATHER_PRESETS);
+				for (var i = 0; i < keys.length; i++) {
+					var p = WEATHER_PRESETS[keys[i]];
+					if (val.indexOf(p.label) >= 0 ||
+						val.indexOf(weatherLabelText(p.label)) >= 0) {
+						setWeatherCity('manual', keys[i], p.label,
+							p.lat, p.lon, p.tz, true);
+						return;
+					}
+				}
+				locateBtn.disabled = true;
+				weatherGeocode(val).then(function (hit) {
+					locateBtn.disabled = false;
+					if (!hit) {
+						toast(t('City not found. Check the name and try again; the previous weather location was kept.'), 'error');
+						return;
+					}
+					setWeatherCity('manual', 'custom', hit.label,
+						hit.lat, hit.lon, hit.tz, true);
+				}).catch(function () {
+					locateBtn.disabled = false;
+					toast(t('Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept.'), 'error');
+				});
+			};
+			locateBtn.addEventListener('click', saveCity);
+			input.addEventListener('keydown', function (ev) {
+				if (ev.key === 'Enter') saveCity();
+			});
+			var autoBtn = h('button', {
+				class: 'pd-pill-btn', type: 'button',
+				text: t('Locate by IP again')
+			});
+			autoBtn.addEventListener('click', function () {
+				locateWeatherByIp();
+			});
+			var defaultBtn = h('button', {
+				class: 'pd-pill-btn', type: 'button',
+				text: t('Back to default city (Shenzhen)')
+			});
+			defaultBtn.addEventListener('click', function () {
+				var p = WEATHER_PRESETS.shenzhen;
+				setWeatherCity('default', 'shenzhen', p.label,
+					p.lat, p.lon, p.tz, true);
+			});
+
+			var presets = h('div', { class: 'pd-city-presets' },
+				Object.keys(WEATHER_PRESETS).map(function (key) {
+					var p = WEATHER_PRESETS[key];
+					var btn = h('button', {
+						class: 'pd-city-preset-btn' +
+							(key === weather.cityKey && weather.mode !== 'auto'
+								? ' is-active' : ''),
+						type: 'button'
+					}, [
+						h('span', { text: weatherLabelText(p.label) }),
+						h('span', { text: data && key === weather.cityKey
+							? weatherTemp(data.tempC) + '°' : '' })
+					]);
+					btn.addEventListener('click', function () {
+						setWeatherCity('manual', key, p.label,
+							p.lat, p.lon, p.tz, true);
+					});
+					return btn;
+				}));
+
+			var scenes = [
+				['sunny', '☀ ' + t('Sunny')],
+				['partly-cloudy', '⛅ ' + t('Partly cloudy')],
+				['cloudy', '☁ ' + t('Overcast')],
+				['fog', '🌫 ' + t('Fog')],
+				['rain', '🌧 ' + t('Rain')],
+				['thunder', '⛈ ' + t('Thunderstorm')],
+				['snow', '❄ ' + t('Snow')],
+				['night', '🌙 ' + t('Clear night')]
+			];
+			var sceneGrid = h('div', {
+				class: 'pd-city-presets pd-weather-scenes'
+			}, scenes.map(function (pair) {
+				var btn = h('button', {
+					class: 'pd-city-preset-btn', type: 'button', text: pair[1]
+				});
+				btn.addEventListener('click', function () {
+					if (!weather.data) return;
+					weather.data = Object.assign({}, weather.data,
+						{ icon: pair[0] });
+					weather.live = false;
+					paintWeather();
+					toast(t('Weather scene preview: %s',
+						weatherCond(pair[0])), 'ok');
+				});
+				return btn;
+			}));
+
+			var solar = data ? weatherSolar(data) : null;
+			setChildren(drawerBody,
+				h('div', { class: 'pd-drawer-section' }, [
+					h('div', { class: 'pd-drawer-section-title',
+						text: t('Custom city, or follow the direct-connection IP (weather module only)') }),
+					h('div', { class: 'pd-remark-row' }, [input, locateBtn]),
+					h('div', { class: 'pd-weather-drawer-actions' },
+						[autoBtn, defaultBtn])
+				]),
+				h('div', { class: 'pd-drawer-section' }, [
+					h('div', { class: 'pd-drawer-section-title',
+						text: t('Quick city switch (live Open-Meteo)') }),
+					presets
+				]),
+				h('div', { class: 'pd-drawer-section' }, [
+					h('div', { class: 'pd-drawer-section-title',
+						text: t('Weather scene preview') }),
+					sceneGrid
+				]),
+				h('div', { class: 'pd-drawer-section' }, [
+					h('div', { class: 'pd-drawer-section-title',
+						text: t('Daylight & station details') }),
+					kvRows([
+						[t('Location scope'),
+							t('Weather & environment module only (direct connection)'),
+							'pd-kv-accent'],
+						data ? [t('Sunrise'), data.sunrise] : null,
+						data ? [t('Sunset'), data.sunset] : null,
+						solar ? [t('Daylight length'), solar.dayLength] : null,
+						[t('Weather data'),
+							weather.live ? t('Open-Meteo live')
+								: weather.mock ? t('Simulated preview data')
+								: t('Weather unavailable'),
+							weather.live ? 'pd-kv-ok' : null]
+					])
+				]));
 		}
 
 		function paintClientDrawer(model) {
@@ -4010,6 +5334,7 @@
 			classifyClient: classifyClient,
 			topologyBranches: topologyBranches,
 			topologyLeaves: topologyLeaves,
+			brandLinkColors: brandLinkColors,
 			visibleTopologyLeaves: visibleTopologyLeaves,
 			clientBrandKey: clientBrandKey,
 			normalizeDeviceTraffic: normalizeDeviceTraffic,

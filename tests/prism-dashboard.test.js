@@ -164,6 +164,36 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 	});
 	assert.equal(internals.topologyLeaves({ clients: [] })[0].group, 'other',
 		'no active clients still shows a single other-devices leaf');
+	/* leaf link colours follow the brand, not the branch: Apple
+	 * graphite, Xiaomi orange, Espressif red, HP blue in light mode,
+	 * with a lifted tone for dark mode (graphite/navy would vanish
+	 * on the dark card, pale yellow/green is deepened for light) */
+	const colorLeaves = internals.topologyLeaves({ clients: [
+		{ active: true, group: 'apple', brand: 'Apple', brandKey: 'apple', brandGlyph: { p: 'M0 0h24v24H0z', inv: true } },
+		{ active: true, group: 'xiaomi', brand: 'Xiaomi', brandKey: 'xiaomi', brandGlyph: { p: 'M0 0h24v24H0z', bg: '#FF6900' } },
+		{ active: true, group: 'pc', brand: 'Espressif', brandKey: 'espressif', brandGlyph: { p: 'M0 0h24v24H0z', bg: '#E7352C' } },
+		{ active: true, group: 'pc', brand: 'HP', brandKey: 'hp', brandGlyph: { p: 'M0 0h24v24H0z', bg: '#0096D6' } },
+		{ active: true, group: 'pc', brand: null, brandKey: null, brandGlyph: null }
+	] });
+	const leafColor = Object.fromEntries(colorLeaves.map((l) => [l.group, l]));
+	assert.equal(leafColor.apple.color, '#3a3a3c', 'Apple leaf link is graphite');
+	assert.equal(leafColor.xiaomi.color, '#ff6900', 'Xiaomi leaf link is brand orange');
+	assert.equal(leafColor.espressif.color, '#e7352c', 'Espressif leaf link is brand red');
+	assert.equal(leafColor.hp.color, '#0096d6', 'HP leaf link is brand blue');
+	assert.equal(new Set(colorLeaves.map((l) => l.color)).size, colorLeaves.length,
+		'every leaf link colour is distinct');
+	for (const leaf of colorLeaves) {
+		assert.match(leaf.color, /^#[0-9a-f]{6}$/);
+		assert.match(leaf.colorDark, /^#[0-9a-f]{6}$/);
+	}
+	assert.notEqual(leafColor.apple.colorDark, leafColor.apple.color,
+		'graphite is lifted for dark mode');
+	assert.equal(internals.brandLinkColors('samsung', 'Samsung', { bg: '#1428A0' }).light,
+		'#1428a0', 'Samsung navy kept in light mode');
+	assert.notEqual(internals.brandLinkColors('samsung', 'Samsung', { bg: '#1428A0' }).dark,
+		'#1428a0', 'Samsung navy lifted in dark mode');
+	assert.notEqual(internals.brandLinkColors('realme', 'realme', { bg: '#FFC915' }).light,
+		'#ffc915', 'pale realme yellow deepened for the light card');
 	/* brand leaves fold by default: many brands show only the
 	 * first few, a list barely over the limit stays whole, and
 	 * expanding reveals every leaf */
@@ -237,6 +267,21 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 		'flow dots start invisible so a not-yet-started SMIL motion leaves no blob at the canvas origin');
 	assert.match(dashSource, /attributeName: 'opacity', values: '0;1;1'/,
 		'flow dots fade in via SMIL in lockstep with their motion');
+	/* leaf links gradient from the branch colour into the brand
+	 * colour, dots take the brand colour, dark mode swaps the tone */
+	assert.match(dashSource, /linearGradient[\s\S]{0,600}pd-link-grad-from[\s\S]{0,300}pd-link-grad-to/,
+		'leaf links draw a branch-to-brand gradient');
+	assert.match(dashSource, /--pd-link-brand-dark/,
+		'leaf links carry a dark-mode brand tone');
+	const topoCss = read('styles/20-prism-dashboard.css');
+	assert.match(topoCss, /\.pd-link-grad-to \{ stop-color: var\(--pd-link-color\); \}/,
+		'gradient lands on the brand colour');
+	assert.match(topoCss, /:root\[data-darkmode="true"\] \.pd-link-leaf \{[\s\S]{0,120}--pd-link-brand-dark/,
+		'dark mode recolours leaf links without a redraw');
+	assert.match(topoCss, /\.pd-link-leaf \.pd-link-dot \{ fill: var\(--pd-link-color\); color: var\(--pd-link-color\); \}/,
+		'travelling dots take the leaf brand colour');
+	assert.match(topoCss, /\.pd-link-stream \{[\s\S]{0,160}animation: pd-flow/,
+		'flow dash animation kept');
 	/* USB icon is the standard trident (circle/arrow/square) */
 	assert.match(dashSource, /standard USB trident/);
 	/* LAN / Wi-Fi nodes: name + badge row vertically centered */
@@ -318,6 +363,14 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 		'stale AP report dropped');
 	assert.equal(internals.normalizeApStations({ available: false, aps: [] }), null,
 		'no report: null, not an empty Wi-Fi list');
+	/* negative age (router clock stepped back) is clamped, not
+	 * dropped: backend already judged freshness */
+	const futureAge = internals.normalizeApStations(
+		{ aps: [{ name: 'xiaomi-ap', age: -3600, stations: [
+			{ mac: 'a6:83:e7:2c:91:0f', ssid: 'Home-5G', band: '5g', signal: -58 }
+		] }] });
+	assert.ok(futureAge && futureAge.stations['a6:83:e7:2c:91:0f'],
+		'future-dated report kept with clamped age');
 	/* DPI honesty: empty apps without a read connection list is
 	 * no-source (null), not "DPI 0 apps" */
 	assert.equal(internals.normalizeOpenClash(
@@ -350,7 +403,7 @@ test('overview keeps only the stock detailed status; no old panel mounts there',
 		'settings no longer offers the removed overview panel layout');
 });
 
-test('dashboard.js loads no CDN or external resources; only the NAT test link is external', () => {
+test('dashboard.js loads no CDN or external resources; only the NAT link and weather APIs are external', () => {
 	const source = read('htdocs/luci-static/prism/dashboard.js');
 	assert.match(source, /PrismDashboard/, 'dashboard.js must expose window.PrismDashboard');
 	assert.match(source, /mount/, 'dashboard.js must provide mount(el, provider)');
@@ -361,11 +414,21 @@ test('dashboard.js loads no CDN or external resources; only the NAT test link is
 	assert.match(source, /target\s*[:=]\s*['"]_blank['"]|window\.open\([^)]*['"]_blank['"]/,
 		'NAT test link must open in a new window');
 
-	/* that href is the sole external URL allowed; everything else must be
-	   same-origin theme code, never a CDN or other http(s) resource */
-	const withoutNatLink = source.split(NAT_TEST_URL).join('').split('http://www.w3.org/2000/svg').join('');
-	assert.doesNotMatch(withoutNatLink, /https?:\/\//,
-		'no http(s) URLs besides the NAT test link');
+	/* that href plus the weather module's data APIs (Open-Meteo
+	   forecast / air-quality / geocoding and the on-demand IP lookup;
+	   JSON fetches, never loaded resources) are the sole external
+	   URLs allowed; everything else must be same-origin theme code */
+	let withoutAllowed = source.split(NAT_TEST_URL).join('')
+		.split('http://www.w3.org/2000/svg').join('');
+	for (const api of ['https://api.open-meteo.com/v1/forecast',
+		'https://air-quality-api.open-meteo.com/v1/air-quality',
+		'https://geocoding-api.open-meteo.com/v1/search',
+		'https://api.vore.top/api/IPdata']) {
+		assert.ok(source.includes(api), 'weather API present: ' + api);
+		withoutAllowed = withoutAllowed.split(api).join('');
+	}
+	assert.doesNotMatch(withoutAllowed, /https?:\/\//,
+		'no http(s) URLs besides the NAT link and weather APIs');
 	assert.doesNotMatch(source, /unpkg|jsdelivr|cdnjs|\bcdn\./i, 'no CDN hosts');
 	assert.doesNotMatch(source, /<(?:script|link|img|iframe)[^>]+(?:src|href)\s*=\s*['"]https?:\/\//i,
 		'no external script/style/image/frame resources');
@@ -403,7 +466,7 @@ test('styles/20 dashboard cards have no hover animation', () => {
 
 	/* big cards must not lift/scale/animate on hover; small controls
 	   (buttons, links, tabs, rows…) may keep their own hover feedback */
-	const smallControl = /btn|button|link|tab|chip|nav|menu|item|row|toggle|switch|pd-hover|pd-node|pd-leaf|pd-tile|pd-port|pd-client/i;
+	const smallControl = /btn|button|link|tab|chip|nav|menu|item|row|toggle|switch|pd-hover|pd-node|pd-leaf|pd-tile|pd-port|pd-client|pd-weather-hour|pd-weather-day|pd-city-preset|pd-weather-now-loc/i;
 	for (const { selector, body } of rules) {
 		if (!selector.includes(':hover') || smallControl.test(selector))
 			continue;
@@ -412,7 +475,7 @@ test('styles/20 dashboard cards have no hover animation', () => {
 	}
 	/* nor may a card base rule arm a transform transition for hover */
 	for (const { selector, body } of rules) {
-		if (!/card/i.test(selector) || selector.includes(':hover'))
+		if (!/card/i.test(selector) || selector.includes(':hover') || /pd-weather-day-card/.test(selector))
 			continue;
 		assert.doesNotMatch(body, /\btransition\s*:[^;]*(?:transform|scale|translate|\ball\b)/,
 			'card rule must not transition transform: ' + selector);
@@ -640,4 +703,145 @@ test('client search focus shows one frame (the pill), no inner ring', () => {
 		'focused search input has no inner ring');
 	assert.match(css, /\.pd-search:focus-within \{[^}]*box-shadow:/,
 		'focus ring lives on the pill');
+});
+
+test('weather module sits above internet information with real-data honesty', () => {
+	const dash = read('htdocs/luci-static/prism/dashboard.js');
+	const heroAt = dash.indexOf("/* ----- hero ----- */");
+	const weatherAt = dash.indexOf('weather & environment (above internet');
+	const internetAt = dash.indexOf('/* ----- internet ----- */');
+	assert.ok(heroAt >= 0 && weatherAt > heroAt && internetAt > weatherAt,
+		'weather card is built between hero and internet information');
+	assert.match(dash, /\['weather', t\('Weather & environment'\)\],\s*\['internet'/,
+		'default module order puts weather above internet');
+	assert.match(dash, /shenzhen: \{ label: 'Shenzhen', lat: 22\.5431, lon: 114\.0579/,
+		'default city is Shenzhen');
+	assert.match(dash, /api\.open-meteo\.com\/v1\/forecast/,
+		'real Open-Meteo forecast fetch');
+	assert.match(dash, /air-quality-api\.open-meteo\.com/,
+		'real air-quality fetch');
+	assert.match(dash, /geocoding-api\.open-meteo\.com/,
+		'manual city geocoding');
+	assert.match(dash, /api\.vore\.top\/api\/IPdata/,
+		'on-demand direct-IP location');
+	assert.match(dash, /prism\.dashboard\.weather\.v1/,
+		'manual city/unit/tab persist in this browser');
+	assert.match(dash, /weatherMock/,
+		'preview may inject labelled simulated weather');
+	assert.match(dash, /Simulated preview data/,
+		'simulated weather is labelled, never passed off as live');
+	assert.match(dash, /Could not load weather/,
+		'fetch failure is explicit, no fabricated fallback numbers');
+	assert.match(dash, /openDrawer\('weather', 'weather'\)/,
+		'city pill opens the weather drawer');
+	assert.match(dash, /paintWeatherDrawer/,
+		'weather drawer painter exists');
+	const settings = read('htdocs/luci-static/resources/view/system/prism-update.js');
+	assert.match(settings, /\['weather', tr\('Weather & environment'\)\]/,
+		'settings module list includes weather');
+	const css = read('styles/20-prism-dashboard.css');
+	for (const sel of ['.pd-weather-body', '.pd-weather-now[data-weather-theme="rain"]',
+		'.pd-hourly-trend-svg', '.pd-weather-daily', '.pd-fx-raindrop',
+		'.pd-city-preset-btn'])
+		assert.ok(css.includes(sel), 'weather style present: ' + sel);
+	assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?pd-fx-raindrop/,
+		'weather particles stop under reduced motion');
+	/* Sunrise/sunset arc must actually paint: deep arc in a wide
+	 * viewBox, solid strokes built as DOM nodes. A gradient
+	 * url(#pdSolarGrad) paint broke when the card+drawer svgs
+	 * duplicated the id / repaints removed it, leaving no curve. */
+	assert.match(dash, /viewBox: '0 0 320 54'/, 'solar arc wide viewBox');
+	assert.match(dash, /M 18 46 Q 160 -20 302 46/, 'solar arc rises clear');
+	assert.ok(!dash.includes('pdSolarGrad'),
+		'solar arc does not depend on a gradient id');
+	/* Hourly temperature trend, same pitfall: no innerHTML-built svg
+	 * and no fixed gradient ids — repaints duplicate/remove them and
+	 * the url(#id) line/area paint can vanish. Gradients are DOM
+	 * nodes with a per-instance counter suffix; the dot ring is a
+	 * style stroke var(), not a presentation attribute. */
+	assert.ok(!dash.includes('trend.innerHTML'),
+		'hourly trend is not built via innerHTML');
+	assert.ok(!/id="pdHourly(Line|Area)"/.test(dash),
+		'no fixed hourly gradient id');
+	assert.ok(!/url\(#pdHourly(Line|Area)\)/.test(dash),
+		'no paint references a fixed hourly gradient id');
+	assert.match(dash, /'pdHourlyLine-' \+ gradSeq/,
+		'hourly line gradient id is per-instance');
+	assert.match(dash, /'pdHourlyArea-' \+ gradSeq/,
+		'hourly area gradient id is per-instance');
+	assert.match(dash, /\+\+weatherGradSeq/,
+		'hourly gradient ids use a counter suffix');
+	assert.match(dash, /svgEl\('linearGradient'/,
+		'hourly gradients are DOM nodes');
+	assert.match(dash, /svgEl\('stop'/,
+		'hourly gradient stops are DOM nodes');
+	assert.ok(!dash.includes('stroke="var(--cb-card-solid)"'),
+		'dot ring is not var() in a presentation attribute');
+	assert.match(dash, /style: 'stroke:var\(--cb-card-solid\)'/,
+		'dot ring uses style stroke var()');
+	assert.match(dash, /'#38bdf8'[\s\S]*?'#f59e0b'[\s\S]*?'#60a5fa'/,
+		'hourly line keeps blue-orange-blue gradient');
+	assert.match(dash, /idx === 0 \? '#4f5bea' : '#f59e0b'/,
+		'first hourly dot stays purple, rest orange');
+	assert.match(css, /\.pd-solar-svg \{[^}]*height: 54px/,
+		'solar svg has room for the arc');
+	/* Latest scenic design: full-bleed scene backgrounds with white
+	 * text, breathing sun / clouds / mist / lightning / moon+meteor,
+	 * metric-card dynamic backdrops, lunar 5-day cards, no hero icon
+	 * block, 8 scene previews. */
+	for (const sel of ['.pd-fx-sun-core', '.pd-fx-white-cloud',
+		'.pd-fx-dark-cloud', '.pd-fx-mist-band', '.pd-fx-bolt-svg',
+		'.pd-fx-moon-svg', '.pd-fx-meteor', '.pd-stat-radar-sweep',
+		'.pd-stat-cloud', '.pd-stat-wind-svg', '.pd-stat-uv-orb',
+		'.pd-weather-day-lunar'])
+		assert.ok(css.includes(sel), 'scenic weather style present: ' + sel);
+	assert.match(css, /data-weather-theme="sunny"\][^{]*\{[^}]*#0369a1/,
+		'sunny scene is full sky-blue');
+	assert.match(css, /data-weather-theme="night"\][^{]*\{[^}]*#030712/,
+		'night scene is full dark sky');
+	/* Scene-switch crossfade: the card is rebuilt per repaint, so
+	 * background transitions never run and fx animations restart —
+	 * sunny -> partly-cloudy flashed. The outgoing gradient+fx is
+	 * kept as a fading layer and the fx node is reused while the
+	 * theme is unchanged. */
+	assert.match(css, /\.pd-weather-scene-fade \{[^}]*animation: pd-weather-scene-out/,
+		'outgoing scene crossfades');
+	assert.match(css,
+		/\.pd-weather-scene-fade\[data-weather-theme="partly-cloudy"\]/,
+		'fade layer carries the previous theme gradient');
+	assert.match(dash, /nowCache.theme !== data.icon/,
+		'fx node reused while theme unchanged');
+	assert.match(dash, /pd-weather-scene-fade/,
+		'outgoing fx kept as fade layer on theme switch');
+	assert.ok(!css.includes('.pd-weather-hero-ico'),
+		'hero icon block removed');
+	assert.ok(!dash.includes('pd-weather-hero-ico'),
+		'hero icon block not built');
+	assert.match(dash, /pd-fx-sun-core/, 'breathing sun built');
+	assert.match(dash, /pd-stat-radar-sweep/, 'AQI radar backdrop built');
+	assert.match(dash, /weatherLunar/, 'lunar date computed');
+	assert.match(dash, /zh-Hans-u-ca-chinese/, 'lunar via Intl chinese calendar');
+	assert.match(dash, /\['cloudy', '☁ '/, 'cloudy scene preview');
+	assert.match(dash, /\['fog', '🌫 '/, 'fog scene preview');
+	assert.match(dash, /weatherSolar\(data, scenic\)/,
+		'solar arc uses scenic colours on dark scenes');
+	/* Every forecast icon animates on one rhythm (night was fully
+	 * static, rain/thunder/snow clouds never moved). */
+	for (const cls of ['pd-wico-spin', 'pd-wico-rock', 'pd-wico-pulse',
+		'pd-wico-float', 'pd-wico-fog', 'pd-wico-rain', 'pd-wico-snow',
+		'pd-wico-bolt', 'pd-wico-sway', 'pd-wico-twinkle']) {
+		assert.ok(dash.includes(cls), 'icon animation built: ' + cls);
+		assert.ok(css.includes('.' + cls), 'icon animation styled: ' + cls);
+	}
+	assert.match(css, /\.pd-wico-float \{ animation: pd-ico-float 3\.6s/,
+		'cloud drift on the shared 3.6s rhythm');
+	assert.match(css, /pd-weather-scene-out \.9s/, 'scene crossfade is 0.9s, not a flash');
+	assert.match(css, /\.pd-weather-fx-in \{ animation: pd-weather-fx-in \.9s/, 'incoming scene fades in');
+	assert.match(css, /\.pd-weather-ico svg \{[^}]*animation: pd-ico-bob 3\.6s/, 'every forecast icon bobs on the shared rhythm');
+	assert.match(dash, /weatherForecastCache/, 'forecast node cached so icon phase survives scene switches');
+	assert.match(dash, /weatherMetricsCache/, 'metrics node cached so stat fx phase survives');
+	assert.ok(!dash.includes('whiteCloudGrad'),
+		'cloud fill has no fixed gradient id');
+	const preview = read('preview/dashboard.html');
+	assert.match(preview, /weatherMock:/, 'preview injects simulated weather');
 });

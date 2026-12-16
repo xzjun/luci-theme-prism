@@ -257,7 +257,36 @@
 		}
 		try {
 			el.innerHTML = '';
-			window.PrismDashboard.mount(el, provider, { deviceLabel: 'Intel(R) N150 x 4C 4T' });
+			window.PrismDashboard.mount(el, provider, {
+				deviceLabel: 'Intel(R) N150 x 4C 4T',
+				/* simulated weather for the preview only; the router
+				   build fetches real Open-Meteo data */
+				weatherMock: {
+					label: 'Shenzhen', tz: 'Asia/Shanghai',
+					tempC: 22, feelsC: 22, highC: 25, lowC: 17,
+					icon: 'partly-cloudy',
+					aqi: 31, aqiLabel: '优', pm25: 12,
+					humidity: 60, dewC: 14,
+					wind: '东南风 · 3级', gust: 15,
+					uv: 5, uvLabel: '中等', visibility: 22,
+					sunrise: '06:56', sunset: '17:42',
+					hourly: [
+						{ time: '12:00', period: '中午', icon: 'partly-cloudy', pop: 0, windForce: 3, tempC: 22, feelsC: 22 },
+						{ time: '14:00', period: '午后', icon: 'sunny', pop: 0, windForce: 3, tempC: 25, feelsC: 26 },
+						{ time: '16:00', period: '午后', icon: 'partly-cloudy', pop: 10, windForce: 3, tempC: 24, feelsC: 24 },
+						{ time: '18:00', period: '傍晚', icon: 'partly-cloudy', pop: 10, windForce: 2, tempC: 21, feelsC: 21 },
+						{ time: '20:00', period: '夜间', icon: 'night', pop: 0, windForce: 2, tempC: 20, feelsC: 20 },
+						{ time: '22:00', period: '夜间', icon: 'cloudy', pop: 0, windForce: 2, tempC: 18, feelsC: 18 }
+					],
+					daily: [
+						{ day: '周三', date: '12/16', dateStr: '2026-12-16', icon: 'partly-cloudy', lowC: 17, highC: 25 },
+						{ day: '周四', date: '12/17', dateStr: '2026-12-17', icon: 'sunny', lowC: 18, highC: 26 },
+						{ day: '周五', date: '12/18', dateStr: '2026-12-18', icon: 'partly-cloudy', lowC: 18, highC: 24 },
+						{ day: '周六', date: '12/19', dateStr: '2026-12-19', icon: 'rain', lowC: 16, highC: 21 },
+						{ day: '周日', date: '12/20', dateStr: '2026-12-20', icon: 'sunny', lowC: 15, highC: 23 }
+					]
+				}
+			});
 		} catch (error) {
 			el.innerHTML = '<div class="pd-preview-error">仪表盘预览渲染失败（模拟数据），请查看控制台。</div>';
 			console.error(error);

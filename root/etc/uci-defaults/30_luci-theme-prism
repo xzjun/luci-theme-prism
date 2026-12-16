@@ -8,6 +8,17 @@ chmod 755 /usr/libexec/rpcd/luci.prism_dashboard 2>/dev/null || true
 # AP station report receiver (uhttpd CGI); inert until a token is set.
 chmod 755 /www/cgi-bin/prism-ap-report 2>/dev/null || true
 
+# rpcd reads acl.d and the rpcd object list at startup: without a
+# restart an upgrade that adds an ACL method (e.g. ap_stations)
+# leaves the running rpcd denying it until reboot, and the
+# dashboard silently falls back to "unknown / via AP". Restart
+# rpcd and drop LuCI menu/module caches on every install/upgrade
+# (the ipk/installer postinst already does this; the apk online
+# upgrade path relies on uci-defaults).
+rm -f /tmp/luci-indexcache* 2>/dev/null
+rm -rf /tmp/luci-modulecache 2>/dev/null
+[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd restart >/dev/null 2>&1
+
 # --- Carbon -> Prism settings migration (keep the carbon files) ----------
 # Copy only when the prism side is absent, so re-runs and later prism-side
 # edits are never overwritten. The carbon originals stay for rollback;

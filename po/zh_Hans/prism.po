@@ -23,6 +23,10 @@ msgstr "%d 台设备"
 msgid "%d devices"
 msgstr "%d 台设备"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d h %d min"
+msgstr "%d 小时 %d 分"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%d min"
 msgstr "%d 分钟"
@@ -53,6 +57,10 @@ msgstr "%d 天 %d 小时"
 msgid "%dh %dm"
 msgstr "%d 小时 %d 分"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%dh %dm of daylight left"
+msgstr "剩余光照 %dh %dm"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%ds ago"
 msgstr "%d 秒前"
@@ -65,6 +73,10 @@ msgstr "%s 设备"
 #: htdocs/luci-static/prism/prism.js
 msgid "%s left"
 msgstr "剩余 %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s · force %d"
+msgstr "%s %d 级"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -129,8 +141,20 @@ msgid "Added"
 msgstr "已添加"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "After sunset · %s of daylight"
+msgstr "已日落 · 日照 %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Afternoon"
+msgstr "午后"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Aggregated from OpenClash connections"
 msgstr "OpenClash 连接聚合"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Air quality"
+msgstr "空气质量"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "All"
@@ -198,9 +222,17 @@ msgstr "自动（按 IP 地址定位）。"
 msgid "Back"
 msgstr "返回"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Back to default city (Shenzhen)"
+msgstr "回到默认城市（深圳）"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Backup & Upgrade"
 msgstr "备份与升级"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Beijing"
+msgstr "北京市"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Bing daily wallpaper"
@@ -277,10 +309,15 @@ msgstr "选择 Prism 仪表盘上显示的模块并调整顺序。保存在此�
 msgid "Choose which pages appear in the Simple sidebar and arrange their order. Saved on this router across devices and firmware upgrades."
 msgstr "选择简洁侧栏显示的页面并调整顺序。配置保存在路由器上，跨设备同步并在固件升级后保留。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "City name (e.g. Hangzhou / Tokyo)"
+msgstr "输入城市名称（如：杭州 / Tokyo）"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "City name (empty = automatic)"
 msgstr "城市名（留空 = 自动定位）"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "City not found. Check the name and try again; the previous weather location was kept."
 msgstr "未找到该城市，请检查名称后重试；已保留原有天气位置。"
@@ -296,6 +333,10 @@ msgstr "清除"
 #: htdocs/luci-static/prism/prism.js
 msgid "Clear filter"
 msgstr "清除筛选"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Clear night"
+msgstr "晴夜"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "click to switch"
@@ -314,6 +355,10 @@ msgstr "此接口上的客户端"
 #: htdocs/luci-static/prism/prism.js
 msgid "Close"
 msgstr "关闭"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Cloudy"
+msgstr "多云"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse panel to preview"
@@ -385,6 +430,15 @@ msgstr "禁止上网设置失败（%s），已恢复原状态。后端接口可�
 msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
 msgstr "无法下载 Bing 壁纸。请检查网络、DNS 和路由器时间；稍后会自动重试。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Could not load weather. Check internet access and try again."
+msgstr "天气加载失败，请检查网络后重试。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Could not locate by IP. The previous weather location was kept."
+msgstr "IP 定位失败，已保留之前的天气位置。"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
 msgstr "城市查询失败，请检查网络、DNS 和路由器时间；已保留原有天气位置。"
@@ -392,6 +446,10 @@ msgstr "城市查询失败，请检查网络、DNS 和路由器时间；已保�
 #: htdocs/luci-static/prism/prism.js
 msgid "CPU"
 msgstr "CPU"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Current city: %s (%s)"
+msgstr "当前城市：%s（%s）"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Current login background"
@@ -404,6 +462,10 @@ msgstr "当前 Logo"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Current-period total"
 msgstr "本周期累计"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Custom city, or follow the direct-connection IP (weather module only)"
+msgstr "自定义城市搜索或跟随真实直连 IP（仅影响天气模块）"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Custom image"
@@ -439,10 +501,22 @@ msgstr "自定义简洁菜单"
 msgid "Dark"
 msgstr "深色"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Daylight & station details"
+msgstr "日照与气象站详情"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Daylight length"
+msgstr "白昼总时长"
+
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Default"
 msgstr "默认"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Default city"
+msgstr "默认城市"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Default dashboard layout restored."
@@ -484,6 +558,10 @@ msgstr "设备网速读取已有流量统计，仅包含本机观测到的流量
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Devices using it"
 msgstr "使用终端"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Dew point %d°"
+msgstr "露点温度 %d°"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -535,6 +613,14 @@ msgstr "下载镜像"
 msgid "Downloading update…"
 msgstr "正在下载更新…"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Early morning"
+msgstr "凌晨"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "East wind"
+msgstr "东风"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
 msgstr "请输入 HTTPS 镜像前缀，例如 https://mirror.example.com/（仅限字母、数字及 . _ ~ % + -）。"
@@ -542,6 +628,10 @@ msgstr "请输入 HTTPS 镜像前缀，例如 https://mirror.example.com/（仅�
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Errors"
 msgstr "错误包"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Evening"
+msgstr "傍晚"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -565,17 +655,41 @@ msgid "Failed to save menu."
 msgstr "保存菜单失败。"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Fair"
+msgstr "良"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Feels %d°"
+msgstr "体感 %d°"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Feels like %d°"
+msgstr "体感 %d°"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Filtered: %s"
 msgstr "已筛选：%s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Fog"
+msgstr "轻雾"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "For a downstream AP (for example a Xiaomi router in AP mode behind this router): install prism-ap-report on the AP and put this token in its config. The AP then reports its Wi-Fi stations here, so the dashboard can tell wireless clients from wired ones. No token means reporting is off."
 msgstr "适用于下级 AP（例如挂在本路由器后面的小米路由 AP 模式）：在 AP 上安装 prism-ap-report 并把这个令牌填进它的配置，AP 就会把无线站上报到这里，仪表盘从而能区分无线和有线客户端。没有令牌即关闭上报。"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Force %d"
+msgstr "%d级"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Free"
 msgstr "可用"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Fri"
+msgstr "周五"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Full width"
@@ -615,8 +729,16 @@ msgid "GitHub (opens in a new tab)"
 msgstr "GitHub（在新标签页打开）"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Good"
+msgstr "优"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Grouping is inferred from hostname and MAC OUI brand data; randomised MAC addresses may be misclassified."
 msgstr "分组由主机名与 MAC OUI 品牌数据推断，随机 MAC 可能识别不准。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Gusts %d km/h"
+msgstr "阵风 %d km/h"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -631,6 +753,10 @@ msgstr "收起详细状态"
 msgid "High"
 msgstr "高负载"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "High %d° · Low %d°"
+msgstr "最高 %d° · 最低 %d°"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Home Wi-Fi"
 msgstr "家用无线"
@@ -638,6 +764,10 @@ msgstr "家用无线"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Host hint"
 msgstr "主机提示"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Hourly forecast"
+msgstr "逐小时预报"
 
 #: htdocs/luci-static/prism/topology.js
 msgid "Idle"
@@ -767,6 +897,10 @@ msgstr "局域网 IP"
 msgid "Language"
 msgstr "语言"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Late night"
+msgstr "深夜"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Latest stable version"
 msgstr "最新稳定版"
@@ -788,6 +922,10 @@ msgid "Link"
 msgstr "链路"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Live"
+msgstr "实时"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Live rate"
 msgstr "实时速率"
 
@@ -806,6 +944,26 @@ msgstr "系统负载"
 #: htdocs/luci-static/prism/prism.js
 msgid "Load average"
 msgstr "平均负载"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Loading weather…"
+msgstr "正在加载天气…"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Locate"
+msgstr "定位"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Locate by IP again"
+msgstr "重新检测真实归属地定位"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Located by IP"
+msgstr "真实 IP 自动定位"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Location scope"
+msgstr "定位作用域"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Log out"
@@ -852,6 +1010,10 @@ msgid "Manage"
 msgstr "管理"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Manual city"
+msgstr "手动指定城市"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Matched rule"
 msgstr "匹配规则"
 
@@ -871,6 +1033,22 @@ msgstr "内存"
 #: htdocs/luci-static/prism/prism.js
 msgid "Menu"
 msgstr "菜单"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Midday"
+msgstr "中午"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Moderate"
+msgstr "中等"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Mon"
+msgstr "周一"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Morning"
+msgstr "上午"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -912,6 +1090,14 @@ msgstr "网络设备"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Network topology"
 msgstr "网络拓扑"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Next 5 days"
+msgstr "未来 5 天"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Night"
+msgstr "夜间"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No application traffic source"
@@ -993,6 +1179,18 @@ msgstr "未检测到无线网卡"
 msgid "Normal"
 msgstr "正常"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "North wind"
+msgstr "北风"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Northeast wind"
+msgstr "东北风"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Northwest wind"
+msgstr "西北风"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Not checked"
 msgstr "尚未检查"
@@ -1018,6 +1216,7 @@ msgstr "未安装"
 msgid "Not set — reporting is off"
 msgstr "未设置 — 上报已关闭"
 
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "现在"
@@ -1073,6 +1272,10 @@ msgid "Open the external NAT test in a new window"
 msgstr "在新窗口打开外部 NAT 测试"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Open-Meteo live"
+msgstr "Open-Meteo 实时同步"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "OpenClash connections contain no recognised application traffic."
 msgstr "OpenClash 连接中没有可识别的应用流量。"
 
@@ -1108,6 +1311,10 @@ msgstr "其他设备"
 msgid "Outbound"
 msgstr "出口"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Overcast"
+msgstr "阴天多云"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Overview"
 msgstr "概览"
@@ -1115,6 +1322,10 @@ msgstr "概览"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Packets"
 msgstr "数据包"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Partly cloudy"
+msgstr "晴间多云"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Password"
@@ -1149,6 +1360,10 @@ msgstr "手机"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Physical interfaces"
 msgstr "物理接口"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Poor"
+msgstr "污染"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1203,6 +1418,14 @@ msgstr "QoS 尚未接入"
 msgid "QoS is not connected yet: it needs an SQM/QoS backend policy, so this switch is disabled and changes nothing."
 msgstr "QoS 尚未接入：需要 SQM/QoS 后端策略，此开关已禁用，不会改变任何设置。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Quick city switch (live Open-Meteo)"
+msgstr "常用城市快捷切换（实时拉取 Open-Meteo）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Rain"
+msgstr "小雨阵雨"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Randomised MAC address"
 msgstr "设备使用了随机 MAC 地址，无法通过 MAC 识别品牌"
@@ -1218,6 +1441,14 @@ msgstr "只统计可识别的应用，按主机聚合 OpenClash 连接；系统�
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Refresh now"
 msgstr "立即刷新"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Refresh weather"
+msgstr "刷新实况天气"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Relative humidity"
+msgstr "相对湿度"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
@@ -1291,6 +1522,10 @@ msgid "Router overview"
 msgstr "路由器概览"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Sat"
+msgstr "周六"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Save"
@@ -1320,6 +1555,14 @@ msgstr "搜索客户端"
 #: htdocs/luci-static/prism/prism.js
 msgid "Search pages or plugins…"
 msgstr "搜索页面或插件…"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Shanghai"
+msgstr "上海市"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Shenzhen"
+msgstr "深圳市"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Show all %d devices"
@@ -1354,6 +1597,10 @@ msgstr "简洁"
 msgid "Simple menu"
 msgstr "简洁菜单"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Simulated preview data"
+msgstr "预览模拟数据"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Since %s"
 msgstr "自 %s 起"
@@ -1362,6 +1609,10 @@ msgstr "自 %s 起"
 #: htdocs/luci-static/prism/prism.js
 msgid "Since boot"
 msgstr "开机以来"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Singapore"
+msgstr "Singapore · 新加坡"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Smart device"
@@ -1372,12 +1623,28 @@ msgid "Smart QoS rate limiting"
 msgstr "智能 QoS 限速保护"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Snow"
+msgstr "降雪"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Social / cloud"
 msgstr "社交云"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Software"
 msgstr "软件包"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "South wind"
+msgstr "南风"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Southeast wind"
+msgstr "东南风"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Southwest wind"
+msgstr "西南风"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Speaker"
@@ -1415,8 +1682,36 @@ msgid "Streaming media"
 msgstr "流媒体"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Strong"
+msgstr "强"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Sun"
+msgstr "周日"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Sunny"
+msgstr "晴朗"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Sunrise"
+msgstr "日出"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Sunrise in %dh %dm"
+msgstr "距日出 %dh %dm"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Sunset"
+msgstr "日落"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Swap"
 msgstr "交换空间"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Switch city or location mode"
+msgstr "点击切换城市或定位模式"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Switch to Prism theme to customize the simple menu."
@@ -1439,6 +1734,10 @@ msgstr "平板"
 #: htdocs/luci-static/prism/prism.js
 msgid "Temperature"
 msgstr "温度"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Temperature unit"
+msgstr "温度单位"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Test NAT"
@@ -1496,6 +1795,18 @@ msgstr "本机未启用自有 Wi-Fi：经 LAN 接入的设备可能是有线连�
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "该 SVG 包含脚本、事件处理、链接或嵌入文档，已被拒绝。请另存为普通 SVG 或 PNG。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Thu"
+msgstr "周四"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Thunderstorm"
+msgstr "雷阵雨"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Today"
+msgstr "今天"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "今日 Bing 壁纸：%s"
@@ -1516,6 +1827,10 @@ msgstr "流量统计接口"
 msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
 msgstr "登录卡片背景的透明度。1 保持目前的玻璃效果；0 时卡片全透明，只剩文字与控件浮在背景上。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Tue"
+msgstr "周二"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Turn off"
 msgstr "关闭"
@@ -1531,6 +1846,10 @@ msgstr "无法访问更新状态目录。"
 #: htdocs/luci-static/prism/prism.js
 msgid "Unavailable"
 msgstr "无法读取"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Unhealthy"
+msgstr "轻度污染"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/resources/view/system/prism-update.js
@@ -1629,9 +1948,21 @@ msgstr "当前使用自定义简洁菜单。"
 msgid "Using the default simple menu."
 msgstr "当前使用默认简洁菜单。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "UV %d %s"
+msgstr "UV %d %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "UV index"
+msgstr "紫外线指数"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Verifying update…"
 msgstr "正在校验更新…"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Very strong"
+msgstr "极强"
 
 #: htdocs/luci-static/prism/topology.js
 msgid "Via %s"
@@ -1644,6 +1975,10 @@ msgstr "查看设备"
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "View releases on GitHub"
 msgstr "在 GitHub 查看发布版本"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Visibility %d km"
+msgstr "能见度 %d km"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1660,13 +1995,58 @@ msgstr "WAN IPv4"
 msgid "WAN IPv6"
 msgstr "IPv6 前缀"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weak"
+msgstr "弱"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/resources/view/system/prism-update.js
+msgid "Weather & environment"
+msgstr "天气与环境"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather & environment module only (direct connection)"
+msgstr "仅限天气与环境模块（独立直连）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather data"
+msgstr "气象数据状态"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Weather location"
 msgstr "天气位置"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather location & daylight"
+msgstr "天气位置与日照详情"
+
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Weather location saved: %s"
 msgstr "天气位置已保存：%s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather scene preview"
+msgstr "动态天气情景测试（预览不同天气动效）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather scene preview: %s"
+msgstr "已切换天气动态情景预览：%s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather unavailable"
+msgstr "天气暂不可用"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Weather updated: %s %d°"
+msgstr "已同步 %s 实时气象（%d°）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Wed"
+msgstr "周三"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "West wind"
+msgstr "西风"
 
 #: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
@@ -1676,6 +2056,10 @@ msgstr "登录卡片在登录页上的位置。窄屏幕上始终居中显示。
 #: htdocs/luci-static/prism/prism.js
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Wind"
+msgstr "风向风速"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
