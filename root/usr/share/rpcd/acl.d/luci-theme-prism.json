@@ -133,6 +133,39 @@
 				],
 				"/sys/bus/usb/devices/*/*/connect_type": [
 					"read"
+				],
+				"/sys/devices/*/usb[0-9]*/speed": [
+					"read"
+				],
+				"/sys/devices/*/usb[0-9]*/[0-9]*-0:1.0": [
+					"list"
+				],
+				"/sys/devices/*/usb[0-9]*/[0-9]*-0:1.0/*": [
+					"list"
+				],
+				"/sys/devices/*/usb[0-9]*/[0-9]*-0:1.0/*/removable": [
+					"read"
+				],
+				"/sys/devices/*/usb[0-9]*/[0-9]*-0:1.0/*/connect_type": [
+					"read"
+				],
+				"/sys/devices/*/[0-9]*-*/idVendor": [
+					"read"
+				],
+				"/sys/devices/*/[0-9]*-*/idProduct": [
+					"read"
+				],
+				"/sys/devices/*/[0-9]*-*/product": [
+					"read"
+				],
+				"/sys/devices/*/[0-9]*-*/manufacturer": [
+					"read"
+				],
+				"/sys/devices/*/[0-9]*-*/speed": [
+					"read"
+				],
+				"/sys/devices/*/*:*/net": [
+					"list"
 				]
 			},
 			"uci": [

@@ -113,7 +113,8 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 	assert.equal(lan.badge, '1 devices', 'LAN badge counts wired active clients');
 	assert.equal(lan.lines.length, 0, 'LAN node shows name + badge only, no detail lines');
 	assert.equal(wifi.badge, '2 devices', 'Wi-Fi counts assoclist-confirmed clients');
-	assert.equal(wifi.lines.length, 0, 'Wi-Fi node shows name + badge only, no SSID/band lines');
+	assert.equal(wifi.lines.join(','), '2.4 GHz \u00b7 5 GHz',
+		'Wi-Fi node shows bands when no generation is proven');
 	assert.ok(!JSON.stringify(branches).includes('br-lan') &&
 		!JSON.stringify(branches).includes('Home'),
 		'branch nodes carry no bridge/SSID detail');
@@ -288,7 +289,7 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 	const dashCss = read('styles/20-prism-dashboard.css');
 	assert.match(dashCss, /\.pd-node-slot \{ flex: 1; display: flex;/,
 		'branch slots fill the column height');
-	assert.match(dashCss, /\.pd-node-lan \.pd-node-head, \.pd-node-wifi \.pd-node-head \{ margin-bottom: 0; \}/,
+	assert.match(dashCss, /\.pd-node-lan \.pd-node-head, \.pd-node-wifi \.pd-node-head \{ margin-bottom: 4px; \}/,
 		'LAN/Wi-Fi head has no bottom margin offsetting the centering');
 
 	/* no wireless hardware/data: Wi-Fi branch says so instead of inventing */
@@ -341,8 +342,10 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 		neighbors: 'IP address       HW type     Flags       HW address            Mask     Device\n' +
 			'192.168.100.23   0x1         0x2         a6:83:e7:2c:91:0f     *        br-lan\n' +
 			'192.168.100.20   0x1         0x2         e4:c7:67:12:7d:c4     *        br-lan\n',
+		devices: { 'br-lan': { type: 'bridge', 'bridge-members': ['eth1'] },
+			eth1: { devtype: 'ethernet', carrier: true, speed: '1000F' } },
 		apStations: { available: true, aps: [{ name: 'xiaomi-ap', age: 7, stations: [
-			{ mac: 'a6:83:e7:2c:91:0f', ssid: 'Home-5G', band: '5g', signal: -58 }
+			{ mac: 'a6:83:e7:2c:91:0f', ssid: 'Home-5G', band: '5g', signal: -58, gen: 'wifi6' }
 		] }] }
 	});
 	const iphone = reportedModel.clients.find((c) => c.name === 'iPhone-15');
@@ -357,6 +360,10 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 	const reportedBranches = internals.topologyBranches(reportedModel);
 	assert.equal(reportedBranches[0].badge, '1 devices', 'LAN badge counts wired only');
 	assert.equal(reportedBranches[1].badge, '1 devices', 'Wi-Fi badge counts reported');
+	assert.equal(reportedBranches[0].lines.join(','), '1G',
+		'LAN node shows its port speed');
+	assert.equal(reportedBranches[1].lines.join(','), 'WiFi 6',
+		'Wi-Fi node shows the generation from the AP report');
 	/* stale report (>180 s) is ignored: back to unknown/via AP */
 	assert.equal(internals.normalizeApStations(
 		{ aps: [{ name: 'xiaomi-ap', age: 999, stations: [] }] }), null,
@@ -611,7 +618,7 @@ test('DPI: only recognised apps, system/CDN/IP noise filtered, glyphs official',
 		'FA glyphs render with their own viewBox');
 });
 
-test('USB ports are numbered per version, companions folded, empty shown', () => {
+test('USB ports are numbered USB-1..N, companions folded, empty shown', () => {
 	const vm = require('node:vm');
 	const sandbox = { window: {}, document: {} };
 	vm.runInNewContext(read('htdocs/luci-static/prism/dashboard.js'), sandbox);
@@ -626,12 +633,12 @@ test('USB ports are numbered per version, companions folded, empty shown', () =>
 		{ bus: 2, port: 2, speed: '5000', removable: 'removable', connectType: 'hotplug' },
 		{ bus: 1, port: 1, speed: '480', removable: 'removable', companionBus: 2, companionPort: 1 },
 		{ bus: 1, port: 2, speed: '480', removable: 'removable', companionBus: 2, companionPort: 2 },
-		{ bus: 1, port: 3, speed: '480', removable: 'removable' },
-		{ bus: 1, port: 4, speed: '480', removable: 'removable' },
+		{ bus: 1, port: 3, speed: '480', removable: 'removable', connectType: 'hotplug' },
+		{ bus: 1, port: 4, speed: '480', removable: 'removable', connectType: 'hotplug' },
 		{ bus: 1, port: 5, speed: '480', removable: 'fixed', connectType: 'hardwired' }
 	], devices);
 	assert.equal(info.tiles.map((t) => t.label + ':' + t.connected).join(','),
-		'USB3.0-1:true,USB3.0-2:false,USB2.0-1:true,USB2.0-2:false',
+		'USB-1:true,USB-2:false,USB-3:true,USB-4:false',
 		'one tile per physical socket, USB2 companions folded into USB3');
 	assert.equal(info.tiles[0].devices[0].name, 'USB LAN');
 	assert.equal(info.tiles[2].devices[0].name, 'Keyboard');
@@ -640,6 +647,82 @@ test('USB ports are numbered per version, companions folded, empty shown', () =>
 	const view = read('htdocs/luci-static/resources/view/prism/dashboard.js');
 	assert.match(view, /usbPorts/, 'view enumerates physical USB ports');
 	assert.match(view, /connect_type/, 'view reads the hotplug flag');
+	/* real sysfs: root-hub interface is 1-0:1.0 / 2-0:1.0 holding
+	 * usb1-port1..12 / usb2-port1..4; usb1:1.0 does not exist */
+	assert.match(view, /bus \+ '-0:1\.0'/,
+		'ports enumerated under the <bus>-0:1.0 hub interface');
+	assert.doesNotMatch(view, /base \+ ':1\.0'/,
+		'no usbN:1.0 path (does not exist on real hardware)');
+	/* screenshot shape: 10 Gbps xHCI hub sockets label plain
+	 * USB-1..USB-4, connected tiles carry device identity fields */
+	const shot = internals.normalizeUsbPorts([
+		{ bus: 2, port: 1, speed: '10000', removable: 'removable', connectType: 'hotplug' },
+		{ bus: 2, port: 2, speed: '10000', removable: 'removable', connectType: 'hotplug' },
+		{ bus: 1, port: 1, speed: '480', removable: 'removable', companionBus: 2, companionPort: 1 },
+		{ bus: 1, port: 2, speed: '480', removable: 'removable', companionBus: 2, companionPort: 2 },
+		{ bus: 1, port: 3, speed: '480', removable: 'removable', connectType: 'hotplug' },
+		{ bus: 1, port: 4, speed: '480', removable: 'removable', connectType: 'hotplug' }
+	], internals.normalizeUsb([
+		{ path: '2-1', product: 'USB 10/100/1000 LAN', manufacturer: 'Realtek', idVendor: '0bda', idProduct: '8153', speed: '5000', netDev: 'eth4' },
+		{ path: '2-2', product: 'SanDisk Ultra', manufacturer: 'SanDisk', idVendor: '0781', idProduct: '5581', speed: '5000' }
+	]));
+	assert.equal(shot.tiles.map((t) => t.label + ':' + t.connected).join(','),
+		'USB-1:true,USB-2:true,USB-3:false,USB-4:false',
+		'one card per socket, faster sockets first, plain USB-N labels');
+	assert.equal(shot.tiles[0].devices[0].manufacturer, 'Realtek');
+	assert.equal(shot.tiles[0].devices[0].vid + ':' + shot.tiles[0].devices[0].pid, '0bda:8153');
+	assert.equal(shot.tiles[0].devices[0].netDev, 'eth4');
+	assert.equal(shot.tiles[1].devices[0].name, 'SanDisk Ultra');
+	/* real N150 flags: usb1-port1..8 hotplug, 9..12 unknown,
+	 * usb2-port1..4 hotplug; companions usb1-port1..4 fold into
+	 * USB3, leaving 4x USB3-class + 4x USB2-class sockets */
+	const realPorts = [];
+	for (let i = 1; i <= 12; i++)
+		realPorts.push({ bus: 1, port: i, speed: '480',
+			removable: 'removable',
+			connectType: i <= 8 ? 'hotplug' : 'unknown',
+			companionBus: i <= 4 ? 2 : null,
+			companionPort: i <= 4 ? i : null });
+	for (let i = 1; i <= 4; i++)
+		realPorts.push({ bus: 2, port: i, speed: '10000',
+			removable: 'removable', connectType: 'hotplug',
+			companionBus: 1, companionPort: i });
+	const real = internals.normalizeUsbPorts(realPorts, []);
+	assert.equal(real.tiles.map((t) => t.label).join(','),
+		'USB-1,USB-2,USB-3,USB-4',
+		'chassis wires 4 sockets: companion folding + empty cap = USB-1..USB-4, not 8/12');
+	/* a device plugged into a later controller port is never
+	 * hidden by the empty-tile cap */
+	const plugged = internals.normalizeUsbPorts(realPorts,
+		internals.normalizeUsb([
+			{ path: '2-3', product: 'Stick', idVendor: '0781', idProduct: '5581', speed: '5000' },
+			{ path: '1-7', product: 'Keyboard', idVendor: '046d', idProduct: 'c31c', speed: '12' }
+		]));
+	assert.equal(plugged.tiles.map((t) => t.label + ':' + t.connected).join(','),
+		'USB-1:false,USB-2:true,USB-3:false,USB-4:true',
+		'connected sockets kept wherever plugged in, still 4 tiles');
+	/* boards without ACPI/DT port info report unknown flags for
+	 * every socket: empty ports must still show as tiles, only
+	 * explicitly fixed/not-used ports are dropped */
+	const unknown = internals.normalizeUsbPorts([
+		{ bus: 2, port: 1, speed: '5000', removable: 'unknown', connectType: 'unknown' },
+		{ bus: 1, port: 1, speed: '480', removable: 'unknown', connectType: 'unknown', companionBus: 2, companionPort: 1 },
+		{ bus: 1, port: 2, speed: '480', removable: 'unknown', connectType: 'unknown' },
+		{ bus: 1, port: 3, speed: '480', removable: 'fixed', connectType: 'not used' }
+	], []);
+	assert.equal(unknown.tiles.map((t) => t.label + ':' + t.connected).join(','),
+		'USB-1:false,USB-2:false',
+		'unknown-flag empty sockets shown, companion folded, not-used dropped');
+	/* rpcd checks file ACLs against the symlink-resolved path, so
+	 * /sys/bus/usb/devices/* alone never matches the real
+	 * /sys/devices/pci…/usbN/<bus>-0:1.0/usbN-portM/… on x86 */
+	const acl = JSON.parse(read('root/usr/share/rpcd/acl.d/luci-theme-prism.json'))['luci-theme-prism'];
+	assert.deepEqual(acl.read.file['/sys/devices/*/usb[0-9]*/[0-9]*-0:1.0'], ['list']);
+	assert.deepEqual(acl.read.file['/sys/devices/*/usb[0-9]*/[0-9]*-0:1.0/*'], ['list']);
+	assert.deepEqual(acl.read.file['/sys/devices/*/usb[0-9]*/[0-9]*-0:1.0/*/removable'], ['read']);
+	assert.deepEqual(acl.read.file['/sys/devices/*/usb[0-9]*/[0-9]*-0:1.0/*/connect_type'], ['read']);
+	assert.deepEqual(acl.read.file['/sys/devices/*/usb[0-9]*/speed'], ['read']);
+	assert.deepEqual(acl.read.file['/sys/devices/*/[0-9]*-*/product'], ['read']);
 });
 
 test('traffic peak matches upload/download style, no y-axis peak label', () => {
@@ -847,6 +930,18 @@ test('weather module sits above internet information with real-data honesty', ()
 	assert.match(css, /\.pd-weather-hour-item:hover, \.pd-weather-day-card:hover \{[^}]*translateY\(-2px\) scale\(1\.01\)/,
 		'inner forecast cards keep the hover lift');
 	assert.match(dash, /pd-weather-stat pd-hover/, 'metric small cards keep pd-hover');
+	assert.ok(!dash.includes('netNote'),
+		'internet card has no pppoe-wan/CGNAT subtitle in the top-right');
+	/* DPI tiles are <button>s: without opting out of the global
+	 * button rule (inline-flex, centred, shrink-to-fit) the whole
+	 * head row centred itself and the icon drifted with rate width.
+	 * Fixed grid columns pin every icon's left edge to the same x. */
+	assert.match(css, /\.pd-app \{[^}]*display: block; width: 100%/,
+		'DPI tile opts out of centred shrink-to-fit button layout');
+	assert.match(css, /\.pd-app-head \{[^}]*display: grid;[^}]*grid-template-columns: 34px minmax\(0, 1fr\) 96px/,
+		'DPI head has fixed icon/name/rates columns');
+	assert.match(css, /\.pd-app-rates \{[^}]*width: 96px/,
+		'DPI rates column fixed width');
 	assert.ok(!dash.includes('whiteCloudGrad'),
 		'cloud fill has no fixed gradient id');
 	const preview = read('preview/dashboard.html');

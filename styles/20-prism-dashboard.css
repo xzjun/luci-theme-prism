@@ -1125,7 +1125,7 @@
 .pd-node-slot { flex: 1; display: flex; min-height: 0; }
 .pd-topo-col .pd-node { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 /* LAN / Wi-Fi nodes carry only name + badge: center that row vertically */
-.pd-node-lan .pd-node-head, .pd-node-wifi .pd-node-head { margin-bottom: 0; }
+.pd-node-lan .pd-node-head, .pd-node-wifi .pd-node-head { margin-bottom: 4px; }
 .pd-leaf-group { flex: 1; justify-content: space-between; }
 .pd-leaf { flex: 1; align-items: center; min-height: 40px; }
 .pd-node-head .pd-badge { margin-left: auto; flex: none; }
@@ -1218,13 +1218,25 @@
 @media (max-width: 1180px) { .pd-app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .pd-app-grid { grid-template-columns: minmax(0, 1fr); } }
 .pd-app {
+	/* a <button>, so opt out of the global button rule (inline-flex,
+	   justify-content:center, shrink-to-fit): that centred the whole
+	   head row, so the icon drifted sideways whenever the rate text
+	   changed width. Block + full width pins the icon column. */
+	display: block; width: 100%; box-sizing: border-box;
 	text-align: left; padding: 12px; border-radius: 16px; cursor: pointer;
 	background: var(--pd-sub); border: 1px solid var(--pd-sub-border);
 	color: var(--cb-text); font: inherit; min-width: 0;
+	white-space: normal;
 }
-.pd-app-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* fixed columns: icon | name | rates — the icon's left edge is the
+   same x on every card, whatever the name or rate width */
+.pd-app-head {
+	display: grid; align-items: center; gap: 10px; min-width: 0;
+	grid-template-columns: 34px minmax(0, 1fr) 96px;
+}
 .pd-app-icon {
-	width: 34px; height: 34px; border-radius: 10px; flex: none;
+	width: 34px; height: 34px; padding: 0; box-sizing: border-box;
+	border-radius: 10px; flex: none; justify-self: start;
 	display: inline-flex; align-items: center; justify-content: center;
 	background: var(--cb-fill-2); color: var(--cb-text-2);
 	border: 1px solid var(--pd-sub-border);
@@ -1241,7 +1253,7 @@
 .pd-app-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .pd-app-name { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pd-app-sub { font-size: 11px; color: var(--cb-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pd-app-rates { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; flex: none; }
+.pd-app-rates { display: flex; flex-direction: column; align-items: flex-end; width: 96px; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; flex: none; white-space: nowrap; }
 .pd-app-bar { margin-top: 10px; height: 5px; border-radius: 999px; background: var(--cb-fill-2); overflow: hidden; }
 .pd-app-bar-fill {
 	height: 100%; border-radius: 999px;
@@ -1254,7 +1266,9 @@
 .pd-usb-title { margin: 16px 0 8px; font-size: 13px; font-weight: 650; color: var(--cb-text); }
 .pd-usb-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+	/* same track sizing as the physical-interface grid above, so
+	   USB-1..USB-4 sit four across like the port cards */
+	grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
 	gap: 10px;
 }
 .pd-usb-grid .pd-usb-row { grid-column: 1 / -1; }

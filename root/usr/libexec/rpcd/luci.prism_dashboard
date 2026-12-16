@@ -993,7 +993,7 @@ ap_stations() {
 		json_add_int age "$age"
 		json_add_array stations
 		station_count=0
-		while IFS=$tab read -r _mac _ssid _band _sig; do
+		while IFS=$tab read -r _mac _ssid _band _sig _gen; do
 			[ "$station_count" -lt 256 ] || break
 			norm_mac "$_mac" || continue
 			case "$_band" in 2g|5g|6g|60g) ;; *) _band='' ;; esac
@@ -1012,6 +1012,8 @@ ap_stations() {
 			json_add_string mac "$mac_norm"
 			json_add_string ssid "$(sanitize_line "$_ssid")"
 			json_add_string band "$_band"
+			case "$_gen" in wifi4|wifi5|wifi6|wifi7) ;; *) _gen='' ;; esac
+			json_add_string gen "$_gen"
 			if [ -n "$_sig" ]; then
 				json_add_int signal "$_sig"
 			else

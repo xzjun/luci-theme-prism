@@ -19,7 +19,7 @@
 # Full guide: docs/ap-report.md in the luci-theme-prism repository.
 #
 # Payload: one TSV line per associated station
-#   mac <TAB> ssid <TAB> band(2g|5g|6g|60g) <TAB> signal-dBm
+#   mac <TAB> ssid <TAB> band(2g|5g|6g|60g) <TAB> signal-dBm [<TAB> gen(wifi4|wifi5|wifi6|wifi7)]
 # POSTed to http://$ROUTER/cgi-bin/prism-ap-report?ap=$AP_NAME with
 # the token as "Authorization: Bearer <token>". It must be that
 # standard header: uhttpd only forwards a fixed whitelist of
@@ -132,11 +132,15 @@ collect_iw() {
 			-v ssid="$ssid" -v band="$band" '
 			function flush() {
 				if (mac != "")
-					printf "%s\t%s\t%s\t%s\n", \
-						mac, ssid, band, sig
+					printf "%s\t%s\t%s\t%s\t%s\n", \
+						mac, ssid, band, sig, gen
 				mac = ""
 			}
-			$1 == "Station" { flush(); mac = tolower($2); sig = ""; next }
+			$1 == "Station" { flush(); mac = tolower($2); sig = ""; gen = ""; next }
+			/EHT-MCS/ { gen = "wifi7"; next }
+			/HE-MCS/ { if (gen != "wifi7") gen = "wifi6"; next }
+			/VHT-MCS/ { if (gen == "") gen = "wifi5"; next }
+			/HT-MCS/ { if (gen == "") gen = "wifi4"; next }
 			/signal avg:/ { sig = $3; next }
 			/signal:/ { if (sig == "") sig = $2; next }
 			END { flush() }'
@@ -212,7 +216,7 @@ $(collect_ubus 2>/dev/null)" ;;
 			if (mac !~ /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/) next
 			if (seen[mac]++) next
 			gsub(/[\r\n]/, " ", $2)
-			print mac "\t" substr($2, 1, 64) "\t" $3 "\t" $4
+			print mac "\t" substr($2, 1, 64) "\t" $3 "\t" $4 "\t" $5
 		}' | head -n 256
 }
 

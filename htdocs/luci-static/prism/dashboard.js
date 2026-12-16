@@ -738,6 +738,22 @@
 		return null;
 	}
 
+	/* Wi-Fi generation from htmode (HE40/VHT80/HT20/EHT320), iwinfo
+	 * hwmodes (802.11ax/ac/n) or an AP-report gen field (wifi6/…).
+	 * Null when nothing proves it — the node then shows bands. */
+	function wifiGen(value) {
+		var vals = Array.isArray(value) ? value : [value], best = 0;
+		vals.forEach(function (v) {
+			var s = String(v || '').toLowerCase(), g = 0;
+			if (/eht|802\.11be|wifi ?7/.test(s)) g = 7;
+			else if (/(^|[^a-z])he\d|802\.11ax|wifi ?6/.test(s)) g = 6;
+			else if (/vht|802\.11ac|wifi ?5/.test(s)) g = 5;
+			else if (/(^|[^a-z])ht\d|802\.11n|wifi ?4/.test(s)) g = 4;
+			if (g > best) best = g;
+		});
+		return best ? 'WiFi ' + best : null;
+	}
+
 	/* network.wireless status / luci-rpc getWirelessDevices → ifname map */
 	function normalizeWireless(raw) {
 		var root = obj(raw);
@@ -757,6 +773,9 @@
 					ssid: str(ic.ssid) || (iw && str(iw.ssid)),
 					band: bandLabel(cfg.band, (iw || riw || {}).frequency,
 						cfg.channel !== 'auto' ? cfg.channel : (iw || riw || {}).channel),
+					gen: wifiGen([cfg.htmode, ic.htmode, iw && iw.htmode,
+						riw && riw.htmode].concat(
+						arr(iw && iw.hwmodes), arr(riw && riw.hwmodes))),
 					on: r.up !== false && !ic.disabled
 				};
 			});
@@ -863,6 +882,7 @@
 				stations[mac] = {
 					ssid: str(st.ssid),
 					band: bandLabel(st.band),
+					gen: wifiGen(st.gen),
 					signal: num(st.signal),
 					ap: name
 				};
@@ -1482,19 +1502,23 @@
 		}).filter(Boolean);
 	}
 
-	function usbVersionLabel(speed) {
-		var s = num(speed) || 0;
-		if (s >= 20000) return 'USB3.2';
-		if (s >= 10000) return 'USB3.1';
-		if (s >= 5000) return 'USB3.0';
-		return 'USB2.0';
+	/* Speed class only groups sockets for the empty-tile cap
+	 * below (USB3-class vs USB2-class root hub); it is not part
+	 * of the socket label — tiles are simply USB-1, USB-2, … in
+	 * display order, and the device's real Mbps shows in the
+	 * tile sub-line. */
+	function usbSpeedClass(speed) {
+		return (num(speed) || 0) >= 5000 ? 'usb3' : 'usb2';
 	}
 
-	/* Physical USB ports, one tile each, labelled USB2.0-1 / USB3.0-1
-	 * by the root hub's speed and numbered within each version. The
+	/* Physical USB ports, one tile each, labelled USB-1, USB-2, …
+	 * in display order (faster sockets first). The
 	 * view provider enumerates root-hub ports from sysfs with their
-	 * removable / connect_type flags; only removable (hotplug) ports
-	 * are physical sockets. A USB3 socket also appears as a USB2
+	 * removable / connect_type flags; removable (hotplug) ports
+	 * are physical sockets, and when no port carries those flags
+	 * (unknown on boards without ACPI/DT port info) the enumerated
+	 * ports are shown minus explicitly fixed/not-used ones. A USB3
+	 * socket also appears as a USB2
 	 * companion port — the companion entry is folded into the USB3
 	 * tile, and a USB2 device plugged into it still lands there.
 	 * Devices on fixed/internal ports (or with no port data) are
@@ -1508,11 +1532,33 @@
 				return (b.speed - a.speed) || (a.bus - b.bus) ||
 					(a.port - b.port);
 			});
-			var counters = Object.create(null);
+			/* Firmware often marks every controller port hotplug
+			 * (real box: 12 logical ports, 8 after companion
+			 * folding) while the chassis only wires 4 sockets
+			 * (2x USB3 + 2x USB2), and sysfs cannot tell an
+			 * unwired hotplug port from an empty socket. Cap
+			 * empty tiles at two per version so the section
+			 * shows USB-1..USB-4; connected tiles
+			 * are always kept, wherever they are plugged in. */
+			var connectedByClass = Object.create(null);
 			tiles.forEach(function (tile) {
-				tile.version = usbVersionLabel(tile.speed);
-				counters[tile.version] = (counters[tile.version] || 0) + 1;
-				tile.label = tile.version + '-' + counters[tile.version];
+				if (tile.devices.length) {
+					var v = usbSpeedClass(tile.speed);
+					connectedByClass[v] =
+						(connectedByClass[v] || 0) + 1;
+				}
+			});
+			var emptyKept = Object.create(null);
+			tiles = tiles.filter(function (tile) {
+				if (tile.devices.length) return true;
+				var v = usbSpeedClass(tile.speed);
+				var allowance = Math.max(0,
+					2 - (connectedByClass[v] || 0));
+				emptyKept[v] = (emptyKept[v] || 0) + 1;
+				return emptyKept[v] <= allowance;
+			});
+			tiles.forEach(function (tile, i) {
+				tile.label = 'USB-' + (i + 1);
 				tile.connected = tile.devices.length > 0;
 			});
 			return { tiles: tiles, unassigned: unassigned };
@@ -1531,6 +1577,8 @@
 			if (!(bus > 0) || !(port > 0)) return null;
 			return {
 				bus: bus, port: port, speed: num(p.speed) || 0,
+				removable: str(p.removable),
+				connectType: str(p.connectType),
 				physical: str(p.removable) === 'removable' ||
 					str(p.connectType) === 'hotplug',
 				companionBus: num(p.companionBus) || 0,
@@ -1538,15 +1586,30 @@
 				devices: []
 			};
 		}).filter(Boolean);
-		var physical = ports.filter(function (p) { return p.physical; });
-		/* no removable flags (older kernel): only ports with a device
-		 * can be shown honestly, empty sockets stay unknown */
+		/* Physical screening, tiered. connect_type=hotplug is
+		 * authoritative when the firmware reports it (real N150
+		 * box: usb1-port1..8 + usb2-port1..4 hotplug, usb1-port
+		 * 9..12 unknown — 12 logical ports, 8 sockets after the
+		 * USB2 companions fold into USB3), so unknown ports are
+		 * dropped even if removable says otherwise. Without any
+		 * hotplug flag, removable=removable decides. */
+		var physical = ports.filter(function (p) {
+			return p.connectType === 'hotplug';
+		});
+		if (!physical.length)
+			physical = ports.filter(function (p) { return p.physical; });
+		/* No port flagged removable/hotplug: boards without ACPI/DT
+		 * port info report removable/connect_type as "unknown" for
+		 * every socket (and the flags may be unreadable), which used
+		 * to hide all empty sockets behind "No USB devices
+		 * detected" even though the machine has USB ports. Show the
+		 * enumerated root-hub ports themselves, dropping only ports
+		 * explicitly marked fixed/hardwired/not used. */
 		if (!physical.length)
 			physical = ports.filter(function (p) {
-				return devs.some(function (d) {
-					return d.path === p.bus + '-' + p.port ||
-						(d.path || '').indexOf(p.bus + '-' + p.port + '.') === 0;
-				});
+				return p.removable !== 'fixed' &&
+					p.connectType !== 'hardwired' &&
+					p.connectType !== 'not used';
 			});
 		var byPath = Object.create(null);
 		physical.forEach(function (p) {
@@ -1743,9 +1806,10 @@
 		return { dev: devName, rx: found.rx, tx: found.tx, swap: swap };
 	}
 
-	/* Topology branches: LAN and Wi-Fi only, shown as just the name
-	 * plus a device-count badge — no detail lines (bridge members,
-	 * wired/unknown split, SSIDs/bands). Clients are split by their
+	/* Topology branches: LAN and Wi-Fi only, shown as the name, a
+	 * device-count badge and one detail line (LAN port speed such
+	 * as 1G; Wi-Fi generation such as WiFi 6, or its bands when no
+	 * generation is proven — never invented). Clients are split by their
 	 * real access kind for the badge counts: assoclist-confirmed
 	 * Wi-Fi clients count under Wi-Fi, confirmed wired under LAN.
 	 * With no enabled AP of our own every active client arrives
@@ -1785,16 +1849,33 @@
 			wifiBadge = t('Disabled'); wifiBadgeKind = 'muted';
 		} else if (clients) wifiBadge = t('%d devices', wifi.length);
 		else { wifiBadge = t('No data'); wifiBadgeKind = 'muted'; }
+		var lanSpeeds = [];
+		(model.ports || []).forEach(function (p) {
+			if (p.role !== 'LAN' || p.carrier === false || !p.speed) return;
+			var v = String(p.speed).replace(/\s+[FH]D$/, '');
+			if (lanSpeeds.indexOf(v) < 0) lanSpeeds.push(v);
+		});
+		var gens = aps.map(function (ap) { return ap.gen; });
+		var bands = aps.map(function (ap) { return ap.band; });
+		if (model.apStations) Object.keys(model.apStations.stations)
+			.forEach(function (mac) {
+				var st = model.apStations.stations[mac];
+				gens.push(st.gen); bands.push(st.band);
+			});
+		var wifiLine = wifiGen(gens) || bands.filter(function (b, i) {
+			return b && bands.indexOf(b) === i;
+		}).sort().join(' \u00b7 ') || null;
 		return [
 			{
 				key: 'lan', kind: 'lan', icon: 'lan', title: 'LAN',
 				badge: clients ? t('%d devices', wired) : null,
-				badgeKind: 'info', lines: []
+				badgeKind: 'info',
+				lines: lanSpeeds.length ? [lanSpeeds.join(' \u00b7 ')] : []
 			},
 			{
 				key: 'wifi', kind: 'wifi', icon: 'wifi', title: t('Wi-Fi'),
 				badge: wifiBadge, badgeKind: wifiBadgeKind,
-				lines: []
+				lines: wifiLine && wifiBadgeKind !== 'muted' ? [wifiLine] : []
 			}
 		];
 	}
@@ -3228,8 +3309,7 @@
 		}, 30 * 60 * 1000);
 
 		/* ----- internet ----- */
-		var netNote = h('span', { class: 'pd-card-note' });
-		var net = card('pd-span-12 pd-net-card', t('Internet information'), netNote);
+		var net = card('pd-span-12 pd-net-card', t('Internet information'));
 		net.head.querySelector('.pd-card-title').prepend(icon('globe'));
 		var netTiles = {
 			proto: tile(t('Connection type')),
@@ -3649,13 +3729,8 @@
 			var has = !!model.interfaces;
 			netGrid.hidden = !has;
 			netEmpty.hidden = has;
-			if (!has) { netNote.textContent = ''; return; }
+			if (!has) return;
 			var wan = model.wan;
-			var dev = wan && (wan.l3_device || wan.device);
-			netNote.textContent = wan
-				? [dev, natText(model), model.wanLines.length > 1 ? '+' + (model.wanLines.length - 1) + ' WAN' : null]
-					.filter(Boolean).join(' · ')
-				: '';
 			if (!wan) {
 				Object.keys(netTiles).forEach(function (k) {
 					netTiles[k].value.textContent = '—';
@@ -4478,8 +4553,8 @@
 							: p.mac || '' })
 					);
 				});
-			/* USB ports: one tile per physical socket (USB2.0-1,
-			 * USB3.0-1, …) showing its device or Not connected;
+			/* USB ports: one tile per physical socket (USB-1,
+			 * USB-2, …) showing its device or Not connected;
 			 * internal/unassigned devices keep a plain row below. */
 			var usbTiles = model.usbPorts;
 			var usbRows = model.usbDevices || [];

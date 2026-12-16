@@ -933,7 +933,7 @@ test('ap_stations returns fresh downstream AP reports, drops stale/invalid', () 
 	const now = Math.floor(Date.now() / 1000);
 	fs.writeFileSync(path.join(b.files.apReport, 'xiaomi-ap.tsv'),
 		`#at=${now - 7} ap=xiaomi-ap\n` +
-		'a6:83:e7:2c:91:0f\tHome-5G\t5g\t-58\n' +
+		'a6:83:e7:2c:91:0f\tHome-5G\t5g\t-58\twifi6\n' +
 		'not-a-mac\tHome\t2g\t-70\n' +
 		'aa:bb:cc:dd:ee:ff\tHome\t9g\t-999\n');
 	fs.writeFileSync(path.join(b.files.apReport, 'old-ap.tsv'),
@@ -945,8 +945,8 @@ test('ap_stations returns fresh downstream AP reports, drops stale/invalid', () 
 	assert.equal(r.aps[0].name, 'xiaomi-ap');
 	assert.ok(r.aps[0].age >= 7 && r.aps[0].age <= 30);
 	assert.deepEqual(r.aps[0].stations, [
-		{ mac: 'a6:83:e7:2c:91:0f', ssid: 'Home-5G', band: '5g', signal: -58 },
-		{ mac: 'aa:bb:cc:dd:ee:ff', ssid: 'Home', band: '', signal: '' }
+		{ mac: 'a6:83:e7:2c:91:0f', ssid: 'Home-5G', band: '5g', signal: -58, gen: 'wifi6' },
+		{ mac: 'aa:bb:cc:dd:ee:ff', ssid: 'Home', band: '', signal: '', gen: '' }
 	], 'invalid mac dropped; bad band/signal blanked, not invented');
 	/* clock stepped backwards after the CGI wrote the report:
 	 * #at is in the future but the file was just written, so the
@@ -1010,7 +1010,7 @@ test('ap-report CGI requires the token and validates every line', () => {
 	const saved = fs.readFileSync(path.join(reportDir, 'xiaomi-ap.tsv'), 'utf8');
 	assert.match(saved, /^#at=\d+ ap=xiaomi-ap\n/);
 	assert.deepEqual(saved.trim().split('\n').slice(1), [
-		'a6:83:e7:2c:91:0f\tHome-5G\t5g\t-58',
+		'a6:83:e7:2c:91:0f\tHome-5G\t5g\t-58\t',
 		'aa:bb:cc:dd:ee:ff\tHome\t2g\t-70'
 	], 'macs normalised, junk and duplicates dropped');
 	assert.match(run({ HTTP_X_PRISM_TOKEN: 'testtoken0123456789abcdef' }, body),

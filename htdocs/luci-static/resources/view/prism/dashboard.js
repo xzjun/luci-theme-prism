@@ -335,20 +335,25 @@ const provider = {
 			}))).then((list) => list).catch(() => null)),
 	/* Physical USB sockets: root-hub ports with removable /
 	 * connect_type flags and the USB2 companion of a USB3 socket.
-	 * The renderer labels them USB2.0-1 / USB3.0-1 and folds the
-	 * companion entry into its USB3 tile. */
+	 * The renderer labels them USB-1, USB-2, … and folds the
+	 * companion entry into its USB3 tile. Sysfs layout (verified
+	 * on the N150 box): /sys/bus/usb/devices holds usb1, usb2
+	 * (root hubs) plus 1-0:1.0, 2-0:1.0 (their hub interfaces);
+	 * the port directories usb1-portN live inside 1-0:1.0 —
+	 * there is no usb1:1.0. */
 	usbPorts: cached(15000, () =>
 		listEntries('/sys/bus/usb/devices', /^usb\d+$/)
 			.then((hubs) => Promise.all(hubs.slice(0, 8).map((hub) => {
 				const bus = parseInt(hub.name.slice(3), 10);
 				const base = '/sys/bus/usb/devices/' + hub.name;
+				const iface = '/sys/bus/usb/devices/' + bus + '-0:1.0';
 				return Promise.all([
 					readName(base + '/speed', ''),
-					listEntries(base + ':1.0',
+					listEntries(iface,
 						new RegExp('^usb' + bus + '-port\\d+$'))
 				]).then(([ speed, ports ]) => Promise.all(ports.map((p) => {
 					const port = parseInt(p.name.split('-port')[1], 10);
-					const pdir = base + ':1.0/' + p.name;
+					const pdir = iface + '/' + p.name;
 					return Promise.all([
 						readName(pdir + '/removable', ''),
 						readName(pdir + '/connect_type', ''),

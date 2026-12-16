@@ -15,7 +15,7 @@
 # the right token. Authorization is on that whitelist
 # (HTTP_AUTHORIZATION). The legacy X-Prism-Token is still accepted
 # for servers that do forward it / older AP scripts.
-#   body: mac <TAB> ssid <TAB> band(2g|5g|6g|60g) <TAB> signal-dBm
+#   body: mac <TAB> ssid <TAB> band(2g|5g|6g|60g) <TAB> signal-dBm [<TAB> gen]
 #         one line per station; an empty body clears the AP's list.
 #
 # Reporting is off until a token is set (System -> Prism Theme
@@ -110,7 +110,9 @@ set -- $raw_bytes; raw_bytes=${1:-0}
 				$3 == "60g") ? $3 : ""
 			sig = $4
 			if (sig !~ /^-?[0-9]+$/ || sig < -120 || sig > 0) sig = ""
-			printf "%s\t%s\t%s\t%s\n", mac, ssid, band, sig
+			gen = ($5 == "wifi4" || $5 == "wifi5" || $5 == "wifi6" ||
+				$5 == "wifi7") ? $5 : ""
+			printf "%s\t%s\t%s\t%s\t%s\n", mac, ssid, band, sig, gen
 		}'
 } > "$tmp" || reply '500 Internal Server Error' 'state'
 stations=$(($(wc -l < "$tmp") - 1))
