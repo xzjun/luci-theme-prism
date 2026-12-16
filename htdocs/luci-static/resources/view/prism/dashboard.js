@@ -597,7 +597,7 @@ return view.extend({
 				if (on) pane.style.removeProperty('display');
 				else pane.style.setProperty('display', 'none', 'important');
 				if (!on)
-					pane.classList.remove('cb-merged-pane-enter-right', 'cb-merged-pane-enter-left');
+					pane.classList.remove('cb-merged-pane-enter');
 			});
 			/* capsule selection follows the pane: settings ⇄ dashboard,
 			 * the white thumb slides to the newly selected segment */
@@ -607,24 +607,17 @@ return view.extend({
 				segBtns[key].setAttribute('aria-selected', on ? 'true' : 'false');
 			});
 			positionSegThumb();
-			/* incoming pane eases in from the side you switched towards:
-			 * settings from the right, dashboard back from the left */
+			/* incoming pane plays Hsia's Fade Slide Up entrance
+			 * (1s, see 03-shell.css); drop the class just after
+			 * it lands so will-change does not linger */
 			if (animate) {
-				/* flag the rise so CSS drops backdrop blur / pauses
-				 * decorative loops for its duration (see 03-shell.css);
-				 * blur returns as it lands, not as a delayed flash */
-				document.documentElement.classList.add('cb-merged-animating');
+				const pane = activePane === 'settings' ? liveSettings : liveHost;
+				pane.classList.remove('cb-merged-pane-enter');
+				void pane.offsetWidth;
+				pane.classList.add('cb-merged-pane-enter');
 				clearTimeout(showPane._animTimer);
 				showPane._animTimer = setTimeout(() =>
-					document.documentElement.classList.remove('cb-merged-animating'), 1825);
-				const pane = activePane === 'settings' ? liveSettings : liveHost;
-				const cls = activePane === 'settings'
-					? 'cb-merged-pane-enter-right' : 'cb-merged-pane-enter-left';
-				pane.classList.remove('cb-merged-pane-enter-right', 'cb-merged-pane-enter-left');
-				void pane.offsetWidth;
-				pane.classList.add(cls);
-				pane.addEventListener('animationend',
-					() => pane.classList.remove(cls), { once: true });
+					pane.classList.remove('cb-merged-pane-enter'), 1050);
 			}
 			try {
 				history.replaceState(null, '',
@@ -633,15 +626,14 @@ return view.extend({
 			if (activePane === 'settings') loadSettings();
 			else if (animate && typeof handle !== 'undefined' && handle &&
 				typeof handle.update === 'function' && provider.data) {
-				/* repaint when the rise lands, not in the switch frame:
-				 * a full chart repaint + resize in the same frame the
-				 * animation starts is the hitch. Charts keep their last
-				 * size during the rise, then size for real. */
+				/* repaint after the entrance, not in the switch
+				 * frame: a full chart repaint + resize in the same
+				 * frame as the swap is the hitch. */
 				clearTimeout(showPane._paintTimer);
 				showPane._paintTimer = setTimeout(() => {
 					try { handle.update(provider.data); } catch (e) { /* poll repaints */ }
 					window.dispatchEvent(new Event('resize'));
-				}, 1825);
+				}, 1050);
 			}
 			/* the incoming pane starts at its top; without this the
 			 * browser's scroll anchoring can keep the outgoing

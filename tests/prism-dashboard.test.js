@@ -296,28 +296,36 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'morph drops only backdrop blur: solid surfaces / removed shadows brightened the page for 360ms');
 	assert.match(prismJsBrand, /remove\('cb-side-animating'\), 375\)/,
 		'blur returns as the morph lands, not as a delayed brightness flash');
-	assert.match(shellCss, /--cb-merged-dur: 1\.8s;/,
-		'merged switch runs on one slow 1.8s clock (half the .9s speed)');
-	assert.match(shellCss, /@keyframes cb-merged-pane-in-right \{\s*from \{ transform: translateY\(28px\); \}/,
-		'settings pane rises in with the shared motion');
-	assert.match(shellCss, /@keyframes cb-merged-pane-in-left \{\s*from \{ transform: translateY\(28px\); \}/,
-		'dashboard pane rises in with the exact same motion, not a mirrored one');
-	assert.match(shellCss, /\.cb-merged-pane-enter-right \{ animation: cb-merged-pane-in-right var\(--cb-merged-anim\);/,
-		'settings enter animation uses the shared clock');
-	assert.match(shellCss, /\.cb-merged-pane-enter-left \{ animation: cb-merged-pane-in-left var\(--cb-merged-anim\);/,
-		'dashboard enter animation uses the shared clock');
-	assert.doesNotMatch(shellCss, /@keyframes cb-merged-pane-in-(?:right|left) \{[^}]*scale/,
-		'no scale: pane heights differ, so scale made one page look faster');
-	assert.doesNotMatch(shellCss, /@keyframes cb-merged-pane-in-(?:right|left) \{[^}]*opacity/,
-		'pane switch never fades through transparent (bare background flash)');
-	assert.match(shellCss, /html\.cb-merged-animating[\s\S]{0,400}backdrop-filter: none !important;/,
-		'backdrop blur drops during the pane rise so it does not hitch');
-	assert.match(view, /cb-merged-animating/,
-		'pane switch flags the rise for the blur drop');
-	assert.match(view, /cb-merged-pane-enter-right/,
-		'pane switch plays the enter animation');
-	assert.match(shellCss, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,200}cb-merged-pane-enter-right/,
-		'pane/capsule animation stops under reduced motion');
+	assert.match(shellCss, /--cb-page-dur: 1s;/,
+		'all pages share the 1s Fade Slide Up clock');
+	assert.match(shellCss, /--cb-page-ease: cubic-bezier\(0\.22, 1, 0\.36, 1\);/,
+		'all pages use the Fade Slide Up easing');
+	assert.match(shellCss, /--cb-merged-dur: var\(--cb-page-dur\);/,
+		'capsule thumb/label ride the same page clock');
+	assert.doesNotMatch(shellCss, /cb-merged-pane-in-(?:right|left)|cb-merged-animating|cb-merged-card-in/,
+		'old whole-pane rise, blur-drop flag and card stagger stay removed');
+	assert.doesNotMatch(shellCss, /cb-merged-cube-in|perspective: 1400px/,
+		'3D Cube entrance stays removed');
+	assert.match(shellCss, /@keyframes cb-page-fade-up \{\s*from \{ opacity: 0; transform: translateY\(38px\); \}\s*to \{ opacity: 1; transform: translateY\(0\); \}/,
+		'Fade Slide Up keyframes use the supplied values verbatim');
+	assert.match(shellCss, /\.cb-page-enter,\s*\.cb-merged-pane-enter \{\s*animation: cb-page-fade-up var\(--cb-page-dur\) var\(--cb-page-ease\) backwards;/,
+		'every page and the incoming pane fade up on the shared clock');
+	assert.match(shellCss, /\.cb-nav-enter \.cb-nav-item \{\s*animation: cb-page-fade-up var\(--cb-page-dur\) var\(--cb-page-ease\) backwards;/,
+		'expanding sidebar sub-menu items fade up too');
+	assert.match(shellCss, /\.cb-nav-enter \.cb-nav-item:nth-of-type\(12\) \{ animation-delay: \.385s; \}/,
+		'sub-menu items stagger in');
+	assert.match(prismJsBrand, /C\.initPageEnter = function/,
+		'page entrance waits for async view content');
+	assert.match(prismJsBrand, /initPageEnter\(document\.getElementById\('maincontent'\)\)/,
+		'page entrance is wired into the global shell');
+	assert.match(prismJsBrand, /if \(now\) playNavEnter\(grp\);/,
+		'expanding a sidebar group plays the item entrance');
+	assert.match(prismJsBrand, /if \(items && !wasShown\) playNavEnter\(fly\);/,
+		'collapsed-rail flyout items fade up on open');
+	assert.match(view, /cb-merged-pane-enter/,
+		'pane switch plays the Fade Slide Up entrance');
+	assert.match(shellCss, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,300}\.cb-page-enter, \.cb-merged-pane-enter,\s*\.cb-nav-enter \.cb-nav-item \{ animation: none; \}/,
+		'Fade Slide Up stops under reduced motion everywhere');
 	assert.match(view, /hash === 'settings' \? 'settings' : 'dashboard'/,
 		'#settings hash opens the settings pane');
 	assert.match(view, /if \(activePane !== 'dashboard'\) return Promise\.resolve\(\);/,

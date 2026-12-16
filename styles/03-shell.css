@@ -25,15 +25,14 @@
 	--cb-side-dur: .36s;
 	--cb-side-ease: cubic-bezier(.32, .72, 0, 1);
 	--cb-side-anim: var(--cb-side-dur) var(--cb-side-ease);
-	/* one clock for the merged dashboard/settings switch: capsule
-	   thumb, segment label colour and the incoming pane (either
-	   page, either direction) all run on it, so nothing finishes
-	   before the rest. Slow on purpose — the .34s/.55s/.62s mix
-	   read as fast and out of step, and even .9s still read as
-	   fast on the real router, so it runs at
-	   half that speed: 1.8s. */
-	--cb-merged-dur: 1.8s;
-	--cb-merged-ease: cubic-bezier(.32, .72, 0, 1);
+	/* Fade Slide Up clock (--dur/--ease in Hsia's supplied snippet):
+	   every LuCI page entrance, the merged dashboard/settings switch
+	   and expanding sidebar sub-menus share one timing, so the whole
+	   interface lands together. */
+	--cb-page-dur: 1s;
+	--cb-page-ease: cubic-bezier(0.22, 1, 0.36, 1);
+	--cb-merged-dur: var(--cb-page-dur);
+	--cb-merged-ease: var(--cb-page-ease);
 	--cb-merged-anim: var(--cb-merged-dur) var(--cb-merged-ease);
 
 
@@ -1050,49 +1049,42 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 	.cb-merged-seg-btn { padding: 5px 10px; font-size: 12px; }
 }
 
-/* merged Prism page: dashboard / theme-settings panes switched in place
-   by the two-segment capsule beside refresh (no tab bar). Both pages
-   enter with the exact same motion — same direction, same distance,
-   same 1.8s clock as the capsule thumb (--cb-merged-anim) — whichever
-   way the switch goes, so the two pages read as one animation instead
-   of a left one and a right one. Slide only, never an opacity fade:
-   the outgoing pane hides instantly, so fading in left a transparent
-   moment with no content on it. No scale either: the panes differ in
-   height, so a scale made the taller page appear to move faster. */
+/* Fade Slide Up everywhere: Hsia's supplied entrance, verbatim in
+   values. Every LuCI page content area plays it once when its view
+   content lands (prism.js initPageEnter), the merged dashboard /
+   theme-settings panes play it on capsule switches, and sidebar
+   sub-menu items play it staggered when a group expands (or the
+   collapsed-rail flyout opens). Fill is backwards, not forwards:
+   the end keyframe equals the natural state, and retaining a
+   transform would break fixed-position descendants. */
 .cb-merged-pane[hidden], .prism-dashboard-page[hidden] { display: none !important; }
-@keyframes cb-merged-pane-in-right {
-	from { transform: translateY(28px); }
-	to { transform: translateY(0); }
+@keyframes cb-page-fade-up {
+	from { opacity: 0; transform: translateY(38px); }
+	to { opacity: 1; transform: translateY(0); }
 }
-@keyframes cb-merged-pane-in-left {
-	from { transform: translateY(28px); }
-	to { transform: translateY(0); }
+.cb-page-enter,
+.cb-merged-pane-enter {
+	animation: cb-page-fade-up var(--cb-page-dur) var(--cb-page-ease) backwards;
+	will-change: transform, opacity;
 }
-.cb-merged-pane-enter-right { animation: cb-merged-pane-in-right var(--cb-merged-anim); will-change: transform; }
-.cb-merged-pane-enter-left { animation: cb-merged-pane-in-left var(--cb-merged-anim); will-change: transform; }
-/* While a pane rises, same frame-killer as the sidebar morph: the
-   whole pane (thousands of px, every glass card) transforms for
-   1.8s, so each card would re-blur its backdrop every frame — on
-   the real router that read as a hitch mid-switch. Drop ONLY the
-   filter, pause decorative loops, let off-screen cards skip paint;
-   translucent backgrounds/shadows stay (solid swap = brightness
-   flash, measured in the sidebar morph). Flag set by showPane. */
-html.cb-merged-animating .cb-main *,
-html.cb-merged-animating .cb-sidebar * {
-	-webkit-backdrop-filter: none !important;
-	backdrop-filter: none !important;
+.cb-nav-enter .cb-nav-item {
+	animation: cb-page-fade-up var(--cb-page-dur) var(--cb-page-ease) backwards;
 }
-html.cb-merged-animating .cb-main * { animation-play-state: paused !important; }
-html.cb-merged-animating .cb-merged-pane-enter-right,
-html.cb-merged-animating .cb-merged-pane-enter-left { animation-play-state: running !important; }
-html.cb-merged-animating .cb-main .pd-card,
-html.cb-merged-animating .cb-main .cb-card {
-	content-visibility: auto;
-	contain-intrinsic-size: auto 320px;
-}
+.cb-nav-enter .cb-nav-item:nth-of-type(2) { animation-delay: .035s; }
+.cb-nav-enter .cb-nav-item:nth-of-type(3) { animation-delay: .07s; }
+.cb-nav-enter .cb-nav-item:nth-of-type(4) { animation-delay: .105s; }
+.cb-nav-enter .cb-nav-item:nth-of-type(5) { animation-delay: .14s; }
+.cb-nav-enter .cb-nav-item:nth-of-type(6) { animation-delay: .175s; }
+.cb-nav-enter .cb-nav-item:nth-of-type(7) { animation-delay: .21s; }
+.cb-nav-enter .cb-nav-item:nth-of-type(8) { animation-delay: .245s; }
+.cb-nav-enter .cb-nav-item:nth-of-type(9) { animation-delay: .28s; }
+.cb-nav-enter .cb-nav-item:nth-of-type(10) { animation-delay: .315s; }
+.cb-nav-enter .cb-nav-item:nth-of-type(11) { animation-delay: .35s; }
+.cb-nav-enter .cb-nav-item:nth-of-type(12) { animation-delay: .385s; }
 @media (prefers-reduced-motion: reduce) {
 	.cb-merged-seg-btn, .cb-merged-seg-thumb { transition: none; }
-	.cb-merged-pane-enter-right, .cb-merged-pane-enter-left { animation: none; }
+	.cb-page-enter, .cb-merged-pane-enter,
+	.cb-nav-enter .cb-nav-item { animation: none; }
 }
 
 .cb-github {

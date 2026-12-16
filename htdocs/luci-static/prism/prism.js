@@ -1076,6 +1076,20 @@
 	let fly = null, flyTimer = null, flyOwner = null;
 	const flyOpenFor = (owner) => !!(fly && fly.classList.contains('show') && flyOwner === owner);
 
+	/* Fade Slide Up for expanding sub-menus: the class is added only
+	 * on the expand/open gesture (never for groups already open at
+	 * page load) and removed once the stagger lands, so the items'
+	 * hover lift is never overridden by a retained animation. */
+	const navEnterTimers = new WeakMap();
+	function playNavEnter(el) {
+		if (!el) return;
+		clearTimeout(navEnterTimers.get(el));
+		el.classList.remove('cb-nav-enter');
+		void el.offsetWidth;
+		el.classList.add('cb-nav-enter');
+		navEnterTimers.set(el, setTimeout(() => el.classList.remove('cb-nav-enter'), 1450));
+	}
+
 	function hideFlyout(now) {
 		clearTimeout(flyTimer);
 		const go = () => { if (fly) fly.classList.remove('show'); flyOwner = null; };
@@ -1084,6 +1098,7 @@
 
 	function showFlyout(owner, title, items, focusFirst) {
 		if (!railActive()) return;
+		const wasShown = flyOpenFor(owner);
 		clearTimeout(flyTimer);
 		if (!fly) {
 			fly = h('div', { class: 'cb-fly' });
@@ -1129,6 +1144,7 @@
 		const fh = fly.offsetHeight;
 		const top = items ? r.top - 6 : r.top + r.height / 2 - fh / 2;
 		fly.style.top = Math.max(8, Math.min(top, window.innerHeight - fh - 8)) + 'px';
+		if (items && !wasShown) playNavEnter(fly);
 		if (focusFirst && items) {
 			const first = fly.querySelector('a.active') || fly.querySelector('a');
 			if (first) first.focus();
@@ -1371,6 +1387,36 @@
 	/* ------------------------------------------------------------------
 	 * Shell: drawer, collapse, appearance switch
 	 * ------------------------------------------------------------------ */
+	/* Fade Slide Up on every LuCI page: play once when the view
+	 * content actually lands. LuCI views render asynchronously into
+	 * #view (a lone .spinning placeholder first), so animating the
+	 * empty container on parse would finish before the content
+	 * arrives; legacy server-rendered pages have no #view and play
+	 * on the content area directly. The observer disconnects after
+	 * the first meaningful content, so polling pages never replay. */
+	let pageEnterDone = false;
+	C.initPageEnter = function (root) {
+		if (pageEnterDone || !root) return;
+		pageEnterDone = true;
+		const play = (target) => {
+			target.classList.add('cb-page-enter');
+			setTimeout(() => target.classList.remove('cb-page-enter'), 1050);
+		};
+		const meaningful = (el) => Array.from(el.children).some((ch) =>
+			!ch.classList.contains('spinning') && ch.id !== 'tabmenu');
+		const view = root.querySelector('#view');
+		if (!view) { play(root); return; }
+		if (meaningful(view)) { play(view); return; }
+		if (!window.MutationObserver) return;
+		const watch = new MutationObserver(() => {
+			if (!meaningful(view)) return;
+			watch.disconnect();
+			play(view);
+		});
+		watch.observe(view, { childList: true });
+		setTimeout(() => watch.disconnect(), 10000);
+	};
+
 	C.initShell = function (opts) {
 		opts = opts || {};
 		if (typeof opts.saveAppearance === 'function')
@@ -1389,6 +1435,7 @@
 				else clearPending();
 			}
 		}
+		C.initPageEnter(document.getElementById('maincontent'));
 		C.initTabs(document.getElementById('maincontent'));
 		C.initRealtimeCharts(document.getElementById('maincontent'));
 		C.initLeaseAvatars(document.getElementById('maincontent'));
@@ -2207,6 +2254,8 @@
 						return;
 					}
 					const now = grp.classList.toggle('open');
+					if (now) playNavEnter(grp);
+					else grp.classList.remove('cb-nav-enter');
 					head.setAttribute('aria-expanded', now ? 'true' : 'false');
 					openSet[cat.name] = now;
 					store.set('carbon.open', JSON.stringify(openSet));
