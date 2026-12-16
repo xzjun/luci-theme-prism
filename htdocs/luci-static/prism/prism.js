@@ -22,6 +22,42 @@
 	const BASE = SRC.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
 	C.version = (/[?&]v=([0-9A-Za-z._-]+)/.exec(SRC) || [])[1] || C.version || 'dev';
 
+	/* Fold the theme version into L.env.resource_version the moment
+	 * LuCI assigns window.L. This file loads in the theme header,
+	 * before luci.js creates L; the base header then assigns
+	 * `L = new LuCI(...)`, the view template asks ui to instantiate
+	 * the view, and only afterwards does the theme footer run.
+	 * Mutating resource_version in the footer (r14) raced the async
+	 * ui load: on a warm cache instantiateView could request the
+	 * view module with the LuCI-only cache key before the footer
+	 * script was even parsed, so browsers kept running the stale
+	 * view JS (capsule would not switch back) after upgrading.
+	 * Intercepting the assignment makes every later require — view
+	 * modules included — carry the theme version, deterministically.
+	 * LuCI's own ui/rpc/form requires fire inside the constructor,
+	 * before the assignment, and keep the plain LuCI key. */
+	(function bustRequireCache() {
+		const bust = (L) => {
+			try {
+				if (L && L.env && typeof L.env.resource_version === 'string' &&
+				    L.env.resource_version.indexOf(C.version) < 0)
+					L.env.resource_version =
+						(L.env.resource_version ? L.env.resource_version + '-' : '') + C.version;
+			} catch (e) { /* cache busting must never break the page */ }
+			return L;
+		};
+		if (window.L) { bust(window.L); return; }
+		let current;
+		try {
+			Object.defineProperty(window, 'L', {
+				configurable: true,
+				enumerable: true,
+				get() { return current; },
+				set(v) { current = bust(v); }
+			});
+		} catch (e) { /* footer fallback still applies */ }
+	})();
+
 	/* Device subtitle: real model, else architecture. DMI placeholders
 	   ("Default string Default string", "To be filled by O.E.M.", …)
 	   count as no model. The template passes its resolved label via

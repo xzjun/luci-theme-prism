@@ -43,7 +43,7 @@ render "$T/header.ut" en login | grep -q 'cb-login-card' || fail "login layout"
 render "$T/header.ut" en login | grep -q 'topology.js' && fail "login page loads topology.js"
 render "$T/header.ut" en login | grep -q 'Test Router' && fail "login page shows the device model"
 render "$T/header.ut" en | grep -q '<small>Test Router</small>' || fail "sidebar shows the device model"
-render "$T/footer.ut" en | grep -q "L.env.resource_version = (rv ? rv + '-' : '') + '$v'; L.require('menu-prism')" || fail "footer requires carry theme version"
+render "$T/footer.ut" en | grep -q "if (rv.indexOf('$v') < 0) L.env.resource_version = (rv ? rv + '-' : '') + '$v'; L.require('menu-prism')" || fail "footer requires carry theme version"
 render "$T/header.ut" en | grep -q 'src="/luci-static/prism/logo.svg" alt="">' || fail "default logo"
 mkdir -p /www/luci-static/prism/custom
 printf '\211PNG\r\n\032\n' > /www/luci-static/prism/custom/logo.png
@@ -100,5 +100,5 @@ rm /usr/share/prism/version
 out=$(render "$T/header.ut" en)
 printf '%s' "$out" | grep -q 'prism.js?v=dev"' || fail "missing version file falls back to dev"
 printf '%s' "$out" | grep -q 'topology.js?v=dev"' || fail "missing version file topology.js falls back to dev"
-render "$T/footer.ut" en | grep -q "L.env.resource_version = (rv ? rv + '-' : '') + 'dev'; L.require('menu-prism')" || fail "missing version file requires fall back to dev"
+render "$T/footer.ut" en | grep -q "if (rv.indexOf('dev') < 0) L.env.resource_version = (rv ? rv + '-' : '') + 'dev'; L.require('menu-prism')" || fail "missing version file requires fall back to dev"
 echo "templates render OK ($v)"

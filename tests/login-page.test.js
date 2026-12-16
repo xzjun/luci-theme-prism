@@ -312,7 +312,11 @@ test('appearance syncs toolbar capsule <-> login page via UCI', () => {
 	   restored: restoring it left view/prism/dashboard.js cached
 	   across theme upgrades, so capsule switch fixes never arrived */
 	const footer = fs.readFileSync('ucode/template/themes/prism/footer.ut', 'utf8');
-	assert.ok(footer.includes("L.env.resource_version = (rv ? rv + '-' : '') + '{{ prism_version }}'; L.require('menu-prism')"));
+	assert.ok(footer.includes("if (rv.indexOf('{{ prism_version }}') < 0) L.env.resource_version = (rv ? rv + '-' : '') + '{{ prism_version }}'; L.require('menu-prism')"));
+	/* footer alone raced the async ui load (r14 still stale on the
+	   router): prism.js must bust the key when L is assigned */
+	assert.ok(js.includes('bustRequireCache'));
+	assert.ok(js.includes("Object.defineProperty(window, 'L'"));
 	assert.ok(!footer.includes('L.env.resource_version = rv'));
 	/* footer reads the version file itself, so it must import readfile
 	   (ucode has no global readfile; header.ut imports it the same way) */
@@ -358,10 +362,10 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	assert.ok(login.indexOf("getElementById('cb-lg-capsule')") < login.indexOf('try { setupRefraction(); }'));
 });
 
-test('version is 1.4.2-r14 everywhere', () => {
+test('version is 1.4.2-r15 everywhere', () => {
 	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.4\.2$/m);
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=14$/m);
-	assert.equal(fs.readFileSync('root/usr/share/prism/version', 'utf8').trim(), '1.4.2-r14');
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=15$/m);
+	assert.equal(fs.readFileSync('root/usr/share/prism/version', 'utf8').trim(), '1.4.2-r15');
 	assert.ok(fs.existsSync('docs/releases/v1.4.2.md'));
 	/* provides of the old name conflicts with installed carbon on apk */
 	assert.doesNotMatch(fs.readFileSync('Makefile', 'utf8'), /^PKG_PROVIDES:=/m);

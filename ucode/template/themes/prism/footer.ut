@@ -61,12 +61,14 @@
 		   (view/prism/dashboard, view/system/prism-update, prism/*):
 		   the capsule switch fixes in r12/r13 never reached browsers
 		   that had the old view JS cached, while the version-busted
-		   CSS/prism.js/renderer updated around them. This inline
-		   script runs before the async ui/view requires resolve, so
-		   fold the theme version into resource_version for every
-		   later require and do NOT restore it: LuCI's own modules
-		   just refetch once per theme release. #}
-		<script>(function () { var rv = L.env.resource_version || ''; L.env.resource_version = (rv ? rv + '-' : '') + '{{ prism_version }}'; L.require('menu-prism'); })()</script>
+		   CSS/prism.js/renderer updated around them. prism.js (loaded
+		   in the header, before L exists) now folds the theme version
+		   into resource_version the moment LuCI assigns window.L —
+		   doing it here in the footer raced the async ui load, and
+		   instantiateView could fetch the view with the stale key
+		   before this script was parsed. This stays as an idempotent
+		   fallback for pages where prism.js did not run first. #}
+		<script>(function () { var rv = L.env.resource_version || ''; if (rv.indexOf('{{ prism_version }}') < 0) L.env.resource_version = (rv ? rv + '-' : '') + '{{ prism_version }}'; L.require('menu-prism'); })()</script>
 	{% endif %}
 	</body>
 </html>
