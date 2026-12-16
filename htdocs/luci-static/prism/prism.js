@@ -58,6 +58,54 @@
 		} catch (e) { /* footer fallback still applies */ }
 	})();
 
+	/* Merged-page capsule fallback switcher. The dashboard ⇄ settings
+	 * pane switch lives in the view module, which browsers may keep
+	 * serving from cache across theme upgrades (see above) — on the
+	 * router the capsule flipped but the pane never followed, release
+	 * after release. This file is loaded from the header with
+	 * ?v=<theme version>, so it is always the current release: own a
+	 * capture-phase delegated click that applies the pane state
+	 * directly. It deliberately does not stop propagation — the view
+	 * handler still runs (same target pane, idempotent) and lazy-loads
+	 * the settings pane; if that handler is stale or desynced, the
+	 * panes have already been switched here. */
+	document.addEventListener('click', (e) => {
+		const btn = e.target && e.target.closest &&
+			e.target.closest('.cb-merged-seg-btn[data-pane]');
+		if (!btn) return;
+		const key = btn.getAttribute('data-pane') === 'settings'
+			? 'settings' : 'dashboard';
+		const dash = document.getElementById('prism-dashboard');
+		const settings = document.getElementById('prism-merged-settings');
+		if (!dash || !settings) return;
+		[ [ dash, 'dashboard' ], [ settings, 'settings' ] ].forEach(([ pane, k ]) => {
+			const on = k === key;
+			pane.hidden = !on;
+			if (on) pane.style.removeProperty('display');
+			else pane.style.setProperty('display', 'none', 'important');
+		});
+		const seg = btn.closest('.cb-merged-seg');
+		if (seg) {
+			seg.querySelectorAll('.cb-merged-seg-btn[data-pane]').forEach((b) => {
+				const on = b.getAttribute('data-pane') === key;
+				b.classList.toggle('cb-merged-seg-btn-active', on);
+				b.setAttribute('aria-selected', on ? 'true' : 'false');
+			});
+			const thumb = seg.querySelector('.cb-merged-seg-thumb');
+			if (thumb && btn.offsetWidth) {
+				const segRect = seg.getBoundingClientRect();
+				const btnRect = btn.getBoundingClientRect();
+				thumb.style.width = btnRect.width + 'px';
+				thumb.style.transform = 'translateX(' +
+					(btnRect.left - segRect.left - seg.clientLeft) + 'px)';
+			}
+		}
+		try {
+			history.replaceState(null, '',
+				location.pathname + location.search + '#' + key);
+		} catch (err) { /* hash is a nicety, never break the switch */ }
+	}, true);
+
 	/* Device subtitle: real model, else architecture. DMI placeholders
 	   ("Default string Default string", "To be filled by O.E.M.", …)
 	   count as no model. The template passes its resolved label via

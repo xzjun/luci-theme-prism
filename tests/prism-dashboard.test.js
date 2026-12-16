@@ -63,6 +63,15 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'no gear entry left in the merged view');
 	assert.match(view, /segBtns\[key\]\.classList\.toggle\('cb-merged-seg-btn-active', on\)/,
 		'selected segment follows the active pane');
+	/* r16: prism.js (always current) owns a capture-phase fallback
+	 * switcher, so a stale cached view JS cannot strand the capsule */
+	const prismJs = read('htdocs/luci-static/prism/prism.js');
+	assert.match(prismJs, /Merged-page capsule fallback switcher/,
+		'prism.js carries the capsule fallback switcher');
+	assert.match(prismJs, /closest\('\.cb-merged-seg-btn\[data-pane\]'\)[\s\S]{0,600}getElementById\('prism-merged-settings'\)/,
+		'fallback toggles both panes by id');
+	assert.match(prismJs, /pane\.style\.setProperty\('display', 'none', 'important'\)/,
+		'fallback hides the outgoing pane with !important');
 	const shellCss = read('styles/03-shell.css');
 	assert.match(shellCss, /\.cb-merged-seg \{[\s\S]{0,200}border-radius: 999px;[\s\S]{0,80}background: var\(--cb-fill-2\);/,
 		'capsule track is a grey pill like the weather forecast tabs');
