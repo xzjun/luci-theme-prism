@@ -62,49 +62,102 @@
 	 * pane switch lives in the view module, which browsers may keep
 	 * serving from cache across theme upgrades (see above) — on the
 	 * router the capsule flipped but the pane never followed, release
-	 * after release. This file is loaded from the header with
-	 * ?v=<theme version>, so it is always the current release: own a
-	 * capture-phase delegated click that applies the pane state
-	 * directly. It deliberately does not stop propagation — the view
-	 * handler still runs (same target pane, idempotent) and lazy-loads
-	 * the settings pane; if that handler is stale or desynced, the
-	 * panes have already been switched here. */
-	document.addEventListener('click', (e) => {
-		const btn = e.target && e.target.closest &&
-			e.target.closest('.cb-merged-seg-btn[data-pane]');
-		if (!btn) return;
-		const key = btn.getAttribute('data-pane') === 'settings'
-			? 'settings' : 'dashboard';
-		const dash = document.getElementById('prism-dashboard');
-		const settings = document.getElementById('prism-merged-settings');
-		if (!dash || !settings) return;
-		[ [ dash, 'dashboard' ], [ settings, 'settings' ] ].forEach(([ pane, k ]) => {
-			const on = k === key;
-			pane.hidden = !on;
-			if (on) pane.style.removeProperty('display');
-			else pane.style.setProperty('display', 'none', 'important');
-		});
-		const seg = btn.closest('.cb-merged-seg');
-		if (seg) {
-			seg.querySelectorAll('.cb-merged-seg-btn[data-pane]').forEach((b) => {
-				const on = b.getAttribute('data-pane') === key;
-				b.classList.toggle('cb-merged-seg-btn-active', on);
-				b.setAttribute('aria-selected', on ? 'true' : 'false');
+	 * after release, and r16's capture-phase click fallback still did
+	 * not switch back on the device. So do not rely on the click
+	 * reaching a handler at all:
+	 *  - pointerdown (capture) switches, hit-tested by coordinates
+	 *    against the segment rects, so an overlay, a stray inert, or
+	 *    a click suppressor cannot eat it;
+	 *  - click (capture) switches too (keyboard activation);
+	 *  - a watchdog reconciles every 400 ms: whichever segment is
+	 *    marked active (or the #dashboard/#settings hash), the panes
+	 *    are forced to match, so anything that re-shows the outgoing
+	 *    pane or desyncs the state is corrected within a tick.
+	 * This file is loaded from the header with ?v=<theme version>, so
+	 * it is always the current release. Propagation is never stopped:
+	 * the view handler still runs and lazy-loads the settings pane. */
+	(function capsuleFallback() {
+		function applyPane(key) {
+			const dash = document.getElementById('prism-dashboard');
+			const settings = document.getElementById('prism-merged-settings');
+			if (!dash || !settings) return false;
+			[ [ dash, 'dashboard' ], [ settings, 'settings' ] ].forEach(([ pane, k ]) => {
+				const on = k === key;
+				pane.hidden = !on;
+				if (on) pane.style.removeProperty('display');
+				else pane.style.setProperty('display', 'none', 'important');
 			});
-			const thumb = seg.querySelector('.cb-merged-seg-thumb');
-			if (thumb && btn.offsetWidth) {
-				const segRect = seg.getBoundingClientRect();
-				const btnRect = btn.getBoundingClientRect();
-				thumb.style.width = btnRect.width + 'px';
-				thumb.style.transform = 'translateX(' +
-					(btnRect.left - segRect.left - seg.clientLeft) + 'px)';
-			}
+			document.querySelectorAll('.cb-merged-seg').forEach((seg) => {
+				let activeBtn = null;
+				seg.querySelectorAll('.cb-merged-seg-btn[data-pane]').forEach((b) => {
+					const on = b.getAttribute('data-pane') === key;
+					b.classList.toggle('cb-merged-seg-btn-active', on);
+					b.setAttribute('aria-selected', on ? 'true' : 'false');
+					if (on) activeBtn = b;
+				});
+				const thumb = seg.querySelector('.cb-merged-seg-thumb');
+				if (thumb && activeBtn && activeBtn.offsetWidth) {
+					const segRect = seg.getBoundingClientRect();
+					const btnRect = activeBtn.getBoundingClientRect();
+					thumb.style.width = btnRect.width + 'px';
+					thumb.style.transform = 'translateX(' +
+						(btnRect.left - segRect.left - seg.clientLeft) + 'px)';
+				}
+			});
+			return true;
 		}
-		try {
-			history.replaceState(null, '',
-				location.pathname + location.search + '#' + key);
-		} catch (err) { /* hash is a nicety, never break the switch */ }
-	}, true);
+		function switchTo(key) {
+			if (!applyPane(key)) return;
+			try {
+				history.replaceState(null, '',
+					location.pathname + location.search + '#' + key);
+			} catch (err) { /* hash is a nicety, never break the switch */ }
+		}
+		function segBtnAt(x, y) {
+			let found = null;
+			document.querySelectorAll('.cb-merged-seg-btn[data-pane]').forEach((b) => {
+				const r = b.getBoundingClientRect();
+				if (r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
+					found = b;
+			});
+			return found;
+		}
+		function onPress(e) {
+			let btn = e.target && e.target.closest &&
+				e.target.closest('.cb-merged-seg-btn[data-pane]');
+			if (!btn && typeof e.clientX === 'number')
+				btn = segBtnAt(e.clientX, e.clientY);
+			if (btn)
+				switchTo(btn.getAttribute('data-pane') === 'settings'
+					? 'settings' : 'dashboard');
+		}
+		document.addEventListener('pointerdown', onPress, true);
+		document.addEventListener('click', onPress, true);
+		window.addEventListener('hashchange', () => {
+			const h = String(location.hash || '').replace(/^#/, '');
+			if (h === 'dashboard' || h === 'settings') applyPane(h);
+		});
+		/* watchdog: panes must always match the active segment/hash */
+		if (typeof window.setInterval === 'function') window.setInterval(() => {
+			const dash = document.getElementById('prism-dashboard');
+			const settings = document.getElementById('prism-merged-settings');
+			if (!dash || !settings) return;
+			const hash = String(location.hash || '').replace(/^#/, '');
+			const active = document.querySelector(
+				'.cb-merged-seg-btn-active[data-pane]');
+			const want = (hash === 'dashboard' || hash === 'settings')
+				? hash
+				: (active ? active.getAttribute('data-pane') : null);
+			if (!want) return;
+			const dashOn = !dash.hidden &&
+				dash.style.getPropertyValue('display') !== 'none';
+			const settingsOn = !settings.hidden &&
+				settings.style.getPropertyValue('display') !== 'none';
+			if ((want === 'dashboard') !== dashOn ||
+			    (want === 'settings') !== settingsOn)
+				applyPane(want);
+		}, 400);
+	})();
 
 	/* Device subtitle: real model, else architecture. DMI placeholders
 	   ("Default string Default string", "To be filled by O.E.M.", …)

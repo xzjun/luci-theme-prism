@@ -68,10 +68,18 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 	const prismJs = read('htdocs/luci-static/prism/prism.js');
 	assert.match(prismJs, /Merged-page capsule fallback switcher/,
 		'prism.js carries the capsule fallback switcher');
-	assert.match(prismJs, /closest\('\.cb-merged-seg-btn\[data-pane\]'\)[\s\S]{0,600}getElementById\('prism-merged-settings'\)/,
+	assert.match(prismJs, /closest\('\.cb-merged-seg-btn\[data-pane\]'\)[\s\S]{0,2000}getElementById\('prism-merged-settings'\)/,
 		'fallback toggles both panes by id');
 	assert.match(prismJs, /pane\.style\.setProperty\('display', 'none', 'important'\)/,
 		'fallback hides the outgoing pane with !important');
+	/* r17: pointerdown coordinate hit-test + watchdog, so the
+	 * switch survives overlays/inert/click suppression/desync */
+	assert.match(prismJs, /addEventListener\('pointerdown', onPress, true\)/,
+		'capsule switches on pointerdown, not only click');
+	assert.match(prismJs, /function segBtnAt\(x, y\)/,
+		'segment hit-tested by coordinates');
+	assert.match(prismJs, /watchdog: panes must always match[\s\S]{0,900}\}, 400\);/,
+		'watchdog reconciles panes with the active segment/hash');
 	const shellCss = read('styles/03-shell.css');
 	assert.match(shellCss, /\.cb-merged-seg \{[\s\S]{0,200}border-radius: 999px;[\s\S]{0,80}background: var\(--cb-fill-2\);/,
 		'capsule track is a grey pill like the weather forecast tabs');
