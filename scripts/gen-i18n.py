@@ -25,7 +25,7 @@ SOURCES = [
     'htdocs/luci-static/prism/dashboard.js',
     'htdocs/luci-static/resources/view/prism/dashboard.js',
     'htdocs/luci-static/resources/menu-prism.js',
-    'htdocs/luci-static/resources/view/system/prism-update.js',
+    'htdocs/luci-static/resources/prism/settings.js',
 ]
 MENU_JSON = ['root/usr/share/luci/menu.d/luci-theme-prism.json']
 # Same short names luci.mk uses for lmo files (LUCI_LC_ALIAS).

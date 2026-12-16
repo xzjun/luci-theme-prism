@@ -485,18 +485,21 @@ return view.extend({
 		let activePane = 'dashboard';
 		let settingsLoaded = false, settingsLoading = false;
 
-		/* Settings pane: the existing settings view, loaded lazily on
-		 * first open so the dashboard never pays for it (and a session
-		 * without the update ACL only loses this pane, honestly). */
+		/* Settings pane: loaded lazily on first open from the shared
+		 * prism.settings resource module, so LuCI's view loader never
+		 * instantiates a second view over #view (that destroyed the
+		 * dashboard pane — the capsule flipped but switching back had
+		 * nothing to show). Lazy so the dashboard never pays for it,
+		 * and a session without the update ACL only loses this pane. */
 		const loadSettings = () => {
 			if (settingsLoaded || settingsLoading) return;
 			settingsLoading = true;
 			settingsPane.setAttribute('aria-busy', 'true');
-			Promise.resolve(L.require('view.system.prism-update'))
-				.then((SettingsView) => {
-					const view = new SettingsView();
-					return Promise.resolve(view.load()).then((data) => view.render(data));
-				})
+			L.require('prism.settings')
+				.then((settings) => Promise.resolve(settings.load())
+					.then((data) => settings.render(data, {
+						isActive: () => shell.isConnected && activePane === 'settings'
+					})))
 				.then((el) => {
 					settingsLoaded = true;
 					settingsPane.textContent = '';

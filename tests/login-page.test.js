@@ -11,7 +11,7 @@ const header = fs.readFileSync('ucode/template/themes/prism/header.ut', 'utf8');
 const footer = fs.readFileSync('ucode/template/themes/prism/footer.ut', 'utf8');
 const css = fs.readFileSync('styles/04-login.css', 'utf8');
 const js = fs.readFileSync('htdocs/luci-static/prism/prism.js', 'utf8');
-const settings = fs.readFileSync('htdocs/luci-static/resources/view/system/prism-update.js', 'utf8');
+const settings = fs.readFileSync('htdocs/luci-static/resources/prism/settings.js', 'utf8');
 
 test('login template renders the liquid glass chrome around LuCI form', () => {
 	for (const marker of [
@@ -362,10 +362,10 @@ test('Safari refraction gate and photo clone pseudo-refraction', () => {
 	assert.ok(login.indexOf("getElementById('cb-lg-capsule')") < login.indexOf('try { setupRefraction(); }'));
 });
 
-test('version is 1.4.2-r17 everywhere', () => {
+test('version is 1.4.2-r18 everywhere', () => {
 	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_VERSION:=1\.4\.2$/m);
-	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=17$/m);
-	assert.equal(fs.readFileSync('root/usr/share/prism/version', 'utf8').trim(), '1.4.2-r17');
+	assert.match(fs.readFileSync('Makefile', 'utf8'), /^PKG_RELEASE:=18$/m);
+	assert.equal(fs.readFileSync('root/usr/share/prism/version', 'utf8').trim(), '1.4.2-r18');
 	assert.ok(fs.existsSync('docs/releases/v1.4.2.md'));
 	/* provides of the old name conflicts with installed carbon on apk */
 	assert.doesNotMatch(fs.readFileSync('Makefile', 'utf8'), /^PKG_PROVIDES:=/m);

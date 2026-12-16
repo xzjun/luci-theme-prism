@@ -35,7 +35,7 @@ msgstr "%d Min."
 msgid "%d min %d s"
 msgstr "%d Min. %d Sek."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "%d of %d modules shown"
 msgstr "%d von %d Modulen angezeigt"
 
@@ -112,11 +112,11 @@ msgstr "vor 2 Min."
 msgid "<1 min"
 msgstr "<1 Min."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "A new version is available."
 msgstr "Eine neue Version ist verfügbar."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "About this setting"
 msgstr "Über diese Einstellung"
 
@@ -168,28 +168,28 @@ msgstr "Alle"
 msgid "All clients"
 msgstr "Alle Clients"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Another update operation is running."
 msgstr "Ein anderer Aktualisierungsvorgang läuft bereits."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "AP station reporting"
 msgstr "AP-Stationsmeldung"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "APK signature verification failed. Nothing was installed; signature checks remain enabled."
 msgstr "Die APK-Signaturprüfung ist fehlgeschlagen. Es wurde nichts installiert; die Signaturprüfung bleibt aktiv."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "APK signature, SHA-256 and file size are verified before installation. Your signature checks remain enabled."
 msgstr "APK-Signatur, SHA-256 und Dateigröße werden vor der Installation geprüft. Die Signaturprüfung bleibt aktiv."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "apk/opkg has no record of this Prism install (for example, it was copied by an older prism-install.sh). Run the latest prism-install.sh once, or install the APK/IPK package, to enable online upgrades."
 msgstr "apk/opkg kennt diese Prism-Installation nicht (sie wurde z. B. von einem älteren prism-install.sh kopiert). Führen Sie einmal das aktuelle prism-install.sh aus oder installieren Sie das APK/IPK-Paket, um Online-Updates zu aktivieren."
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Appearance"
 msgstr "Darstellung"
 
@@ -214,7 +214,7 @@ msgstr "Apps"
 msgid "Auto"
 msgstr "Automatisch"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Automatic (by IP address)."
 msgstr "Automatisch (per IP-Adresse)."
 
@@ -234,15 +234,15 @@ msgstr "Sicherung & Firmware"
 msgid "Beijing"
 msgstr "Peking"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Bing daily wallpaper"
 msgstr "Bing-Tageshintergrund"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Bing daily wallpaper enabled."
 msgstr "Bing-Tageshintergrund aktiviert."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Bing wallpaper refreshed."
 msgstr "Bing-Hintergrund aktualisiert."
 
@@ -272,7 +272,7 @@ msgid "Camera"
 msgstr "Kamera"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -280,7 +280,7 @@ msgstr "Abbrechen"
 msgid "Category"
 msgstr "Kategorie"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Center"
 msgstr "Mitte"
 
@@ -289,19 +289,19 @@ msgstr "Mitte"
 msgid "CGNAT"
 msgstr "CGNAT"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Check for updates"
 msgstr "Nach Updates suchen"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Check the latest stable Prism release."
 msgstr "Neueste stabile Prism-Version prüfen."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Checking for updates…"
 msgstr "Suche nach Updates…"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
 msgstr "Wählen Sie, welche Module auf dem Prism-Dashboard erscheinen, und ordnen Sie ihre Reihenfolge. Wird in diesem Browser gespeichert."
 
@@ -309,16 +309,16 @@ msgstr "Wählen Sie, welche Module auf dem Prism-Dashboard erscheinen, und ordne
 msgid "City name (e.g. Hangzhou / Tokyo)"
 msgstr "Stadtname (z. B. Hangzhou / Tokio)"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "City name (empty = automatic)"
 msgstr "Stadtname (leer = automatisch)"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "City not found. Check the name and try again; the previous weather location was kept."
 msgstr "Stadt nicht gefunden. Prüfen Sie den Namen und versuchen Sie es erneut; der bisherige Wetterstandort wurde behalten."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "City shown in the login page weather bar. Leave empty to locate automatically by IP address; set a city if a proxy makes the automatic location wrong."
 msgstr "Stadt in der Wetterleiste der Anmeldeseite. Leer lassen für automatische Ortung per IP-Adresse; eine Stadt eintragen, wenn ein Proxy die automatische Ortung verfälscht."
 
@@ -376,7 +376,7 @@ msgstr "Häufig"
 msgid "Computer"
 msgstr "Computer"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Confirm update"
 msgstr "Update bestätigen"
 
@@ -389,7 +389,7 @@ msgstr "Verbunden"
 msgid "Connected over Wi-Fi"
 msgstr "Über WLAN verbunden"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Connection interrupted. Progress will resume when LuCI reconnects. %s"
 msgstr "Verbindung unterbrochen. Der Fortschritt wird angezeigt, sobald LuCI wieder verbunden ist. %s"
 
@@ -402,7 +402,7 @@ msgstr "Verbindungstyp"
 msgid "Connections"
 msgstr "Verbindungen"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Content width"
 msgstr "Inhaltsbreite"
 
@@ -426,7 +426,7 @@ msgstr "Kernüberwachung"
 msgid "Could not change internet access for %s. The previous state was restored."
 msgstr "Internetzugang für %s konnte nicht geändert werden. Der vorherige Zustand wurde wiederhergestellt."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Could not download the Bing wallpaper. Check internet access, DNS and router time; it will retry automatically."
 msgstr "Bing-Hintergrund konnte nicht heruntergeladen werden. Internet, DNS und Routerzeit prüfen; automatischer neuer Versuch folgt."
 
@@ -439,7 +439,7 @@ msgid "Could not locate by IP. The previous weather location was kept."
 msgstr "IP-Ortung fehlgeschlagen. Der bisherige Wetterstandort wurde behalten."
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
 msgstr "Die Stadt konnte nicht nachgeschlagen werden. Prüfen Sie Internetzugang, DNS und Routerzeit; der bisherige Wetterstandort wurde behalten."
 
@@ -455,11 +455,11 @@ msgstr "CPU-Ring"
 msgid "Current city: %s (%s)"
 msgstr "Aktuelle Stadt: %s (%s)"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Current login background"
 msgstr "Aktueller Anmeldehintergrund"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Current logo"
 msgstr "Aktuelles Logo"
 
@@ -471,20 +471,20 @@ msgstr "Summe des aktuellen Zeitraums"
 msgid "Custom city, or follow the direct-connection IP (weather module only)"
 msgstr "Eigene Stadt oder der direkten IP folgen (nur Wettermodul)"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Custom image"
 msgstr "Eigenes Bild"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Custom login background removed."
 msgstr "Eigener Anmeldehintergrund entfernt."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Custom login background saved."
 msgstr "Eigener Anmeldehintergrund gespeichert."
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Customize"
 msgstr "Anpassen"
 
@@ -496,7 +496,7 @@ msgstr "Dashboard anpassen"
 msgid "Customize menu"
 msgstr "Menü anpassen"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Customize panel"
 msgstr "Panel anpassen"
 
@@ -517,7 +517,7 @@ msgid "Daylight length"
 msgstr "Tageslichtdauer"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Default"
 msgstr "Standard"
 
@@ -604,15 +604,15 @@ msgstr "Doppeltes NAT"
 msgid "Download"
 msgstr "Download"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Download failed. Check internet access, DNS, router time and GitHub availability."
 msgstr "Download fehlgeschlagen. Prüfen Sie Internetzugang, DNS, Uhrzeit des Routers und die Erreichbarkeit von GitHub."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Download mirror"
 msgstr "Download-Mirror"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Downloading update…"
 msgstr "Update wird heruntergeladen…"
 
@@ -628,7 +628,7 @@ msgstr "Früher Morgen"
 msgid "East wind"
 msgstr "Ostwind"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
 msgstr "Geben Sie ein HTTPS-Mirror-Präfix wie https://mirror.example.com/ ein (nur Buchstaben, Ziffern und . _ ~ % + -)."
 
@@ -685,7 +685,7 @@ msgstr "Gefiltert: %s"
 msgid "Fog"
 msgstr "Nebel"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "For a downstream AP (for example a Xiaomi router in AP mode behind this router): install prism-ap-report on the AP and put this token in its config. The AP then reports its Wi-Fi stations here, so the dashboard can tell wireless clients from wired ones. No token means reporting is off."
 msgstr "Für einen nachgelagerten AP (z. B. einen Xiaomi-Router im AP-Modus hinter diesem Router): prism-ap-report auf dem AP installieren und dieses Token in seine Konfiguration eintragen. Der AP meldet dann seine WLAN-Stationen hierher, sodass das Dashboard drahtlose von kabelgebundenen Clients unterscheiden kann. Kein Token bedeutet: Meldung aus."
 
@@ -702,7 +702,7 @@ msgstr "Frei"
 msgid "Fri"
 msgstr "Fr"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Full width"
 msgstr "Volle Breite"
 
@@ -731,7 +731,7 @@ msgstr "Gateway-Richtlinie"
 msgid "GbE PHY"
 msgstr "GbE-PHY"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Generate token"
 msgstr "Token generieren"
 
@@ -796,27 +796,27 @@ msgstr "In „System“"
 msgid "inferred"
 msgstr "abgeleitet"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Install curl, ca-bundle and flock, and restore the Prism public key if missing."
 msgstr "Installieren Sie curl, ca-bundle und flock und stellen Sie ggf. den öffentlichen Prism-Schlüssel wieder her."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Install update"
 msgstr "Update installieren"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Install version %s? Your theme preferences will be retained. Do not power off the router during installation."
 msgstr "Version %s installieren? Ihre Theme-Einstellungen bleiben erhalten. Schalten Sie den Router während der Installation nicht aus."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Installation log"
 msgstr "Installationsprotokoll"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Installed version"
 msgstr "Installierte Version"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Installing update…"
 msgstr "Update wird installiert…"
 
@@ -853,37 +853,37 @@ msgstr "Internetzugang für %s wiederhergestellt."
 msgid "Internet information"
 msgstr "Internet-Informationen"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Invalid AP reporting request."
 msgstr "Ungültige AP-Meldeanfrage."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Invalid content width setting."
 msgstr "Ungültige Einstellung für die Inhaltsbreite."
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Invalid dashboard layout."
 msgstr "Ungültiges Dashboard-Layout."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Invalid homepage setting."
 msgstr "Ungültige Startseiteneinstellung."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Invalid login background setting."
 msgstr "Ungültige Einstellung für den Anmeldehintergrund."
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Invalid simple menu configuration."
 msgstr "Ungültige Menü-Konfiguration."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Invalid update request."
 msgstr "Ungültige Update-Anfrage."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "IPK updates are downloaded over HTTPS and checked against the release SHA-256 and file size."
 msgstr "IPK-Updates werden über HTTPS geladen und mit SHA-256 und Dateigröße des Releases abgeglichen."
 
@@ -915,7 +915,7 @@ msgstr "Sprache"
 msgid "Late night"
 msgstr "Späte Nacht"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Latest stable version"
 msgstr "Neueste stabile Version"
 
@@ -923,7 +923,7 @@ msgstr "Neueste stabile Version"
 msgid "Lease"
 msgstr "Lease"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Left"
 msgstr "Links"
 
@@ -982,31 +982,31 @@ msgstr "Ortungsbereich"
 msgid "Log out"
 msgstr "Abmelden"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Login background"
 msgstr "Anmeldehintergrund"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Login background saved."
 msgstr "Anmeldehintergrund gespeichert."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Login card opacity"
 msgstr "Deckkraft der Anmeldekarte"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Login card position"
 msgstr "Position der Anmeldekarte"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Login page weather uses %s."
 msgstr "Das Wetter der Anmeldeseite verwendet %s."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Logo"
 msgstr "Logo"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Logo saved."
 msgstr "Logo gespeichert."
 
@@ -1151,7 +1151,7 @@ msgstr "Keine Standardroute"
 msgid "No devices yet"
 msgstr "Noch keine Geräte"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "No installation log yet."
 msgstr "Noch kein Installationsprotokoll."
 
@@ -1209,7 +1209,7 @@ msgstr "Nordostwind"
 msgid "Northwest wind"
 msgstr "Nordwestwind"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Not checked"
 msgstr "Nicht geprüft"
 
@@ -1222,7 +1222,7 @@ msgstr "Nicht verbunden"
 msgid "Not connected: no SQM/QoS engine is configured on this router, so per-application limits cannot be enforced from here."
 msgstr "Nicht verbunden: Auf diesem Router ist keine SQM/QoS-Engine konfiguriert, daher können Limits pro Anwendung hier nicht durchgesetzt werden."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Not enough temporary storage or unable to create update files."
 msgstr "Nicht genug temporärer Speicher oder Update-Dateien können nicht angelegt werden."
 
@@ -1230,7 +1230,7 @@ msgstr "Nicht genug temporärer Speicher oder Update-Dateien können nicht angel
 msgid "Not installed"
 msgstr "Nicht installiert"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Not set — reporting is off"
 msgstr "Nicht gesetzt — Meldung ist aus"
 
@@ -1249,7 +1249,7 @@ msgstr "von max. %s"
 msgid "Off"
 msgstr "Aus"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Off keeps the firmware homepage. On opens the Prism dashboard after login. The logo always opens the Prism dashboard."
 msgstr "Aus behält die Startseite der Firmware bei. Ein öffnet nach der Anmeldung das Prism-Dashboard. Das Logo öffnet immer das Prism-Dashboard."
 
@@ -1313,7 +1313,7 @@ msgstr "OpenClash ist deaktiviert; zum Erkennen von Apps aktivieren."
 msgid "OpenClash reported no live connections."
 msgstr "OpenClash meldet keine aktiven Verbindungen."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Optional. If GitHub downloads are slow or blocked, enter an HTTPS prefix that proxies GitHub links, for example https://mirror.example.com/ for https://mirror.example.com/https://github.com/…. Release information is still read from GitHub, and the downloaded file must match the size and SHA-256 published there; GitHub is tried if the mirror fails."
 msgstr "Optional. Wenn GitHub-Downloads langsam oder blockiert sind, geben Sie ein HTTPS-Präfix ein, das GitHub-Links weiterleitet, z. B. https://mirror.example.com/ für https://mirror.example.com/https://github.com/…. Release-Informationen werden weiterhin von GitHub gelesen, und die heruntergeladene Datei muss mit der dort veröffentlichten Größe und SHA-256 übereinstimmen; schlägt der Mirror fehl, wird GitHub verwendet."
 
@@ -1366,7 +1366,7 @@ msgid "Per-client rates are averages over the last %s from %s; totals cover the 
 msgstr "Raten pro Client sind Mittelwerte der letzten %s aus %s; Summen gelten für den aktuellen Abrechnungszeitraum, nicht für heute."
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Permission denied. Log out and log in again once after updating Prism, then retry."
 msgstr "Zugriff verweigert. Melden Sie sich nach dem Prism-Update einmal ab und wieder an und versuchen Sie es erneut."
 
@@ -1411,12 +1411,12 @@ msgstr "Prism-Dashboard-Module"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Prism panel settings"
 msgstr "Prism-Panel-Einstellungen"
 
+#: htdocs/luci-static/resources/prism/settings.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
 msgid "Prism Theme Settings"
 msgstr "Prism-Theme-Einstellungen"
 
@@ -1465,7 +1465,7 @@ msgstr "Neustart"
 msgid "Recognised applications only, aggregated by host from OpenClash connections; system, CDN, advertising and IP-only traffic is filtered out. Rates are sampled from connection totals."
 msgstr "Nur erkannte Anwendungen, nach Host aus OpenClash-Verbindungen aggregiert; System-, CDN-, Werbe- und reiner IP-Verkehr wird herausgefiltert. Raten werden aus Verbindungssummen abgetastet."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Refresh now"
 msgstr "Jetzt aktualisieren"
 
@@ -1477,19 +1477,19 @@ msgstr "Wetter aktualisieren"
 msgid "Relative humidity"
 msgstr "Relative Luftfeuchtigkeit"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "Release-Metadaten oder Paketversion ungültig. Es wurde nichts installiert."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Release notes"
 msgstr "Versionshinweise"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Release notes will appear after checking."
 msgstr "Versionshinweise erscheinen nach der Prüfung."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Reload page"
 msgstr "Seite neu laden"
 
@@ -1517,11 +1517,11 @@ msgstr "Bemerkungen werden auf dem Router gespeichert, wenn das Backend verfügb
 msgid "Remove"
 msgstr "Entfernen"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Remove custom image"
 msgstr "Eigenes Bild entfernen"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Reporting turned off."
 msgstr "Meldung ausgeschaltet."
 
@@ -1530,7 +1530,7 @@ msgid "Resources"
 msgstr "Ressourcen"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Restore default"
 msgstr "Standard wiederherstellen"
 
@@ -1553,25 +1553,25 @@ msgstr "Sa"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Save"
 msgstr "Speichern"
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Saved."
 msgstr "Gespeichert."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Saved. Downloads try the mirror first, then GitHub."
 msgstr "Gespeichert. Downloads versuchen zuerst den Mirror, dann GitHub."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Saved. Downloads use GitHub directly."
 msgstr "Gespeichert. Downloads nutzen GitHub direkt."
 
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Saving…"
 msgstr "Wird gespeichert…"
 
@@ -1612,11 +1612,11 @@ msgstr "Detaillierten Status anzeigen"
 msgid "Show less"
 msgstr "Weniger anzeigen"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Shown behind the login card. Default keeps the current gradient. A custom image (PNG, JPEG, WebP or GIF up to 8 MB) is kept across upgrades. Bing daily wallpaper downloads the Bing image of the day and refreshes it automatically."
 msgstr "Wird hinter der Anmeldekarte angezeigt. Standard behält den aktuellen Farbverlauf. Ein eigenes Bild (PNG, JPEG, WebP oder GIF bis 8 MB) bleibt bei Updates erhalten. Der Bing-Tageshintergrund lädt das Bing-Bild des Tages und aktualisiert es automatisch."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Shown in the sidebar, on the login page, on the overview and as the browser icon. PNG, JPEG, WebP, GIF or SVG up to 256 KB; a square image of at least 128 × 128 pixels looks best. The logo is kept across theme updates and firmware upgrades that keep settings."
 msgstr "Wird in der Seitenleiste, auf der Anmeldeseite, in der Übersicht und als Browser-Symbol angezeigt. PNG, JPEG, WebP, GIF oder SVG bis 256 KB; ein quadratisches Bild mit mindestens 128 × 128 Pixeln sieht am besten aus. Das Logo bleibt bei Theme-Updates und Firmware-Upgrades mit beibehaltenen Einstellungen erhalten."
 
@@ -1673,11 +1673,11 @@ msgstr "Südwestwind"
 msgid "Speaker"
 msgstr "Lautsprecher"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Standard"
 msgstr "Standard"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Standard keeps a consistent maximum width across pages (1240–1720 px by screen size). Full width fills the available screen width. Saved on this router across devices and firmware upgrades."
 msgstr "Standard hält eine einheitliche maximale Breite über alle Seiten hinweg ein (1240–1720 px je nach Bildschirmgröße). Volle Breite füllt die verfügbare Bildschirmbreite aus. Wird auf dem Router geräteübergreifend und über Firmware-Updates hinweg gespeichert."
 
@@ -1741,7 +1741,7 @@ msgstr "Swap"
 msgid "Switch city or location mode"
 msgstr "Stadt oder Ortungsmodus wechseln"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Switch to Prism theme to customize the panel."
 msgstr "Wechseln Sie zum Prism-Design, um das Panel anzupassen."
 
@@ -1771,31 +1771,31 @@ msgstr "Temperatureinheit"
 msgid "Test NAT"
 msgstr "NAT testen"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "The default logo is restored."
 msgstr "Das Standardlogo ist wiederhergestellt."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "The downloaded file failed its size or SHA-256 check. Nothing was installed."
 msgstr "Die heruntergeladene Datei hat die Größen- oder SHA-256-Prüfung nicht bestanden. Es wurde nichts installiert."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "The installed version does not match the release. Check the installation log."
 msgstr "Die installierte Version entspricht nicht dem Release. Prüfen Sie das Installationsprotokoll."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "The login background image must be at most 8 MB."
 msgstr "Das Bild für den Anmeldehintergrund darf höchstens 8 MB groß sein."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "The logo must be at most 256 KB."
 msgstr "Das Logo darf höchstens 256 KB groß sein."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "The package manager could not finish installation. See the log below."
 msgstr "Der Paketmanager konnte die Installation nicht abschließen. Siehe Protokoll unten."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "The package was installed, but restoring theme preferences failed. Check System → Language and Style."
 msgstr "Das Paket wurde installiert, aber die Theme-Einstellungen konnten nicht wiederhergestellt werden. Prüfen Sie System → Sprache und Design."
 
@@ -1803,15 +1803,15 @@ msgstr "Das Paket wurde installiert, aber die Theme-Einstellungen konnten nicht 
 msgid "The Prism dashboard could not be loaded."
 msgstr "Das Prism-Dashboard konnte nicht geladen werden."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "The release changed, expired, or is no longer newer. Check for updates again."
 msgstr "Das Release hat sich geändert, ist abgelaufen oder nicht mehr neuer. Suchen Sie erneut nach Updates."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "The update was interrupted. Check the installed version before trying again."
 msgstr "Das Update wurde unterbrochen. Prüfen Sie die installierte Version, bevor Sie es erneut versuchen."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "The uploaded file did not reach the router. Try again."
 msgstr "Die hochgeladene Datei hat den Router nicht erreicht. Bitte erneut versuchen."
 
@@ -1819,7 +1819,7 @@ msgstr "Die hochgeladene Datei hat den Router nicht erreicht. Bitte erneut versu
 msgid "This router has no enabled Wi-Fi of its own: clients arriving over LAN may be wired or on a downstream AP, and the two cannot be told apart here."
 msgstr "Dieser Router hat kein eigenes aktiviertes Wi-Fi: über LAN ankommende Clients können verkabelt oder an einem nachgelagerten AP sein; beides ist hier nicht unterscheidbar."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "This SVG contains scripts, event handlers, links or embedded documents and was rejected. Save it as a plain SVG or PNG."
 msgstr "Diese SVG-Datei enthält Skripte, Event-Handler, Links oder eingebettete Dokumente und wurde abgelehnt. Speichern Sie sie als einfache SVG- oder PNG-Datei."
 
@@ -1835,11 +1835,11 @@ msgstr "Gewitter"
 msgid "Today"
 msgstr "Heute"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "Bing-Hintergrund von heute: %s"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Token saved. Copy it into the AP script config."
 msgstr "Token gespeichert. In die Konfiguration des AP-Skripts kopieren."
 
@@ -1851,7 +1851,7 @@ msgstr "Summen umfassen aktive OpenClash-Verbindungen für diesen Host; sie sink
 msgid "Traffic interface"
 msgstr "Schnittstelle für Datenverkehr"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Transparency of the login card background. 1 keeps the current glass look; 0 makes the card fully transparent so only the text and controls float over the background."
 msgstr "Transparenz des Hintergrunds der Anmeldekarte. 1 behält das aktuelle Glas-Aussehen; 0 macht die Karte vollständig transparent, sodass nur Text und Bedienelemente über dem Hintergrund schweben."
 
@@ -1859,7 +1859,7 @@ msgstr "Transparenz des Hintergrunds der Anmeldekarte. 1 behält das aktuelle Gl
 msgid "Tue"
 msgstr "Di"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Turn off"
 msgstr "Ausschalten"
 
@@ -1867,7 +1867,7 @@ msgstr "Ausschalten"
 msgid "TV"
 msgstr "TV"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Unable to access update state storage."
 msgstr "Auf den Update-Statusspeicher kann nicht zugegriffen werden."
 
@@ -1880,7 +1880,7 @@ msgid "Unhealthy"
 msgstr "Ungesund"
 
 #: htdocs/luci-static/prism/dashboard.js
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Unknown"
 msgstr "Unbekannt"
 
@@ -1899,27 +1899,27 @@ msgstr "Unbekanntes Gerät"
 msgid "Unmanaged"
 msgstr "Nicht verwaltet"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Unsupported file. Use a PNG, JPEG, WebP or GIF image."
 msgstr "Nicht unterstützte Datei. PNG-, JPEG-, WebP- oder GIF-Bild verwenden."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image."
 msgstr "Nicht unterstützte Datei. Verwenden Sie ein PNG-, JPEG-, WebP-, GIF- oder SVG-Bild."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Update complete. Reload this page to use the new version."
 msgstr "Update abgeschlossen. Laden Sie die Seite neu, um die neue Version zu verwenden."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Update failed."
 msgstr "Update fehlgeschlagen."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Update Prism"
 msgstr "Prism aktualisieren"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Updates"
 msgstr "Updates"
 
@@ -1929,15 +1929,15 @@ msgstr "Updates"
 msgid "Upload"
 msgstr "Upload"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Upload an image to use it as the login background."
 msgstr "Bild als Anmeldehintergrund hochladen."
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Upload image…"
 msgstr "Bild hochladen…"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Upload logo…"
 msgstr "Logo hochladen…"
 
@@ -1959,7 +1959,7 @@ msgstr "USB-Gerät"
 msgid "USB devices"
 msgstr "USB-Geräte"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Use Prism as the homepage"
 msgstr "Prism als Startseite verwenden"
 
@@ -1976,7 +1976,7 @@ msgstr "UV %d %s"
 msgid "UV index"
 msgstr "UV-Index"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Verifying update…"
 msgstr "Update wird geprüft…"
 
@@ -1992,7 +1992,7 @@ msgstr "Über %s"
 msgid "View devices"
 msgstr "Geräte anzeigen"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "View releases on GitHub"
 msgstr "Releases auf GitHub ansehen"
 
@@ -2032,7 +2032,7 @@ msgstr "Nur Wetter- & Umgebungsmodul (Direktverbindung)"
 msgid "Weather data"
 msgstr "Wetterdaten"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Weather location"
 msgstr "Wetterstandort"
 
@@ -2040,7 +2040,7 @@ msgstr "Wetterstandort"
 msgid "Weather location & daylight"
 msgstr "Wetterstandort & Tageslicht"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Weather location saved: %s"
 msgstr "Wetterstandort gespeichert: %s"
 
@@ -2068,7 +2068,7 @@ msgstr "Mi"
 msgid "West wind"
 msgstr "Westwind"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
 msgstr "Wo die Anmeldekarte auf der Anmeldeseite sitzt. Auf schmalen Bildschirmen bleibt sie immer zentriert."
 
@@ -2106,6 +2106,6 @@ msgstr "WLAN-Clients"
 msgid "Xiaomi smart home"
 msgstr "Xiaomi Smart Home"
 
-#: htdocs/luci-static/resources/view/system/prism-update.js
+#: htdocs/luci-static/resources/prism/settings.js
 msgid "You are using the latest version."
 msgstr "Sie verwenden die neueste Version."

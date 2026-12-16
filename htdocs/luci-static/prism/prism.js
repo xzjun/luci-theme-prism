@@ -58,24 +58,22 @@
 		} catch (e) { /* footer fallback still applies */ }
 	})();
 
-	/* Merged-page capsule fallback switcher. The dashboard ⇄ settings
-	 * pane switch lives in the view module, which browsers may keep
-	 * serving from cache across theme upgrades (see above) — on the
-	 * router the capsule flipped but the pane never followed, release
-	 * after release, and r16's capture-phase click fallback still did
-	 * not switch back on the device. So do not rely on the click
-	 * reaching a handler at all:
-	 *  - pointerdown (capture) switches, hit-tested by coordinates
-	 *    against the segment rects, so an overlay, a stray inert, or
-	 *    a click suppressor cannot eat it;
-	 *  - click (capture) switches too (keyboard activation);
-	 *  - a watchdog reconciles every 400 ms: whichever segment is
-	 *    marked active (or the #dashboard/#settings hash), the panes
-	 *    are forced to match, so anything that re-shows the outgoing
-	 *    pane or desyncs the state is corrected within a tick.
-	 * This file is loaded from the header with ?v=<theme version>, so
-	 * it is always the current release. Propagation is never stopped:
-	 * the view handler still runs and lazy-loads the settings pane. */
+	/* Merged-page capsule fallback switcher. Root cause of the
+	 * cannot-switch-back saga (r11-r17): the merged view loaded the
+	 * settings via L.require('view.system.prism-update'), and LuCI
+	 * auto-instantiates view.* modules over #view — so opening the
+	 * settings destroyed the dashboard pane, and switching back had
+	 * nothing to show. The settings now live in the plain resource
+	 * module prism.settings, which never touches #view. This
+	 * header-loaded fallback stays as belt and braces (it is always
+	 * the current release via ?v=<theme version>, even if a browser
+	 * serves a stale cached view JS): pointerdown (capture,
+	 * coordinate hit-tested, so an overlay/inert/click suppressor
+	 * cannot eat it) and click (capture, keyboard) apply the pane
+	 * state in place without stopping propagation — the view handler
+	 * still runs for the settings lazy-load and the slide animation —
+	 * and a 400 ms watchdog reconciles panes with the active
+	 * segment/hash. No reload: switching is in place again. */
 	(function capsuleFallback() {
 		function applyPane(key) {
 			const dash = document.getElementById('prism-dashboard');
@@ -107,6 +105,8 @@
 			return true;
 		}
 		function switchTo(key) {
+			/* in place: apply the pane state and the hash; the view
+			 * handler (not stopped) lazy-loads settings / animates */
 			if (!applyPane(key)) return;
 			try {
 				history.replaceState(null, '',
@@ -1877,7 +1877,7 @@
 		window.addEventListener('contextmenu', preventDefault, true);
 		return { cancel: () => finish(true) };
 	}
-	/* shared with the Prism panel settings drawer (prism-update view) */
+	/* shared with the Prism panel settings drawer (prism.settings) */
 	C._startSortableDrag = startSortableDrag;
 
 	/* Suppress only the click the drag itself produces. That click (if

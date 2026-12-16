@@ -751,7 +751,7 @@ test('opkg recognizes OpenWrt 23.05 SDK versions without -r prefix and compares 
 	}
 });
 
-test('settings view treats 23.05 SDK 1.1.8-1 as matching latest 1.1.8-r1', () => {
+test('settings module treats 23.05 SDK 1.1.8-1 as matching latest 1.1.8-r1', () => {
 	const nodes = [];
 	function E(tag, attrs = {}, children) {
 		const node = { tag, attrs, children, hidden: false, disabled: false, textContent: '', innerHTML: '' };
@@ -760,8 +760,8 @@ test('settings view treats 23.05 SDK 1.1.8-1 as matching latest 1.1.8-r1', () =>
 	}
 	const renderState = (data) => {
 		nodes.length = 0;
-		const subject = new Function('view', 'rpc', 'poll', 'ui', 'markdown', 'document', 'E', 'L', 'window', '_',
-			fs.readFileSync(path.join(__dirname, '..', 'htdocs/luci-static/resources/view/system/prism-update.js'), 'utf8'))(
+		const subject = new Function('baseclass', 'rpc', 'poll', 'ui', 'markdown', 'document', 'E', 'L', 'window', '_',
+			fs.readFileSync(path.join(__dirname, '..', 'htdocs/luci-static/resources/prism/settings.js'), 'utf8'))(
 			{ extend: v => v }, { declare: () => async () => data }, { add() {} }, {}, { render: s => s },
 			{ documentElement: { lang: 'en' }, querySelectorAll: () => [] }, E, { hasViewPermission: () => true }, {}, s => s);
 		subject.render(data);

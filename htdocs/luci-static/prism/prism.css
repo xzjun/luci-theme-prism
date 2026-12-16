@@ -252,6 +252,14 @@ form.inline { display: inline; margin: 0; }
 	--cb-side-dur: .36s;
 	--cb-side-ease: cubic-bezier(.32, .72, 0, 1);
 	--cb-side-anim: var(--cb-side-dur) var(--cb-side-ease);
+	/* one clock for the merged dashboard/settings switch: capsule
+	   thumb, segment label colour and the incoming pane (either
+	   page, either direction) all run on it, so nothing finishes
+	   before the rest. Slow on purpose — the .34s/.55s/.62s mix
+	   read as fast and out of step. */
+	--cb-merged-dur: .9s;
+	--cb-merged-ease: cubic-bezier(.32, .72, 0, 1);
+	--cb-merged-anim: var(--cb-merged-dur) var(--cb-merged-ease);
 
 
 	--cb-amb-1: rgba(79, 91, 234, .16);
@@ -1237,7 +1245,7 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 	backdrop-filter: blur(var(--cb-blur-seg)) saturate(var(--cb-sat-card));
 	box-shadow: var(--cb-seg-glass-shadow);
 	pointer-events: none;
-	transition: transform .38s cubic-bezier(.22, 1, .36, 1), width .38s cubic-bezier(.22, 1, .36, 1);
+	transition: transform var(--cb-merged-anim), width var(--cb-merged-anim);
 }
 /* first placement must not slide in from the track edge */
 .cb-merged-seg:not(.cb-merged-seg-ready) .cb-merged-seg-thumb { transition: none; }
@@ -1255,7 +1263,7 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 	font-weight: 550;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: color .25s ease;
+	transition: color var(--cb-merged-anim);
 }
 .cb-merged-seg-btn:hover { color: var(--cb-text); }
 .cb-merged-seg-btn-active {
@@ -1268,22 +1276,25 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 }
 
 /* merged Prism page: dashboard / theme-settings panes switched in place
-   by the two-segment capsule beside refresh (no tab bar). The incoming
-   pane slides in from the side switched towards — slide only, never an
-   opacity fade: the outgoing pane hides instantly, so fading in from
-   opacity 0 left a fully transparent moment showing the bare internal
-   background photo with no content on it. */
+   by the two-segment capsule beside refresh (no tab bar). Both pages
+   enter with the exact same motion — same direction, same distance,
+   same .9s clock as the capsule thumb (--cb-merged-anim) — whichever
+   way the switch goes, so the two pages read as one animation instead
+   of a left one and a right one. Slide only, never an opacity fade:
+   the outgoing pane hides instantly, so fading in left a transparent
+   moment with no content on it. No scale either: the panes differ in
+   height, so a scale made the taller page appear to move faster. */
 .cb-merged-pane[hidden], .prism-dashboard-page[hidden] { display: none !important; }
 @keyframes cb-merged-pane-in-right {
-	from { transform: translateX(18px) scale(.995); }
-	to { transform: translateX(0) scale(1); }
+	from { transform: translateY(28px); }
+	to { transform: translateY(0); }
 }
 @keyframes cb-merged-pane-in-left {
-	from { transform: translateX(-18px) scale(.995); }
-	to { transform: translateX(0) scale(1); }
+	from { transform: translateY(28px); }
+	to { transform: translateY(0); }
 }
-.cb-merged-pane-enter-right { animation: cb-merged-pane-in-right .34s cubic-bezier(.22, 1, .36, 1); }
-.cb-merged-pane-enter-left { animation: cb-merged-pane-in-left .34s cubic-bezier(.22, 1, .36, 1); }
+.cb-merged-pane-enter-right { animation: cb-merged-pane-in-right var(--cb-merged-anim); will-change: transform; }
+.cb-merged-pane-enter-left { animation: cb-merged-pane-in-left var(--cb-merged-anim); will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
 	.cb-merged-seg-btn, .cb-merged-seg-thumb { transition: none; }
 	.cb-merged-pane-enter-right, .cb-merged-pane-enter-left { animation: none; }

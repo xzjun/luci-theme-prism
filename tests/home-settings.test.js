@@ -66,8 +66,8 @@ function settings({ tree = menu({ dashboard: custom }), enabled = false, content
 			}
 		}
 	} : {};
-	const source = fs.readFileSync('htdocs/luci-static/resources/view/system/prism-update.js', 'utf8');
-	const subject = new Function('view', 'rpc', 'poll', 'ui', 'markdown', 'home', 'document', 'E', 'L', 'window', '_', source)(
+	const source = fs.readFileSync('htdocs/luci-static/resources/prism/settings.js', 'utf8');
+	const subject = new Function('baseclass', 'rpc', 'poll', 'ui', 'markdown', 'home', 'document', 'E', 'L', 'window', '_', source)(
 		{ extend: value => value }, { declare: spec => async (...args) => {
 			if (spec.method === 'status') return { default_home: enabled, content_width: contentWidth };
 			writes.push([spec.method, ...args]);

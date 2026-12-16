@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Renders view/system/prism-update.js with minimal LuCI stand-ins (E, rpc, poll …)
+<!-- Renders prism/settings.js with minimal LuCI stand-ins (E, rpc, poll …)
      for the browser tests; served from /src/ by tests/browser/preview.test.js. -->
 <html lang="zh-Hans">
 <head>
@@ -38,7 +38,7 @@ const data = {
 };
 const requests = [];
 const stubs = {
-	view: { extend: (o) => o }, rpc: { declare: ({ method }) => async (...args) => {
+	baseclass: { extend: (o) => o }, rpc: { declare: ({ method }) => async (...args) => {
 		requests.push({ method, args });
 		if (method === 'set_content_width') {
 			data.content_width = args[0] === 'full' ? 'full' : 'standard';
@@ -51,14 +51,14 @@ const stubs = {
 /* the real Markdown module, fed real bilingual release notes */
 const text = (url) => fetch(url).then((r) => r.text());
 Promise.all([
-	text('../../htdocs/luci-static/resources/view/system/prism-update.js'),
+	text('../../htdocs/luci-static/resources/prism/settings.js'),
 	text('../../htdocs/luci-static/resources/prism/markdown.js'),
 	text('../../docs/releases/v1.1.4.md')
 ]).then(([src, md, notes]) => {
 	const markdown = new Function('baseclass', md)({ extend: (o) => o });
 	data.notes = notes + '\n| Firmware | File |\n|---|---|\n| OpenWrt 24.10 | `luci-theme-prism_*_all.ipk` |\n\n```sh\nopkg install /tmp/luci-theme-prism.ipk\n```\n';
-	const v = new Function('view', 'rpc', 'poll', 'ui', 'request', 'markdown', 'E', 'L', '_', src)(
-		stubs.view, stubs.rpc, stubs.poll, stubs.ui, stubs.request, markdown, E, L, (s) => s);
+	const v = new Function('baseclass', 'rpc', 'poll', 'ui', 'request', 'markdown', 'E', 'L', '_', src)(
+		stubs.baseclass, stubs.rpc, stubs.poll, stubs.ui, stubs.request, markdown, E, L, (s) => s);
 	document.getElementById('view').appendChild(v.render(data));
 	document.body.dataset.ready = '1';
 });

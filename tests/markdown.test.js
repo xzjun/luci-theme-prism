@@ -92,14 +92,15 @@ test('status polling keeps the notes DOM, selection and scroll when content is u
 		};
 	}
 	let current = { current: '1.1.2-r1', notes: '# First', manager: 'apk' };
-	const subject = new Function('view', 'rpc', 'poll', 'ui', 'markdown', 'document', 'E', 'L', 'window', '_', fs.readFileSync('htdocs/luci-static/resources/view/system/prism-update.js', 'utf8'))(
-		baseclass, { declare: () => async () => current }, { add() {} }, {}, markdown,
+	let pollStatus;
+	const subject = new Function('baseclass', 'rpc', 'poll', 'ui', 'markdown', 'document', 'E', 'L', 'window', '_', fs.readFileSync('htdocs/luci-static/resources/prism/settings.js', 'utf8'))(
+		baseclass, { declare: () => async () => current }, { add(fn) { pollStatus = fn; } }, {}, markdown,
 		{ documentElement: { lang: 'zh' }, querySelectorAll: () => [] }, E, { hasViewPermission: () => true }, {}, s => s);
 	subject.render(current);
 	assert.equal(writes, 1);
-	await subject.pollStatus();
+	await pollStatus();
 	assert.equal(writes, 1);
 	current = { ...current, notes: '# Second' };
-	await subject.pollStatus();
+	await pollStatus();
 	assert.equal(writes, 2);
 });

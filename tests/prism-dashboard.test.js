@@ -51,8 +51,22 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 	assert.doesNotMatch(view, /cb-merged-tabs|cb-merged-tab/, 'merged page has no tab bar — capsule entry only');
 	assert.match(view, /onOpenSettings: \(\) => showPane\(activePane === 'settings' \? 'dashboard' : 'settings'\)/,
 		'capsule flips panes in place, no navigation');
-	assert.match(view, /L\.require\('view\.system\.prism-update'\)/,
-		'settings pane lazily loads the existing settings view');
+	assert.match(view, /L\.require\('prism\.settings'\)/,
+		'settings pane lazily loads the shared prism.settings module');
+	assert.doesNotMatch(view, /view\.system\.prism-update|new SettingsView/,
+		'never loads a view.* module into the merged page (LuCI would overwrite #view)');
+	assert.match(view, /isActive: \(\) => shell\.isConnected && activePane === 'settings'/,
+		'settings update poll pauses while the dashboard pane shows');
+	const settingsMod = read('htdocs/luci-static/resources/prism/settings.js');
+	assert.match(settingsMod, /'require baseclass';/,
+		'settings is a plain baseclass resource module, not a view');
+	assert.doesNotMatch(settingsMod, /'require view';|view\.extend/,
+		'settings module cannot be auto-instantiated over #view');
+	assert.match(settingsMod, /if \(!force && typeof isActive === 'function' && !isActive\(\)\) return;/,
+		'update-status poll skips while inactive');
+	const standalone = read('htdocs/luci-static/resources/view/system/prism-update.js');
+	assert.match(standalone, /'require prism\.settings as settings';[\s\S]*return settings\.render\(data\);/,
+		'standalone settings route forwards to the shared module');
 	assert.match(view, /'class': 'cb-merged-seg', 'role': 'tablist'/,
 		'shell-owned two-segment capsule beside refresh, no gear button');
 	assert.match(view, /\[ 'dashboard', 'settings' \]\.map\(\(key\) => \{[\s\S]{0,400}'click': \(\) => showPane\(key\)/,
@@ -80,6 +94,14 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'segment hit-tested by coordinates');
 	assert.match(prismJs, /watchdog: panes must always match[\s\S]{0,900}\}, 400\);/,
 		'watchdog reconciles panes with the active segment/hash');
+	/* r18: root cause was loading view.* settings over #view; with
+	 * prism.settings the switch is in place again, no reload */
+	assert.match(prismJs, /auto-instantiates view\.\* modules over #view/,
+		'fallback documents the view.* root cause');
+	assert.doesNotMatch(prismJs, /function switchTo[\s\S]{0,500}location\.reload/,
+		'capsule switch never reloads the page');
+	assert.match(prismJs, /function switchTo\(key\) \{[\s\S]{0,300}applyPane\(key\)/,
+		'pressing a segment applies the pane in place');
 	const shellCss = read('styles/03-shell.css');
 	assert.match(shellCss, /\.cb-merged-seg \{[\s\S]{0,200}border-radius: 999px;[\s\S]{0,80}background: var\(--cb-fill-2\);/,
 		'capsule track is a grey pill like the weather forecast tabs');
@@ -87,8 +109,8 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'capsule has a sliding white thumb');
 	assert.match(view, /btnRect\.left - segRect\.left - seg\.clientLeft/,
 		'thumb slides to the selected segment');
-	assert.match(shellCss, /\.cb-merged-seg-thumb \{[\s\S]{0,300}background: var\(--cb-seg-glass\);[\s\S]{0,300}transition: transform \.38s/,
-		'soft-glass thumb pill slides with a .38s ease');
+	assert.match(shellCss, /\.cb-merged-seg-thumb \{[\s\S]{0,300}background: var\(--cb-seg-glass\);[\s\S]{0,300}transition: transform var\(--cb-merged-anim\), width var\(--cb-merged-anim\)/,
+		'soft-glass thumb pill slides on the shared merged-switch clock');
 	assert.match(shellCss, /\.cb-toolbar > \.cb-github \{ order: 5; \}/,
 		'GitHub icon sits at the far right of the toolbar');
 	assert.match(read('htdocs/luci-static/prism/prism.js'),
@@ -206,7 +228,7 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'light recessed tray shadow stays soft');
 	assert.match(shellCss, /--cb-side-inset: inset 0 1px 0 rgba\(255, 255, 255, \.05\), inset 0 9px 16px -13px rgba\(0, 0, 0, \.38\);/,
 		'dark recessed tray shadow stays soft');
-	const settingsJs = read('htdocs/luci-static/resources/view/system/prism-update.js');
+	const settingsJs = read('htdocs/luci-static/resources/prism/settings.js');
 	assert.doesNotMatch(settingsJs, /internalBgSection|internalOpacitySection|set_internal_background/,
 		'settings page has no internal-background rows');
 	assert.match(shellCss, /--cb-nav-fg: #000000;/, 'light sidebar type is pure black');
@@ -274,10 +296,18 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'morph drops only backdrop blur: solid surfaces / removed shadows brightened the page for 360ms');
 	assert.match(prismJsBrand, /remove\('cb-side-animating'\), 375\)/,
 		'blur returns as the morph lands, not as a delayed brightness flash');
-	assert.match(shellCss, /@keyframes cb-merged-pane-in-right/,
-		'settings pane eases in from the right');
-	assert.match(shellCss, /@keyframes cb-merged-pane-in-left/,
-		'dashboard pane eases back in from the left');
+	assert.match(shellCss, /--cb-merged-dur: \.9s;/,
+		'merged switch runs on one slow .9s clock');
+	assert.match(shellCss, /@keyframes cb-merged-pane-in-right \{\s*from \{ transform: translateY\(28px\); \}/,
+		'settings pane rises in with the shared motion');
+	assert.match(shellCss, /@keyframes cb-merged-pane-in-left \{\s*from \{ transform: translateY\(28px\); \}/,
+		'dashboard pane rises in with the exact same motion, not a mirrored one');
+	assert.match(shellCss, /\.cb-merged-pane-enter-right \{ animation: cb-merged-pane-in-right var\(--cb-merged-anim\);/,
+		'settings enter animation uses the shared clock');
+	assert.match(shellCss, /\.cb-merged-pane-enter-left \{ animation: cb-merged-pane-in-left var\(--cb-merged-anim\);/,
+		'dashboard enter animation uses the shared clock');
+	assert.doesNotMatch(shellCss, /@keyframes cb-merged-pane-in-(?:right|left) \{[^}]*scale/,
+		'no scale: pane heights differ, so scale made one page look faster');
 	assert.doesNotMatch(shellCss, /@keyframes cb-merged-pane-in-(?:right|left) \{[^}]*opacity/,
 		'pane switch never fades through transparent (bare background flash)');
 	assert.match(view, /cb-merged-pane-enter-right/,
@@ -699,7 +729,7 @@ test('overview keeps only the stock detailed status; no old panel mounts there',
 		'menu-prism must not mount the old dashboard panel on any page');
 	assert.match(source, /status\/prism-dashboard/,
 		'default home / logo target the Prism dashboard page');
-	const settings = read('htdocs/luci-static/resources/view/system/prism-update.js');
+	const settings = read('htdocs/luci-static/resources/prism/settings.js');
 	assert.doesNotMatch(settings, /dashboardSection|Customize on Overview/,
 		'settings no longer offers the removed overview panel layout');
 });
@@ -1057,7 +1087,7 @@ test('module switches/order: shared panel drawer, dashboard toolbar + settings e
 		'button sits beside the refresh indicator');
 	assert.match(dash, /openPanelSettings\(btn, \{[\s\S]*?applyModuleLayout\(\)/,
 		'drawer changes repaint the dashboard layout live');
-	const settings = read('htdocs/luci-static/resources/view/system/prism-update.js');
+	const settings = read('htdocs/luci-static/resources/prism/settings.js');
 	assert.match(settings, /dashboardModulesSection\(\)/,
 		'settings page renders the module switches/order section');
 	assert.match(settings, /group\(tr\('Customize'\), \[dashboardModulesSection\(\), apReportSection\(data\)\]\)/,
