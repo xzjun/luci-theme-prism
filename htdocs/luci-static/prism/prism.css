@@ -1050,15 +1050,39 @@ html.cb-side-animating .cb-sidebar * {
 	-webkit-backdrop-filter: none !important;
 	backdrop-filter: none !important;
 }
-html.cb-side-animating .cb-main * { animation-play-state: paused !important; }
-/* off-screen cards skip paint entirely while the column slides;
-   intrinsic size auto remembers each card's real height, so the
-   scrollbar does not jump when the morph settles */
-html.cb-side-animating .cb-main .pd-card,
-html.cb-side-animating .cb-main .cb-card {
-	content-visibility: auto;
-	contain-intrinsic-size: auto 320px;
+/* …but the sticky toolbar is the one surface scrolled content
+   passes UNDER: dropping its blur leaves its translucent background
+   see-through, so dashboard text reads sharp through the bar for
+   the whole morph (on-device video, 2026-12-18). One 52px bar
+   re-blurring is cheap next to every glass card; keep its blur.
+   The capsules INSIDE the bar need the same exemption: their
+   selected segments are translucent soft glass (breadcrumb current
+   segment, Prism capsule thumb, language thumb), so the blanket
+   drop above let the blue weather card show through them and every
+   capsule visibly flashed lighter for the morph, then snapped dark
+   again when it settled (on-device screenshots, 2026-12-18). The
+   appearance capsule's thumb is a ::before, which the universal
+   drop never matched, so it keeps its blur on its own. */
+html.cb-side-animating .cb-toolbar {
+	-webkit-backdrop-filter: saturate(var(--cb-sat-bar)) blur(var(--cb-blur-bar)) !important;
+	backdrop-filter: saturate(var(--cb-sat-bar)) blur(var(--cb-blur-bar)) !important;
 }
+html.cb-side-animating .cb-toolbar .cb-crumb-current,
+html.cb-side-animating .cb-toolbar .cb-merged-seg-thumb,
+html.cb-side-animating .cb-toolbar .cb-lang-flag-thumb {
+	-webkit-backdrop-filter: blur(var(--cb-blur-seg)) saturate(var(--cb-sat-card)) !important;
+	backdrop-filter: blur(var(--cb-blur-seg)) saturate(var(--cb-sat-card)) !important;
+}
+html.cb-side-animating .cb-main * { animation-play-state: paused !important; }
+/* Do NOT content-visibility:auto the cards for the morph: skipped
+   off-screen cards take the contain-intrinsic-size placeholder
+   height instead of their real one, so everything below them
+   shifts mid-morph and scroll anchoring then compensates by
+   moving scrollY — and the compensation does not reverse on the
+   way back, so every collapse/expand round trip left the page
+   ~260px further from where it started (on-device, 2026-12-18).
+   The blur drop above is the frame saver; cards keep real heights
+   and the visible content stays exactly where it was. */
 /* inner module transitions (bars, rings, capsule thumbs) would lag
    behind the width morph and keep chasing it after it settles; freeze
    them for the morph so every module moves on the one clock. The

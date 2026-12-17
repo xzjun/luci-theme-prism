@@ -171,6 +171,18 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 	assert.match(read('htdocs/luci-static/prism/prism.js'),
 		/btn\.addEventListener\('click', \(\) => \{ select\(i\); go\(o\.code, 400\); \}\);/,
 		'flag capsule lets the thumb finish sliding before the words swap');
+	/* phone widths hide the capsule; the mini button is the only
+	   language control there. Capturing "the other language" once
+	   at render made zh→en work and then stranded the page in
+	   English (every later tap re-requested English, a no-op) —
+	   the iOS switch-back bug. The target must be resolved from
+	   the live current value at click time, and the capsule thumb
+	   must follow so a resize/rotate shows the right segment. */
+	assert.match(prismJs,
+		/mini\.addEventListener\('click', \(\) => \{\s*\n\s*const target = ordered\.find\(\(o\) => o\.code !== currentValue\);\s*\n\s*if \(!target\) return;\s*\n\s*select\(ordered\.indexOf\(target\)\);\s*\n\s*go\(target\.code\);\s*\n\s*\}\);/,
+		'mini language button resolves its target at click time, never a render-time capture');
+	assert.doesNotMatch(prismJs, /go\(other\.code\)/,
+		'mini language button never re-requests the render-time other language');
 	/* seamless switch: no page reload — catalogues load in parallel
 	   with the thumb slide, then every word swaps in place and the
 	   dictionaries mutate in place so later polls render in the new
@@ -553,6 +565,18 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'2s repaint defers while the sidebar morphs');
 	assert.match(shellCss, /html\.cb-side-animating[\s\S]{0,400}backdrop-filter: none !important;/,
 		'backdrop blur drops during the collapse morph so it does not stutter');
+	assert.match(shellCss, /html\.cb-side-animating \.cb-toolbar \{\s*-webkit-backdrop-filter: saturate\(var\(--cb-sat-bar\)\) blur\(var\(--cb-blur-bar\)\) !important;/,
+		'sticky toolbar keeps its blur during the morph: scrolled text must not read sharp through the bar');
+	assert.match(shellCss, /html\.cb-side-animating \.cb-toolbar \.cb-crumb-current,\s*html\.cb-side-animating \.cb-toolbar \.cb-merged-seg-thumb,\s*html\.cb-side-animating \.cb-toolbar \.cb-lang-flag-thumb \{\s*-webkit-backdrop-filter: blur\(var\(--cb-blur-seg\)\) saturate\(var\(--cb-sat-card\)\) !important;/,
+		'toolbar capsule glass segments keep their blur during the morph: dropping it flashed every capsule lighter against the weather card');
+	assert.doesNotMatch(shellCss, /^\s*(?:content-visibility|contain-intrinsic-size)\s*:/m,
+		'no content-visibility placeholder heights during the morph: they shifted the page and scroll anchoring drifted it further every round trip');
+	assert.match(prismJsBrand, /if \(changed && desktop\) keepSideAnchor\(\);/,
+		'sidebar toggle anchors the visible card before the width morph');
+	assert.match(prismJsBrand, /const anchorTop = anchor\.getBoundingClientRect\(\)\.top;[\s\S]{0,900}window\.scrollBy\(0, delta\)/,
+		'anchor hold compensates scrollY so the page stays where it was in both states');
+	assert.match(prismJsBrand, /window\.addEventListener\('wheel', cleanup/,
+		'user scroll intent cancels the anchor hold instead of fighting it');
 	assert.match(prismJsBrand, /cb-side-animating/,
 		'sidebar toggle flags the morph for the blur drop');
 	assert.doesNotMatch(shellCss, /html\.cb-side-animating[^{]*\{[^}]*(?:--cb-glass-solid|--cb-card-solid|box-shadow: none|text-shadow: none)/,

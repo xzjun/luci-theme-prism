@@ -921,6 +921,80 @@
 
 	/* Collapsed sidebar (icon rail) — class on <html> so it applies before first paint */
 	let sideAnimTimer = 0;
+	/* Keep the page where it is across the morph: the main column
+	 * changes width, so modules above the viewport can change height
+	 * (wrapped rows, stacked grids) and the visible content would
+	 * land somewhere else — differently in each state, so toggling
+	 * back and forth never returned to the same place. Anchor on
+	 * the first card under the toolbar and compensate scrollY frame
+	 * by frame until the morph and the deferred dashboard repaint /
+	 * topology redraw have settled. Any real scroll intent from the
+	 * user cancels the hold immediately. */
+	let sideAnchorCleanup = null;
+	const keepSideAnchor = () => {
+		if (sideAnchorCleanup) sideAnchorCleanup();
+		if (window.scrollY <= 0) return;
+		const toolbar = document.querySelector('.cb-toolbar');
+		const anchorLine = (toolbar ? toolbar.getBoundingClientRect().bottom : 0) + 4;
+		let anchor = null;
+		const cards = document.querySelectorAll('.cb-main .pd-card, .cb-main .cb-card');
+		for (let i = 0; i < cards.length; i++) {
+			const r = cards[i].getBoundingClientRect();
+			/* the card actually sitting under the toolbar, not the
+			 * tail of the one above it */
+			if (r.top <= anchorLine + 24 && r.bottom > anchorLine + 24) { anchor = cards[i]; break; }
+			if (!anchor && r.bottom > anchorLine && r.top < window.innerHeight) anchor = cards[i];
+		}
+		if (!anchor) {
+			const main = document.querySelector('.cb-main');
+			if (main && document.elementFromPoint) {
+				const mr = main.getBoundingClientRect();
+				let el = document.elementFromPoint(
+					Math.min(window.innerWidth - 8, mr.left + Math.min(240, mr.width / 2)),
+					Math.min(window.innerHeight - 8, anchorLine + 24));
+				while (el && el !== main && el.parentElement &&
+					el.parentElement !== main &&
+					el.parentElement.id !== 'view' &&
+					el.parentElement.id !== 'maincontent')
+					el = el.parentElement;
+				if (el && el !== main && !(el.classList && el.classList.contains('cb-toolbar')))
+					anchor = el;
+			}
+		}
+		if (!anchor) return;
+		const anchorTop = anchor.getBoundingClientRect().top;
+		let raf = 0, done = false;
+		const cleanup = () => {
+			if (done) return;
+			done = true;
+			if (raf) cancelAnimationFrame(raf);
+			window.removeEventListener('wheel', cleanup);
+			window.removeEventListener('touchmove', cleanup);
+			window.removeEventListener('pointerdown', cleanup);
+			window.removeEventListener('keydown', onKey);
+			if (sideAnchorCleanup === cleanup) sideAnchorCleanup = null;
+		};
+		const onKey = (e) => {
+			if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].indexOf(e.key) >= 0)
+				cleanup();
+		};
+		sideAnchorCleanup = cleanup;
+		const until = Date.now() + 900;
+		const step = () => {
+			if (done) return;
+			if (anchor.isConnected) {
+				const delta = anchor.getBoundingClientRect().top - anchorTop;
+				if (Math.abs(delta) > 0.5) window.scrollBy(0, delta);
+			}
+			if (Date.now() < until) raf = requestAnimationFrame(step);
+			else cleanup();
+		};
+		window.addEventListener('wheel', cleanup, { passive: true });
+		window.addEventListener('touchmove', cleanup, { passive: true });
+		window.addEventListener('pointerdown', cleanup, { passive: true });
+		window.addEventListener('keydown', onKey);
+		raf = requestAnimationFrame(step);
+	};
 	C.sidebar = {
 		collapsed() { return rootEl.classList.contains('cb-collapsed'); },
 		set(on) {
@@ -930,6 +1004,7 @@
 			const changed = rootEl.classList.contains('cb-collapsed') !== !!on;
 			const desktop = !window.matchMedia || window.matchMedia('(min-width: 1024px)').matches;
 			const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+			if (changed && desktop) keepSideAnchor();
 			if (changed && desktop && !reduced) {
 				rootEl.classList.add('cb-side-animating');
 				if (sideAnimTimer) clearTimeout(sideAnimTimer);
@@ -1993,9 +2068,20 @@
 			};
 			select(ordered.indexOf(active));
 			reset = () => select(ordered.indexOf(active));
-			const other = ordered.find((o) => o !== active);
 			mini.title += ' · ' + t('click to switch');
-			mini.addEventListener('click', () => go(other.code));
+			/* phone widths hide the capsule, so this mini button is
+			 * the only language control there. Its target must be
+			 * resolved at click time from the live current value:
+			 * capturing "the other language" once at render meant
+			 * zh→en worked, then every later tap re-requested
+			 * English (a no-op in go()) and Chinese was unreachable
+			 * until a reload — the iOS switch-back bug. */
+			mini.addEventListener('click', () => {
+				const target = ordered.find((o) => o.code !== currentValue);
+				if (!target) return;
+				select(ordered.indexOf(target));
+				go(target.code);
+			});
 			wrap.appendChild(capsule);
 		}
 		else {
