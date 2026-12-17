@@ -180,11 +180,45 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		/Promise\.all\(\[ persist, slide, loadLanguageCatalogues\(effective\) \]\)[\s\S]{0,200}applyLanguageInPlace\(effective, results\[2\]\);/,
 		'language switch swaps in place after the slide, never reloads');
 	assert.match(prismJs,
-		/loadLanguageCatalogues[\s\S]{0,1200}admin', 'translations', code/,
+		/loadLanguageCatalogues[\s\S]{0,1600}admin', 'translations', luciCode/,
 		'LuCI catalogue is fetched from admin/translations for the target language');
+	/* LuCI streams window.TR={"hash":"…",}; with a trailing comma
+	   JSON.parse rejects — that broke switching back to Chinese
+	   (English fetches no catalogue) while zh→en worked. The UCI
+	   code zh_Hans must also be hyphenated to zh-Hans, the form
+	   the dispatcher loads catalogues by. */
+	assert.match(prismJs,
+		/\.replace\(\/,\\s\*}\$\/, '\}'\)\)/,
+		'catalogue parser strips the LuCI trailing comma before JSON.parse');
+	assert.match(prismJs,
+		/const luciCode = String\(code\)\.replace\(\/_\/g, '-'\)/,
+		'LuCI catalogue code is hyphenated like dispatcher.lang (zh_Hans → zh-Hans)');
+	assert.match(prismJs,
+		/\}\)\.catch\(async \(err\) => \{[\s\S]{0,600}try \{ await persist; \}/,
+		'catalogue failure waits for the UCI write before deciding on the reload fallback');
 	assert.match(prismJs,
 		/livePrismDict = mutateDict\(C\.I18N, cats\.prism\);[\s\S]{0,200}liveLuciDict = mutateDict\(window\.TR, cats\.luci\);/,
 		'dictionaries mutate in place so later renders follow the new language');
+	/* LuCI catalogue keys are hashes of the source strings, not
+	   the strings themselves: the text map must never fall back
+	   to the key (that printed raw hashes like 25285c6f all over
+	   the sidebar in English), and menu titles are recomputed
+	   from their English source titles after the switch */
+	assert.match(prismJs,
+		/add\(srcPrism, dstPrism, true\);\s*\n\s*add\(srcLuci, dstLuci, false\);/,
+		'only Prism keys may fall back to the key itself, LuCI hash keys never do');
+	assert.match(prismJs,
+		/const s = \(src && typeof src\[key\] === 'string' && src\[key\]\) \? src\[key\]\s*\n\s*: \(keyIsSource \? key : null\);/,
+		'a missing LuCI entry maps to nothing, never to its hash');
+	assert.match(prismJs,
+		/if \(C\._navModel && typeof C\.renderNav === 'function'\)\s*\n\s*C\.renderNav\(C\._navModel\);[\s\S]{0,160}C\.setTitle\(C\._titleParts\);/,
+		'sidebar and breadcrumb re-render from source titles after a language switch');
+	assert.match(read('htdocs/luci-static/resources/menu-prism.js'),
+		/sourceTitle: ch\.title,[\s\S]{0,1200}sourceTitle: cat\.title,/,
+		'menu model carries English source titles for language re-renders');
+	assert.match(read('htdocs/luci-static/prism/dashboard.js'),
+		/document\.addEventListener\('prism:languagechange', function \(\) \{\s*\n\s*if \(!state\.destroyed\) paintWeather\(\);\s*\n\s*\}\);/,
+		'weather card repaints in the new language without a refetch');
 	assert.match(prismJs,
 		/if \(persisted\) \{[\s\S]{0,500}sessionStore\.set\('prism\.langSwitch', '1'\);\s*\n\s*window\.location\.reload\(\);/,
 		'only a catalogue failure after persisting falls back to the marked reload');

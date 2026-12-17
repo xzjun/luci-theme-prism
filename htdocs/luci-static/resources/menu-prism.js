@@ -254,6 +254,10 @@ return baseclass.extend({
 			const children = ui.menu.getChildren(cat).map((ch) => ({
 				name: ch.name,
 				title: C.t(_(ch.title)),
+				/* English source title: prism.js recomputes the
+				   display title from it after a language switch,
+				   since LuCI catalogue keys are hashes */
+				sourceTitle: ch.title,
 				path: root.name + '/' + cat.name + '/' + ch.name,
 				url: L.url(root.name, cat.name, ch.name)
 			}));
@@ -270,6 +274,7 @@ return baseclass.extend({
 			return {
 				name: cat.name,
 				title: _(cat.title),
+				sourceTitle: cat.title,
 				path: root.name + '/' + cat.name,
 				url: L.url(root.name, cat.name),
 				children: children
@@ -349,7 +354,7 @@ return baseclass.extend({
 		const dp = L.env.dispatchpath;
 		const cat = known[dp.slice(0, 2).join('/')];
 		const page = dp.length >= 3 ? known[dp.slice(0, 3).join('/')] : null;
-		C.setTitle([cat && cat.title, page && page.title]);
+		C.setTitle([cat, page]);
 
 		/* third level and below → segmented tab bar */
 		if (dp.length >= 3) {
@@ -358,8 +363,19 @@ return baseclass.extend({
 				node = node.children[dp[i]];
 				url = url + (url ? '/' : '') + dp[i];
 			}
-			if (node)
+			if (node) {
 				this.renderTabMenu(node, url);
+				/* tab titles are LuCI source strings too: repaint
+				   them against the new TR table on language switch */
+				if (!this._tabLangBound && typeof document.addEventListener === 'function') {
+					this._tabLangBound = true;
+					document.addEventListener('prism:languagechange', () => {
+						const container = document.querySelector('#tabmenu');
+						if (container) container.innerHTML = '';
+						this.renderTabMenu(node, url);
+					});
+				}
+			}
 		}
 
 		/* Status → Overview is the stock LuCI detailed-status page only:

@@ -280,6 +280,24 @@
 	};
 	const t = C.t;
 
+	/* Menu node display title, recomputed from the English source
+	 * title every render: LuCI's _() resolves it through the live
+	 * TR table, so re-rendering the nav after an in-place language
+	 * switch yields the new language. Translating the already
+	 * rendered text instead is impossible for LuCI strings — its
+	 * catalogue keys are hashes, with no way back to the source. */
+	function menuDisplayTitle(node) {
+		if (!node) return '';
+		if (typeof node === 'string') return node;
+		const source = node.sourceTitle || node.title || '';
+		let out = source;
+		if (typeof window._ === 'function') {
+			try { out = window._(source) || source; } catch (e) { out = source; }
+		}
+		return t(out);
+	}
+	C.menuDisplayTitle = menuDisplayTitle;
+
 	/* ------------------------------------------------------------------
 	 * Helpers
 	 * ------------------------------------------------------------------ */
@@ -1389,7 +1407,16 @@
 			: String(text || '').indexOf('{');
 		const end = String(text || '').lastIndexOf('}');
 		if (start < 0 || end <= start) throw new Error('catalogue parse failed');
-		const dict = JSON.parse(String(text).slice(start, end + 1));
+		/* LuCI's translations endpoint streams entries as
+		 * window.TR={"hash":"…",…,"hash":"…",}; — a trailing
+		 * comma before the closing brace, which JSON.parse
+		 * rejects. That made every switch *to* a non-English
+		 * language fail (English fetches no catalogue), so
+		 * Chinese could switch to English but never back.
+		 * Strip only that final comma; commas inside string
+		 * values are untouched. */
+		const dict = JSON.parse(String(text).slice(start, end + 1)
+			.replace(/,\s*}$/, '}'));
 		if (!dict || typeof dict !== 'object' || Array.isArray(dict))
 			throw new Error('catalogue parse failed');
 		return dict;
@@ -1416,13 +1443,18 @@
 			? Promise.resolve({})
 			: fetchCatalogue(BASE + 'i18n/' + prismCodes[i] + '.js?v=' +
 				encodeURIComponent(C.version)).catch(() => loadPrism(i + 1));
+		/* UCI stores zh_Hans, but the dispatcher (and the
+		 * catalogue files it loads) spell it zh-Hans — the
+		 * header requests translations/<dispatcher.lang> in
+		 * that hyphenated form, so mirror it here */
+		const luciCode = String(code).replace(/_/g, '-');
 		let luciUrl = null;
 		if (window.L && typeof window.L.url === 'function') {
-			try { luciUrl = window.L.url('admin', 'translations', code); } catch (e) { /* derive below */ }
+			try { luciUrl = window.L.url('admin', 'translations', luciCode); } catch (e) { /* derive below */ }
 		}
 		if (!luciUrl)
 			luciUrl = window.location.pathname.replace(/\/admin(?:\/.*)?$/,
-				'/admin/translations/' + encodeURIComponent(code));
+				'/admin/translations/' + encodeURIComponent(luciCode));
 		return Promise.all([ loadPrism(0), fetchCatalogue(luciUrl) ])
 			.then(([ prism, luci ]) => {
 				if (!Object.keys(luci).length)
@@ -1435,11 +1467,21 @@
 		const exact = new Map();
 		const patterns = [];
 		const phrases = [];
-		const add = (src, dst) => {
+		const add = (src, dst, keyIsSource) => {
 			const keys = new Set(Object.keys(src || {}).concat(Object.keys(dst || {})));
 			keys.forEach((key) => {
-				const s = (src && typeof src[key] === 'string' && src[key]) ? src[key] : key;
-				const t = (dst && typeof dst[key] === 'string' && dst[key]) ? dst[key] : key;
+				/* Prism keys are the English source strings, so a
+				 * missing entry means "the key itself". LuCI keys
+				 * are hashes of the source ("25285c6f" -> 状态):
+				 * falling back to the key printed raw hashes all
+				 * over the sidebar when switching to English
+				 * (whose LuCI catalogue is empty). For LuCI only
+				 * map entries present on both sides; menu titles
+				 * are re-rendered from their source strings. */
+				const s = (src && typeof src[key] === 'string' && src[key]) ? src[key]
+					: (keyIsSource ? key : null);
+				const t = (dst && typeof dst[key] === 'string' && dst[key]) ? dst[key]
+					: (keyIsSource ? key : null);
 				if (!s || !t || s === t) return;
 				if (/%[sd]/.test(s)) {
 					const parts = s.split(/%[sd]/);
@@ -1464,8 +1506,8 @@
 				}
 			});
 		};
-		add(srcPrism, dstPrism);
-		add(srcLuci, dstLuci);
+		add(srcPrism, dstPrism, true);
+		add(srcLuci, dstLuci, false);
 		phrases.sort((a, b) => b[0].length - a[0].length);
 		patterns.sort((a, b) => b.probe.length - a.probe.length);
 		return { exact: exact, patterns: patterns, phrases: phrases.slice(0, 1600) };
@@ -1625,6 +1667,22 @@
 		if (seg)
 			seg.setAttribute('aria-label',
 				t('Prism Dashboard') + ' / ' + t('Prism Theme Settings'));
+		/* sidebar + breadcrumb titles come from LuCI source
+		 * strings, which the text map cannot reach (hash keys):
+		 * re-render them against the mutated TR table instead.
+		 * Open groups and nav scroll are restored by renderNav. */
+		if (C._navModel && typeof C.renderNav === 'function')
+			C.renderNav(C._navModel);
+		if (C._titleParts && typeof C.setTitle === 'function')
+			C.setTitle(C._titleParts);
+		/* LuCI's poll indicator label is a LuCI string the text
+		 * map cannot reach; it self-heals on the next poll tick,
+		 * but in English set it now so no stale Chinese (and
+		 * never a hash) sits in the green capsule meanwhile */
+		const pollInd = document.querySelector('[data-indicator="poll-status"]');
+		if (pollInd && C.lang === 'en')
+			pollInd.textContent = pollInd.getAttribute('data-style') === 'active'
+				? 'Refreshing' : 'Auto Refresh';
 		watchLanguageDom();
 		/* label widths just changed: let thumbs re-measure in the
 		 * same frame instead of keeping the old language's width */
@@ -1680,7 +1738,15 @@
 						document.documentElement.classList.remove('cb-lang-switching');
 						wrap.classList.remove('busy');
 					}));
-				}).catch((err) => {
+				}).catch(async (err) => {
+					/* the catalogue fetch can fail before the UCI
+					 * write lands; wait for it to settle so the
+					 * fallback decision sees the real outcome —
+					 * otherwise a saved language was abandoned
+					 * in the old language with no reload */
+					if (!persisted) {
+						try { await persist; } catch (e) { /* reported below */ }
+					}
 					if (persisted) {
 						/* the language is already saved; only the
 						 * in-place catalogue load failed, so fall
@@ -2006,7 +2072,7 @@
 			const cIcon = CATEGORY_ICON[c.name] || pageIcon(c.name);
 			known[c.path] = Object.assign({ icon: cIcon, catTitle: '' }, c);
 			(c.children || []).forEach((ch) => {
-				known[ch.path] = Object.assign({ icon: pageIcon(ch.name, c.name), catTitle: c.title }, ch);
+				known[ch.path] = Object.assign({ icon: pageIcon(ch.name, c.name), catTitle: menuDisplayTitle(c) }, ch);
 			});
 		});
 		return known;
@@ -2567,7 +2633,7 @@
 					seenFull[resolved.path] = true;
 					items.push({
 						rel: rel,
-						title: resolved.builtin ? t(resolved.builtin.title) : resolved.node.title,
+						title: resolved.builtin ? t(resolved.builtin.title) : menuDisplayTitle(resolved.node),
 						icon: resolved.builtin ? resolved.builtin.icon : resolved.node.icon,
 						path: resolved.path
 					});
@@ -2630,7 +2696,7 @@
 				if (cat.name === 'logout') return;
 				const catIcon = CATEGORY_ICON[cat.name] || pageIcon(cat.name);
 				if (!cat.children.length) {
-					nav.appendChild(link(cat.title, catIcon, cat.url, isActive(cat.path)));
+					nav.appendChild(link(menuDisplayTitle(cat), catIcon, cat.url, isActive(cat.path)));
 					return;
 				}
 				const on = isActive(cat.path);
@@ -2638,18 +2704,18 @@
 				const grp = h('div', { class: 'cb-nav-group' + (open ? ' open' : '') + (on ? ' active' : '') });
 				const head = h('button', { type: 'button', class: 'cb-nav-head', 'aria-expanded': open ? 'true' : 'false', 'aria-haspopup': 'menu' }, [
 					h('span', { class: 'cb-nav-ico', html: icon(catIcon) }),
-					h('span', { class: 'cb-nav-label', text: cat.title }),
+					h('span', { class: 'cb-nav-label', text: menuDisplayTitle(cat) }),
 					h('span', { class: 'cb-chev', html: icon('chevron') })
 				]);
-				const subs = cat.children.map((ch) => ({ title: ch.title, url: ch.url, icon: pageIcon(ch.name, cat.name), active: isActive(ch.path) }));
+				const subs = cat.children.map((ch) => ({ title: menuDisplayTitle(ch), url: ch.url, icon: pageIcon(ch.name, cat.name), active: isActive(ch.path) }));
 
 				head.addEventListener('click', (e) => {
 					if (railActive()) {
 						/* keyboard: move into the sub-menu; touch: toggle it; mouse: open the current/first page */
-						if (e.detail === 0) showFlyout(head, cat.title, subs, true);
+						if (e.detail === 0) showFlyout(head, menuDisplayTitle(cat), subs, true);
 						else if (lastPointer !== 'mouse') {
 							if (flyOpenFor(head)) hideFlyout(true);
-							else showFlyout(head, cat.title, subs);
+							else showFlyout(head, menuDisplayTitle(cat), subs);
 						}
 						else if (subs.length) window.location.href = (subs.find((s) => s.active) || subs[0]).url;
 						return;
@@ -2661,7 +2727,7 @@
 					openSet[cat.name] = now;
 					store.set('carbon.open', JSON.stringify(openSet));
 				});
-				bindFlyout(head, cat.title, subs);
+				bindFlyout(head, menuDisplayTitle(cat), subs);
 
 				const inner = h('div', { class: 'cb-nav-sub' });
 				subs.forEach((s) => {
@@ -2820,7 +2886,7 @@
 			if (resolved) {
 				return {
 					installed: true,
-					title: resolved.builtin ? t(resolved.builtin.title) : resolved.node.title,
+					title: resolved.builtin ? t(resolved.builtin.title) : menuDisplayTitle(resolved.node),
 					sub: resolved.builtin ? '' : (resolved.node.catTitle || ''),
 					icon: resolved.builtin ? resolved.builtin.icon : resolved.node.icon,
 					color: menuColor(resolved.rel)
@@ -3714,11 +3780,14 @@
 		if (!el) return;
 		parts = (parts || []).filter(Boolean);
 		if (!parts.length) return;
+		/* keep the source nodes so an in-place language switch can
+		 * recompute the breadcrumb from English source titles */
+		C._titleParts = parts;
 		el.innerHTML = '';
 		const capsule = h('span', { class: 'cb-crumb-capsule' });
 		parts.forEach((p, i) => {
 			if (i) capsule.appendChild(h('span', { class: 'cb-crumb-sep', html: icon('chevron') }));
-			capsule.appendChild(h('span', { class: i < parts.length - 1 ? 'cb-crumb' : 'cb-crumb-current', text: p }));
+			capsule.appendChild(h('span', { class: i < parts.length - 1 ? 'cb-crumb' : 'cb-crumb-current', text: menuDisplayTitle(p) }));
 		});
 		el.appendChild(capsule);
 	};

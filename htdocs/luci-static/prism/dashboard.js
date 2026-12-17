@@ -181,10 +181,15 @@
 		});
 	}
 
-	/* Skip DOM rebuilds when nothing visible changed (keeps hover alive). */
+	/* Skip DOM rebuilds when nothing visible changed (keeps hover alive).
+	 * The language is part of the signature: after an in-place
+	 * language switch the data is identical but every label must
+	 * be rebuilt in the new language on the next poll. */
 	function sigChanged(el, sig) {
-		if (el._pdSig === sig) return false;
-		el._pdSig = sig;
+		var lang = (window.Carbon && window.Carbon.lang) || '';
+		var full = lang + '\u0000' + sig;
+		if (el._pdSig === full) return false;
+		el._pdSig = full;
 		return true;
 	}
 
@@ -2670,6 +2675,12 @@
 		var weatherBody = h('div', { class: 'pd-weather-body' });
 		weatherCard.body.appendChild(weatherBody);
 		root.appendChild(weatherCard.el);
+		/* in-place language switch: repaint the weather card from
+		 * the cached raw data (labels are computed at paint time);
+		 * other modules rebuild on the next poll via sigChanged */
+		document.addEventListener('prism:languagechange', function () {
+			if (!state.destroyed) paintWeather();
+		});
 
 		function weatherSolar(data, scenic) {
 			function toMin(hhmm) {
@@ -2860,7 +2871,7 @@
 								h('span', { class: 'pd-weather-hour-time',
 									text: idx === 0 ? t('Now') : it.time }),
 								h('span', { class: 'pd-hour-period',
-									text: idx === 0 ? t('Live') : (it.period || '') })
+									text: idx === 0 ? t('Live') : weatherPeriod(it.time) })
 							]),
 							h('div', { class: 'pd-hour-mid' }, [
 								weatherIconSvg(it.icon),
@@ -2899,7 +2910,7 @@
 						}, [
 							h('div', { class: 'pd-weather-day-head' }, [
 								h('span', { class: 'pd-weather-day-name',
-									text: idx === 0 ? t('Today') : d.day }),
+									text: idx === 0 ? t('Today') : weatherWeekday(d.dateStr) }),
 								h('span', { class: 'pd-weather-day-date', text: d.date || '' }),
 								lunar.label ? h('span', {
 									class: 'pd-weather-day-lunar' +
@@ -3150,27 +3161,27 @@
 			}
 			var metrics = h('div', { class: 'pd-weather-metrics' }, [
 				stat('aqi', t('Air quality'), 'AQI',
-					data.aqi == null ? '—' : data.aqi + ' · ' + data.aqiLabel,
+					data.aqi == null ? '—' : data.aqi + ' · ' + weatherAqiLabel(data.aqi),
 					data.pm25 == null ? t('No data')
 						: 'PM2.5 ' + data.pm25 + ' μg/m³'),
 				stat('humidity', t('Humidity'), 'RH',
 					data.humidity == null ? '—' : data.humidity + '%',
 					t('Dew point %d°', +weatherTemp(data.dewC))),
-				stat('wind', t('Wind'), 'WIND', data.wind || '—',
+				stat('wind', t('Wind'), 'WIND', data.windKmh == null ? (data.wind || '—') : weatherWindText(data.windKmh, data.windDeg),
 					data.gust == null ? '' : t('Gusts %d km/h', data.gust)),
 				stat('uv', t('UV index'), 'UV / VIS',
-					data.uv == null ? '—' : t('UV %d %s', data.uv, data.uvLabel),
+					data.uv == null ? '—' : t('UV %d %s', data.uv, weatherUvLabel(data.uv)),
 					data.visibility == null ? ''
 						: t('Visibility %d km', data.visibility))
 			]);
-			var metricsKey = JSON.stringify([weather.unit, data.aqi,
-				data.aqiLabel, data.pm25, data.humidity, data.dewC,
-				data.wind, data.gust, data.uv, data.uvLabel, data.visibility]);
+			var metricsKey = JSON.stringify([(window.Carbon && window.Carbon.lang) || '',
+				weather.unit, data.aqi, data.pm25, data.humidity, data.dewC,
+				data.windKmh, data.windDeg, data.gust, data.uv, data.visibility]);
 			if (weatherMetricsCache.key !== metricsKey) {
 				weatherMetricsCache = { key: metricsKey, node: metrics };
 			}
-			var forecastKey = JSON.stringify([weather.tab, weather.unit,
-				data.hourly, data.daily]);
+			var forecastKey = JSON.stringify([(window.Carbon && window.Carbon.lang) || '',
+				weather.tab, weather.unit, data.hourly, data.daily]);
 			if (weatherForecastCache.key !== forecastKey) {
 				weatherForecastCache = { key: forecastKey,
 					node: paintWeatherForecast(data) };
@@ -3186,6 +3197,23 @@
 			if (state.drawer && state.drawer.kind === 'weather') paintDrawer();
 		}
 
+		/* Labels computed at paint time from raw values, never
+		 * cached translated in the data object: an in-place
+		 * language switch must repaint them without a refetch. */
+		function weatherAqiLabel(aqi) {
+			return aqi <= 50 ? t('Good') : aqi <= 100 ? t('Fair')
+				: aqi <= 150 ? t('Unhealthy') : t('Poor');
+		}
+		function weatherUvLabel(uv) {
+			return uv <= 2 ? t('Weak') : uv <= 5 ? t('Moderate')
+				: uv <= 7 ? t('Strong') : t('Very strong');
+		}
+		function weatherWeekday(dateStr) {
+			var week = [t('Sun'), t('Mon'), t('Tue'), t('Wed'),
+				t('Thu'), t('Fri'), t('Sat')];
+			var d = new Date(String(dateStr || '') + 'T12:00:00');
+			return isNaN(d.getTime()) ? '' : week[d.getDay()];
+		}
 		function weatherPeriod(hhmm) {
 			var hr = parseInt(String(hhmm || '12:00').split(':')[0], 10);
 			if (hr < 6) return t('Early morning');
@@ -3275,17 +3303,14 @@
 				lowC: Math.round(num(arr(daily.temperature_2m_min)[0]) || 0),
 				icon: weatherDecode(cur.weather_code, cur.is_day),
 				aqi: aqi == null ? null : Math.round(aqi),
-				aqiLabel: aqi == null ? '' : aqi <= 50 ? t('Good')
-					: aqi <= 100 ? t('Fair') : aqi <= 150 ? t('Unhealthy')
-					: t('Poor'),
 				pm25: pm25 == null ? null : Math.round(pm25),
 				humidity: Math.round(num(cur.relative_humidity_2m) || 0),
 				dewC: Math.round(num(cur.dew_point_2m) || 0),
-				wind: weatherWindText(cur.wind_speed_10m, cur.wind_direction_10m),
+				/* raw wind: the label is computed at paint time so
+				   a language switch repaints it without a refetch */
+				windKmh: num(cur.wind_speed_10m), windDeg: num(cur.wind_direction_10m),
 				gust: Math.round(num(cur.wind_gusts_10m) || 0),
 				uv: uv,
-				uvLabel: uv <= 2 ? t('Weak') : uv <= 5 ? t('Moderate')
-					: uv <= 7 ? t('Strong') : t('Very strong'),
 				visibility: Math.max(1, Math.round((num(cur.visibility) || 0) / 1000)),
 				sunrise: sunrise.slice(0, 5), sunset: sunset.slice(0, 5),
 				hourly: hours, daily: days
