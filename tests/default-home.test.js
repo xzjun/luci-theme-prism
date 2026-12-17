@@ -27,7 +27,7 @@ function fixture({ pathname, initialPath = pathname, dispatched = 'admin/dashboa
 				removeItem: k => sessionStore.delete(k)
 			},
 			location: { pathname, replace: url => navigations.push(url) },
-			Carbon: { initialPath, t: value => value, initShell() {}, setTitle(parts) { title = Array.from(parts).filter(Boolean); }, renderNav() { rendered++; } }
+			Carbon: { initialPath, t: value => value, initShell() {}, setTitle(parts) { title = Array.from(parts).filter(Boolean).map(p => typeof p === 'string' ? p : p.title); }, renderNav() { rendered++; } }
 		},
 		document: {
 			documentElement: { getAttribute: () => 'en' },
