@@ -54,8 +54,9 @@ const mapRpcError = (err) => {
 
 /*
  * Interface language: lists the installed LuCI catalogues (luci.languages)
- * and writes luci.main.lang — exactly what System → System → Language does —
- * then the page reloads. English is built in; "auto" follows the browser.
+ * and writes luci.main.lang — exactly what System → System → Language does.
+ * prism.js then swaps the words in place, no page reload. English is
+ * built in; "auto" follows the browser.
  */
 const nativeName = (label, code) => String(label || code).replace(/\s*\(.*\)\s*$/, '') || code;
 const shortName = (code, zhCount) => {

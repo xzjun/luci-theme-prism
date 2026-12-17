@@ -1405,6 +1405,7 @@ msgstr "프린터"
 msgid "Prism"
 msgstr "Prism"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Dashboard"
 msgstr "Prism 대시보드"
@@ -1418,6 +1419,7 @@ msgstr "Prism 대시보드 모듈"
 msgid "Prism panel settings"
 msgstr "Prism 패널 설정"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/prism/settings.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Theme Settings"

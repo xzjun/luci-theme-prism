@@ -1405,6 +1405,7 @@ msgstr "Stampante"
 msgid "Prism"
 msgstr "Prism"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Dashboard"
 msgstr "Dashboard Prism"
@@ -1418,6 +1419,7 @@ msgstr "Moduli della dashboard Prism"
 msgid "Prism panel settings"
 msgstr "Impostazioni pannello Prism"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/prism/settings.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Theme Settings"

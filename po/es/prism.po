@@ -1405,6 +1405,7 @@ msgstr "Impresora"
 msgid "Prism"
 msgstr "Prism"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Dashboard"
 msgstr "Panel de Prism"
@@ -1418,6 +1419,7 @@ msgstr "Módulos del panel Prism"
 msgid "Prism panel settings"
 msgstr "Ajustes del panel Prism"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/prism/settings.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Theme Settings"

@@ -1404,6 +1404,7 @@ msgstr ""
 msgid "Prism"
 msgstr ""
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Dashboard"
 msgstr ""
@@ -1417,6 +1418,7 @@ msgstr ""
 msgid "Prism panel settings"
 msgstr ""
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/prism/settings.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Theme Settings"

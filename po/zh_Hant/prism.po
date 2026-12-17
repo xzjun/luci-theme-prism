@@ -1405,6 +1405,7 @@ msgstr "印表機"
 msgid "Prism"
 msgstr "Prism"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Dashboard"
 msgstr "Prism 儀表板"
@@ -1418,6 +1419,7 @@ msgstr "Prism 儀表板模組"
 msgid "Prism panel settings"
 msgstr "Prism 面板設定"
 
+#: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/prism/settings.js
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Prism Theme Settings"

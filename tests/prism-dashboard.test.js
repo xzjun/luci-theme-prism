@@ -170,20 +170,34 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'language switch never ghosts the capsule mid-slide');
 	assert.match(read('htdocs/luci-static/prism/prism.js'),
 		/btn\.addEventListener\('click', \(\) => \{ select\(i\); go\(o\.code, 400\); \}\);/,
-		'flag capsule lets the thumb finish sliding before reloading');
-	assert.match(read('htdocs/luci-static/prism/prism.js'),
-		/sessionStore\.set\('prism\.langSwitch', '1'\);\s*\n\s*window\.location\.reload\(\);/,
-		'language reload marks itself so the entrance can be skipped');
+		'flag capsule lets the thumb finish sliding before the words swap');
+	/* seamless switch: no page reload — catalogues load in parallel
+	   with the thumb slide, then every word swaps in place and the
+	   dictionaries mutate in place so later polls render in the new
+	   language. Reload survives only as the catalogue-failure
+	   fallback, still marked so the entrance is skipped. */
+	assert.match(prismJs,
+		/Promise\.all\(\[ persist, slide, loadLanguageCatalogues\(effective\) \]\)[\s\S]{0,200}applyLanguageInPlace\(effective, results\[2\]\);/,
+		'language switch swaps in place after the slide, never reloads');
+	assert.match(prismJs,
+		/loadLanguageCatalogues[\s\S]{0,1200}admin', 'translations', code/,
+		'LuCI catalogue is fetched from admin/translations for the target language');
+	assert.match(prismJs,
+		/livePrismDict = mutateDict\(C\.I18N, cats\.prism\);[\s\S]{0,200}liveLuciDict = mutateDict\(window\.TR, cats\.luci\);/,
+		'dictionaries mutate in place so later renders follow the new language');
+	assert.match(prismJs,
+		/if \(persisted\) \{[\s\S]{0,500}sessionStore\.set\('prism\.langSwitch', '1'\);\s*\n\s*window\.location\.reload\(\);/,
+		'only a catalogue failure after persisting falls back to the marked reload');
 	assert.match(read('htdocs/luci-static/prism/prism.js'),
 		/if \(langSwitchReload \|\| sessionStore\.get\('prism\.langSwitch', ''\) === '1'\) \{\s*\n\s*sessionStore\.set\('prism\.langSwitch', ''\);\s*\n\s*return;\s*\n\s*\}/,
-		'page entrance is skipped once after a language switch');
+		'page entrance is skipped once after the fallback reload');
 	/* language switching plays no page animation at all: the marker
 	   is captured at script load, entrances are hard-suppressed in
 	   CSS, an entrance still running on the outgoing page is stopped
 	   at click time, and every entrance trigger respects the flag */
 	assert.match(prismJs,
 		/const langSwitchReload = sessionStore\.get\('prism\.langSwitch', ''\) === '1';[\s\S]{0,900}if \(langSwitchReload\) suppressPageEnter\(1600\);/,
-		'language reload suppresses page entrances from script load');
+		'fallback reload suppresses page entrances from script load');
 	assert.match(prismJs,
 		/const go = \(v, slideMs\) => \{[\s\S]{0,700}suppressPageEnter\(\);/,
 		'clicking a language stops any page entrance already running');

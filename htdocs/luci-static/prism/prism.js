@@ -76,7 +76,7 @@
 	 * segment/hash. No reload: switching is in place again. */
 	(function capsuleFallback() {
 		function applyPane(key, animateEnter) {
-			/* language-switch reload: swap panes silently, no entrance */
+			/* language switch in flight: swap panes silently, no entrance */
 			if (document.documentElement.classList.contains('cb-lang-switching'))
 				animateEnter = false;
 			const dash = document.getElementById('prism-dashboard');
@@ -227,13 +227,14 @@
 	};
 
 	/* A language switch is not a page change: only the language
-	 * capsule thumb may move. Capture the reload marker as soon as
-	 * this header script runs and hard-suppress every page/pane/nav
-	 * entrance for the first moments of the reloaded page, so async
-	 * view content cannot replay Fade Slide Up after the words have
-	 * already swapped. The same suppression is applied in go()
-	 * before the reload, stopping an entrance that is still running
-	 * on the outgoing page while the thumb slides. */
+	 * capsule thumb may move, and the words swap in place with no
+	 * reload at all (see applyLanguageInPlace). The session marker
+	 * only covers the rare catalogue-failure fallback reload:
+	 * captured as soon as this header script runs, it hard-
+	 * suppresses every page/pane/nav entrance for the first
+	 * moments of that reloaded page. The same suppression is
+	 * applied in go() at click time, stopping an entrance that is
+	 * still running while the thumb slides. */
 	const langSwitchReload = sessionStore.get('prism.langSwitch', '') === '1';
 	let langSwitchTimer = null;
 	const suppressPageEnter = (holdMs) => {
@@ -1351,38 +1352,354 @@
 			options.find((o) => normLang(o.code).split('-')[0] === base) || options[0];
 	};
 
+	/* Seamless in-place language switch. Reloading the whole page
+	 * to swap language made every module blank out and refill
+	 * (weather "Loading…", tiles "No data") — the refresh the user
+	 * sees. Instead: persist luci.main.lang as before, fetch the
+	 * target catalogues while the flag thumb slides (the bundled
+	 * Prism i18n/<code>.js plus LuCI's own admin/translations/<code>,
+	 * which exposes window.TR), then swap every word in place.
+	 * Carbon.I18N and window.TR are mutated in place so later
+	 * renders — the 2 s dashboard poll, LuCI view polls calling
+	 * _() — come out in the new language without a reload, and a
+	 * MutationObserver translates late insertions built from
+	 * strings captured before the switch (sidebar flyouts, cached
+	 * dashboard fragments). Scroll position and live data are
+	 * untouched. Only if the LuCI catalogue cannot be fetched or
+	 * parsed do we fall back to the old marked reload, so the
+	 * page still ends up in the persisted language. */
+	let liveLang = normLang(document.documentElement.getAttribute('lang') || 'en');
+	let livePrismDict = C.I18N || {};
+	let liveLuciDict = null;
+	let liveLangMap = null;
+	let applyingLang = false;
+	let langObserver = null;
+	let langQueue = false;
+	const captureLuciDict = () => {
+		if (!liveLuciDict)
+			liveLuciDict = (window.TR && typeof window.TR === 'object') ? window.TR : {};
+		return liveLuciDict;
+	};
+	const parseCatalogue = (text) => {
+		/* bundled catalogues assign the table (…I18N = {…}, window.TR
+		 * = {…}); the first brace in the file may be an empty-object
+		 * fallback, so anchor on the assignment when there is one */
+		const assign = /=\s*\{/.exec(String(text || ''));
+		const start = assign ? assign.index + assign[0].length - 1
+			: String(text || '').indexOf('{');
+		const end = String(text || '').lastIndexOf('}');
+		if (start < 0 || end <= start) throw new Error('catalogue parse failed');
+		const dict = JSON.parse(String(text).slice(start, end + 1));
+		if (!dict || typeof dict !== 'object' || Array.isArray(dict))
+			throw new Error('catalogue parse failed');
+		return dict;
+	};
+	const fetchCatalogue = (url) => {
+		if (typeof window.fetch !== 'function')
+			return Promise.reject(new Error('fetch unavailable'));
+		return window.fetch(url, { credentials: 'same-origin' }).then((r) => {
+			if (!r.ok) throw new Error('catalogue HTTP ' + r.status);
+			return r.text();
+		}).then(parseCatalogue);
+	};
+	const loadLanguageCatalogues = (code) => {
+		const norm = normLang(code);
+		const base = norm.split('-')[0];
+		if (base === 'en')
+			return Promise.resolve({ prism: {}, luci: {} });
+		const prismCodes = [];
+		[ LANG_ALIAS[norm] || norm, base ].forEach((c) => {
+			if (/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(c) && prismCodes.indexOf(c) < 0)
+				prismCodes.push(c);
+		});
+		const loadPrism = (i) => i >= prismCodes.length
+			? Promise.resolve({})
+			: fetchCatalogue(BASE + 'i18n/' + prismCodes[i] + '.js?v=' +
+				encodeURIComponent(C.version)).catch(() => loadPrism(i + 1));
+		let luciUrl = null;
+		if (window.L && typeof window.L.url === 'function') {
+			try { luciUrl = window.L.url('admin', 'translations', code); } catch (e) { /* derive below */ }
+		}
+		if (!luciUrl)
+			luciUrl = window.location.pathname.replace(/\/admin(?:\/.*)?$/,
+				'/admin/translations/' + encodeURIComponent(code));
+		return Promise.all([ loadPrism(0), fetchCatalogue(luciUrl) ])
+			.then(([ prism, luci ]) => {
+				if (!Object.keys(luci).length)
+					throw new Error('empty LuCI catalogue');
+				return { prism: prism, luci: luci };
+			});
+	};
+	const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	function buildLanguageMap(srcPrism, srcLuci, dstPrism, dstLuci) {
+		const exact = new Map();
+		const patterns = [];
+		const phrases = [];
+		const add = (src, dst) => {
+			const keys = new Set(Object.keys(src || {}).concat(Object.keys(dst || {})));
+			keys.forEach((key) => {
+				const s = (src && typeof src[key] === 'string' && src[key]) ? src[key] : key;
+				const t = (dst && typeof dst[key] === 'string' && dst[key]) ? dst[key] : key;
+				if (!s || !t || s === t) return;
+				if (/%[sd]/.test(s)) {
+					const parts = s.split(/%[sd]/);
+					const probe = parts.map((p) => p.trim())
+						.sort((a, b) => b.length - a.length)[0] || '';
+					/* a one-character literal ("%d级") would swallow
+					 * any composite ending in that character; the
+					 * fuller pattern ("%s %d 级") covers the real
+					 * string, so weak patterns stay out */
+					if (parts.length === 2 && probe.length < 2)
+						return;
+					patterns.push({
+						re: new RegExp('^' + parts.map(escapeRegExp).join('(.+?)') + '$'),
+						target: t,
+						probe: probe
+					});
+					return;
+				}
+				if (!exact.has(s)) {
+					exact.set(s, t);
+					if (s.length >= 2) phrases.push([ s, t ]);
+				}
+			});
+		};
+		add(srcPrism, dstPrism);
+		add(srcLuci, dstLuci);
+		phrases.sort((a, b) => b[0].length - a[0].length);
+		patterns.sort((a, b) => b.probe.length - a.probe.length);
+		return { exact: exact, patterns: patterns, phrases: phrases.slice(0, 1600) };
+	}
+	const replacePhrase = (text, s, t) => {
+		/* ASCII phrases need word boundaries so "Auto" never eats
+		 * the head of "Automatic"; CJK phrases match anywhere */
+		const boundary = /^[A-Za-z0-9]/.test(s) || /[A-Za-z0-9]$/.test(s);
+		let out = '', i = 0;
+		for (;;) {
+			const j = text.indexOf(s, i);
+			if (j < 0) return out + text.slice(i);
+			const before = j > 0 ? text.charAt(j - 1) : '';
+			const after = text.charAt(j + s.length);
+			if (boundary && (/[A-Za-z0-9]/.test(before) || /[A-Za-z0-9]/.test(after))) {
+				out += text.slice(i, j + s.length);
+				i = j + s.length;
+				continue;
+			}
+			out += text.slice(i, j) + t;
+			i = j + s.length;
+		}
+	};
+	function translateLangString(map, text) {
+		if (!map || !text) return text;
+		const trimmed = text.trim();
+		if (!trimmed) return text;
+		let out = map.exact.get(trimmed);
+		if (out == null) {
+			for (const p of map.patterns) {
+				if (p.probe && trimmed.indexOf(p.probe) < 0) continue;
+				const m = p.re.exec(trimmed);
+				if (!m) continue;
+				let i = 1;
+				out = p.target.replace(/%[sd]/g, () => (i < m.length ? m[i++] : ''));
+				break;
+			}
+		}
+		if (trimmed.length <= 240) {
+			/* phrase pass also runs over pattern results: captured
+			 * arguments can themselves be words ("东南风 3 级" ->
+			 * "东南风 · force 3" -> "SE · force 3") */
+			let phrased = out == null ? trimmed : out;
+			for (const [ s, t ] of map.phrases) {
+				if (phrased.indexOf(s) >= 0) phrased = replacePhrase(phrased, s, t);
+			}
+			if (out == null && phrased === trimmed) return text;
+			out = phrased;
+		}
+		if (out == null) return text;
+		const at = text.indexOf(trimmed);
+		return text.slice(0, at) + out + text.slice(at + trimmed.length);
+	}
+	function translateLangSubtree(map, root) {
+		if (!map || !root) return;
+		const wasApplying = applyingLang;
+		applyingLang = true;
+		try {
+			const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+				acceptNode: (n) => {
+					const p = n.parentElement;
+					if (!p || p.closest('script,style,noscript,textarea,code,pre,.cb-lang-flag,.cb-lang-mini,[data-no-translate]'))
+						return NodeFilter.FILTER_REJECT;
+					return NodeFilter.FILTER_ACCEPT;
+				}
+			});
+			const nodes = [];
+			let n;
+			while ((n = walker.nextNode())) nodes.push(n);
+			nodes.forEach((node) => {
+				const v = translateLangString(map, node.nodeValue);
+				if (v !== node.nodeValue) node.nodeValue = v;
+			});
+			const els = [];
+			if (root.nodeType === 1 && root.matches('[title],[aria-label],[placeholder]'))
+				els.push(root);
+			if (root.querySelectorAll)
+				root.querySelectorAll('[title],[aria-label],[placeholder]')
+					.forEach((el) => els.push(el));
+			els.forEach((el) => {
+				[ 'title', 'aria-label', 'placeholder' ].forEach((a) => {
+					const v = el.getAttribute(a);
+					if (!v) return;
+					const t = translateLangString(map, v);
+					if (t !== v) el.setAttribute(a, t);
+				});
+			});
+		} finally {
+			applyingLang = wasApplying;
+		}
+	}
+	function watchLanguageDom() {
+		if (langObserver || !window.MutationObserver || !document.body) return;
+		langObserver = new MutationObserver((records) => {
+			if (applyingLang || !liveLangMap || langQueue) return;
+			const added = [];
+			records.forEach((r) => r.addedNodes.forEach((node) => {
+				if (node.nodeType === 1) added.push(node);
+			}));
+			if (!added.length) return;
+			langQueue = true;
+			requestAnimationFrame(() => {
+				langQueue = false;
+				if (!liveLangMap) return;
+				added.forEach((node) => {
+					if (node.isConnected) translateLangSubtree(liveLangMap, node);
+				});
+			});
+		});
+		langObserver.observe(document.body, { childList: true, subtree: true });
+	}
+	const mutateDict = (dict, next) => {
+		Object.keys(dict).forEach((k) => { delete dict[k]; });
+		Object.keys(next || {}).forEach((k) => { dict[k] = next[k]; });
+		return dict;
+	};
+	function applyLanguageInPlace(code, cats) {
+		const map = buildLanguageMap(livePrismDict, captureLuciDict(),
+			cats.prism, cats.luci);
+		const scrollX = window.scrollX, scrollY = window.scrollY;
+		/* mutate in place: Carbon.t reads C.I18N per call and LuCI's
+		 * _() reads the TR table, so both follow the new language
+		 * for every later render without a reload */
+		if (!C.I18N || typeof C.I18N !== 'object') C.I18N = {};
+		livePrismDict = mutateDict(C.I18N, cats.prism);
+		if (!window.TR || typeof window.TR !== 'object') window.TR = {};
+		liveLuciDict = mutateDict(window.TR, cats.luci);
+		liveLang = normLang(code);
+		liveLangMap = map;
+		const localeCode = LOCALE_ALIAS[LANG_ALIAS[liveLang] || liveLang] || liveLang;
+		C.locale = localeCode;
+		try { new Intl.NumberFormat(C.locale); } catch (e) { C.locale = 'en-US'; }
+		C.lang = liveLang.split('-')[0];
+		document.documentElement.setAttribute('lang', code);
+		if (document.body) {
+			document.body.className = document.body.className
+				.replace(/\blang_[A-Za-z0-9_-]+\b/, 'lang_' + code);
+		}
+		if (document.body) translateLangSubtree(map, document.body);
+		document.title = document.title.split(' · ')
+			.map((part) => translateLangString(map, part)).join(' · ');
+		/* capsule labels: short in English only, detailed full
+		 * names in Chinese — generic translation would turn
+		 * Prism 仪表盘 into the full Prism Dashboard */
+		const segLabels = document.querySelectorAll('.cb-merged-seg-label');
+		if (segLabels.length >= 2) {
+			if (C.lang === 'en') {
+				segLabels[0].textContent = 'Dashboard';
+				segLabels[1].textContent = 'Settings';
+			}
+			else {
+				segLabels[0].textContent = t('Prism Dashboard');
+				segLabels[1].textContent = t('Prism Theme Settings');
+			}
+		}
+		const seg = document.querySelector('.cb-merged-seg');
+		if (seg)
+			seg.setAttribute('aria-label',
+				t('Prism Dashboard') + ' / ' + t('Prism Theme Settings'));
+		watchLanguageDom();
+		/* label widths just changed: let thumbs re-measure in the
+		 * same frame instead of keeping the old language's width */
+		window.dispatchEvent(new Event('resize'));
+		if (window.scrollX !== scrollX || window.scrollY !== scrollY)
+			window.scrollTo(scrollX, scrollY);
+		try {
+			document.dispatchEvent(new CustomEvent('prism:languagechange',
+				{ detail: { lang: code } }));
+		} catch (e) { /* listeners are a nicety */ }
+	}
+
 	function renderLanguage(wrap, L10N, info) {
 		const options = info.options;
-		const active = C.matchLanguage(options, L10N.current);
-		const currentValue = options.length === 2 ? active.code : info.selected;
+		let active = C.matchLanguage(options, L10N.current);
+		let currentValue = options.length === 2 ? active.code : info.selected;
 		let reset = () => {};
 		const go = (v, slideMs) => {
 			if (v === currentValue || wrap.classList.contains('busy')) return;
 			wrap.classList.add('busy');
-			/* No page animation for a language switch: stop any
-			 * entrance still running on this page right now, let only
-			 * the flag thumb finish its .38s slide, then reload with
-			 * the session flag so the reloaded page swaps language
-			 * in place without replaying Fade Slide Up. */
+			/* Seamless, no refresh: stop any page entrance still
+			 * running, let only the flag thumb finish its .38s
+			 * slide while the target catalogues load in parallel,
+			 * then swap every word in place — no reload, no blank
+			 * modules refilling, no page animation. */
 			suppressPageEnter();
+			const effective = v === 'auto'
+				? C.matchLanguage(options, navigator.language || 'en').code
+				: v;
 			const reduced = window.matchMedia &&
 				window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			const slide = (!reduced && slideMs)
 				? new Promise((resolve) => setTimeout(resolve, slideMs))
 				: Promise.resolve();
-			Promise.all([Promise.resolve().then(() => L10N.set(v)), slide]).then(() => {
-				sessionStore.set('prism.langSwitch', '1');
-				window.location.reload();
-			}).catch((err) => {
-				sessionStore.set('prism.langSwitch', '');
-				document.documentElement.classList.remove('cb-lang-switching');
-				reset();
-				wrap.classList.remove('busy');
-				wrap.classList.add('err');
-				wrap.title = (err && err.message) || String(err);
-				setTimeout(() => wrap.classList.remove('err'), 1600);
-				if (window.console) console.warn('[prism] language switch failed:', err);
-			});
+			let persisted = false;
+			const persist = Promise.resolve().then(() => L10N.set(v))
+				.then(() => { persisted = true; });
+			Promise.all([ persist, slide, loadLanguageCatalogues(effective) ])
+				.then((results) => {
+					applyLanguageInPlace(effective, results[2]);
+					active = options.find((o) => o.code === effective) || active;
+					currentValue = options.length === 2 ? active.code : v;
+					const miniBtn = wrap.querySelector('.cb-lang-mini');
+					if (miniBtn) {
+						miniBtn.textContent = active.short ||
+							active.code.slice(0, 2).toUpperCase();
+						miniBtn.title = t('Language') + ' · ' + active.label +
+							(options.length === 2 ? ' · ' + t('click to switch') : '');
+						miniBtn.setAttribute('aria-label', miniBtn.title);
+					}
+					wrap.title = t('Language');
+					requestAnimationFrame(() => requestAnimationFrame(() => {
+						document.documentElement.classList.remove('cb-lang-switching');
+						wrap.classList.remove('busy');
+					}));
+				}).catch((err) => {
+					if (persisted) {
+						/* the language is already saved; only the
+						 * in-place catalogue load failed, so fall
+						 * back to the marked reload (entrance
+						 * suppressed) rather than leaving the page
+						 * in the old language */
+						sessionStore.set('prism.langSwitch', '1');
+						window.location.reload();
+						return;
+					}
+					sessionStore.set('prism.langSwitch', '');
+					document.documentElement.classList.remove('cb-lang-switching');
+					reset();
+					wrap.classList.remove('busy');
+					wrap.classList.add('err');
+					wrap.title = (err && err.message) || String(err);
+					setTimeout(() => wrap.classList.remove('err'), 1600);
+					if (window.console) console.warn('[prism] language switch failed:', err);
+				});
 		};
 		const mini = h('button', { type: 'button', class: 'cb-mini cb-lang-mini', text: active.short || active.code.slice(0, 2).toUpperCase() });
 		mini.title = t('Language') + ' · ' + active.label;
@@ -1443,7 +1760,7 @@
 				options: [{ value: 'auto', label: t('Auto') }].concat(options.map((o) => ({ value: o.code, label: o.label }))),
 				value: info.selected, label: t('Language'), className: 'cb-lang-list', onChange: go
 			});
-			reset = () => list.set(info.selected);
+			reset = () => list.set(currentValue);
 			/* the mini button (phone widths) opens the list below it */
 			mini.setAttribute('aria-haspopup', 'listbox');
 			mini.addEventListener('click', () => list.toggle({ anchor: mini, beside: railActive() }));
@@ -1468,10 +1785,11 @@
 	C.initPageEnter = function (root) {
 		if (pageEnterDone || !root) return;
 		pageEnterDone = true;
-		/* A language switch reloads in place and must not replay the
+		/* The catalogue-failure fallback reload must not replay the
 		 * page entrance: the marker was captured at script load (and
 		 * cb-lang-switching is already suppressing every entrance
-		 * class), so simply skip it once here. */
+		 * class), so simply skip it once here. The normal switch
+		 * never reloads and never reaches this. */
 		if (langSwitchReload || sessionStore.get('prism.langSwitch', '') === '1') {
 			sessionStore.set('prism.langSwitch', '');
 			return;
