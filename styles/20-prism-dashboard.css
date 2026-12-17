@@ -1359,6 +1359,24 @@
 .pd-usb-port .pd-port-speed {
 	white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* the socket label (USB-1) must never truncate: the status pill
+   repeats the line below the head (device name / Not connected),
+   so on a narrow tile the pill yields, not the label. English
+   "Not connected" squeezed the label to a fragment on phones
+   (and to 0px four-across around 1024px). */
+.pd-usb-port { container-type: inline-size; }
+.pd-usb-port .pd-port-name { flex: none; }
+.pd-usb-port .pd-badge {
+	display: inline-block; min-width: 0;
+	overflow: hidden; text-overflow: ellipsis;
+}
+@container (max-width: 224px) {
+	.pd-usb-port .pd-badge { display: none; }
+}
+/* fallback for engines without container queries: phone tiles */
+@media (max-width: 430px) {
+	.pd-usb-port .pd-badge { display: none; }
+}
 .pd-usb-row {
 	display: flex; align-items: center; gap: 10px; padding: 10px 12px;
 	border-radius: 14px; background: var(--pd-sub);

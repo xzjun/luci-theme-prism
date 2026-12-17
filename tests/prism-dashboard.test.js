@@ -441,13 +441,26 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'refresh hover lifts like the gear');
 	/* day/night switch cross-fades: the class is added (and reflowed)
 	   before data-darkmode flips, only on a real change after load */
-	assert.match(prismJs, /const animate = prev !== null && prev !== next &&[\s\S]{0,900}document\.startViewTransition\(flip\)[\s\S]{0,300}classList\.add\('cb-appearance-animating'\);\s*void rootEl\.offsetWidth;/,
+	assert.match(prismJs, /const animate = prev !== null && prev !== next &&[\s\S]{0,1400}document\.startViewTransition\(flip\)[\s\S]{0,300}classList\.add\('cb-appearance-animating'\);\s*void rootEl\.offsetWidth;/,
 		'appearance fade arms before the mode flips, never on first paint');
-	assert.match(prismJs, /rootEl\.setAttribute\('data-appearance', v\);[\s\S]{0,400}document\.startViewTransition\(flip\)/,
+	assert.match(prismJs, /rootEl\.setAttribute\('data-appearance', v\);[\s\S]{0,900}document\.startViewTransition\(flip\)/,
 		'data-appearance lands synchronously, only colours wait for the transition');
 	assert.match(read('styles/02-base.css'),
 		/html\.cb-appearance-animating \*,[\s\S]{0,300}background-color \.5s ease[\s\S]{0,200}color \.5s ease/,
 		'day/night colours cross-fade over .5 s');
+	/* touch ghost fix: iOS drops the sticky toolbar blur during the
+	   fade, so the bar goes solid (--cb-bg) for the fade on coarse
+	   pointers, eases back via its own background-color transition,
+	   and touch never takes the View Transition snapshot path */
+	assert.match(read('styles/02-base.css'),
+		/@media \(pointer: coarse\) \{\s*html\.cb-appearance-animating \.cb-toolbar \{ background: var\(--cb-bg\); \}/,
+		'touch day/night fade masks the toolbar solid so under-text cannot ghost through');
+	assert.match(shellCss,
+		/\.cb-toolbar \{[\s\S]{0,400}transition: border-color \.2s var\(--cb-ease\), background-color \.5s ease;/,
+		'toolbar translucency eases back after the fade, no snap');
+	assert.match(prismJs,
+		/matchMedia\('\(pointer: coarse\)'\)[\s\S]{0,200}document\.startViewTransition && !coarse/,
+		'touch devices skip the View Transition snapshot cross-fade');
 	assert.doesNotMatch(shellCss, /:root\[data-darkmode="true"\] \[data-indicator="poll-status"\]/,
 		'solid green refresh is identical in light and dark mode');
 	const segDashCss = read('styles/20-prism-dashboard.css');
@@ -489,6 +502,14 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'client rows reserve a gap for the hover lift');
 	assert.match(clientCss, /\.pd-client-list \.pd-client-row:hover \{ transform: translateY\(-2px\);/,
 		'client row hover lifts without the .pd-hover scale');
+	/* keyed lists must not move a node already in its slot: appendChild
+	   on an existing child removes+reinserts it, restarting the hover
+	   lift every poll (heartbeat under a resting cursor) */
+	const dashJsKeyed = read('htdocs/luci-static/prism/dashboard.js');
+	assert.match(dashJsKeyed, /if \(container\.children\[idx\] !== node\)\s*\n\s*container\.insertBefore\(node, container\.children\[idx\] \|\| null\);/,
+		'keyed() only moves a node that is out of place');
+	assert.doesNotMatch(dashJsKeyed, /container\.appendChild\(node\); \/\* moves into order \*\//,
+		'keyed() never unconditionally re-appends existing nodes');
 	assert.match(shellCss, /\.cb-nav-item\.active \{ background: var\(--cb-nav-hover\);/,
 		'active sidebar row is one step brighter than hover');
 	/* sidebar depth layers: raised group heads + brand tray, recessed
@@ -1560,6 +1581,15 @@ test('module switches/order: shared panel drawer, no settings-page entry', () =>
 	assert.match(read('styles/20-prism-dashboard.css'),
 		/@media \(max-width: 920px\) \{\s*\.pd-port-grid, \.pd-usb-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/,
 		'portrait tablets get two-across port/USB cards, not squeezed four');
+	/* USB socket label never truncates: narrow tiles drop the
+	 * status pill (it repeats the line below), not USB-1 */
+	assert.match(css, /\.pd-usb-port \{ container-type: inline-size; \}/,
+		'USB tile is a size container');
+	assert.match(css, /\.pd-usb-port \.pd-port-name \{ flex: none; \}/,
+		'USB socket label keeps its full width');
+	assert.match(css,
+		/@container \(max-width: 224px\) \{\s*\.pd-usb-port \.pd-badge \{ display: none; \}/,
+		'narrow USB tiles hide the redundant status pill');
 	assert.match(read('styles/17-update-page.css'), /\.cb-dashmod-list/,
 		'drawer module list styles present');
 	assert.match(read('styles/17-update-page.css'),

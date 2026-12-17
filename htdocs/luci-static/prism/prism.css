@@ -201,6 +201,18 @@ html.cb-appearance-animating *::after {
 	html.cb-appearance-animating *::before,
 	html.cb-appearance-animating *::after { transition: none !important; }
 }
+/* Touch devices: while every element cross-fades, iOS Safari drops
+   the sticky toolbar's backdrop blur under the repaint load, so the
+   text scrolling underneath reads sharp through its translucent
+   background — a ghost of the page behind the bar for the whole
+   fade (on-device, 2026-12-18). --cb-bg is the toolbar colour at
+   full opacity, so fading to it masks the under-text whether the
+   blur survives or not; the toolbar's own background-color
+   transition (03-shell) then eases the translucency back after the
+   class lifts, so there is no snap at either end. */
+@media (pointer: coarse) {
+	html.cb-appearance-animating .cb-toolbar { background: var(--cb-bg); }
+}
 /* Where View Transitions exist (secure contexts) prism.js prefers
    them: one snapshot cross-fade instead of repainting every card */
 ::view-transition-old(root),
@@ -1171,7 +1183,10 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 	padding: 8px 28px 8px 16px;
 	background: var(--cb-bg);
 	border-bottom: .5px solid transparent;
-	transition: border-color .2s var(--cb-ease);
+	/* background-color rides the day/night clock so the touch
+	   solid-mask (02-base) eases back to translucent after the
+	   fade instead of snapping */
+	transition: border-color .2s var(--cb-ease), background-color .5s ease;
 }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
 	.cb-toolbar {
@@ -7861,6 +7876,24 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 .pd-usb-grid .pd-usb-row { grid-column: 1 / -1; }
 .pd-usb-port .pd-port-speed {
 	white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* the socket label (USB-1) must never truncate: the status pill
+   repeats the line below the head (device name / Not connected),
+   so on a narrow tile the pill yields, not the label. English
+   "Not connected" squeezed the label to a fragment on phones
+   (and to 0px four-across around 1024px). */
+.pd-usb-port { container-type: inline-size; }
+.pd-usb-port .pd-port-name { flex: none; }
+.pd-usb-port .pd-badge {
+	display: inline-block; min-width: 0;
+	overflow: hidden; text-overflow: ellipsis;
+}
+@container (max-width: 224px) {
+	.pd-usb-port .pd-badge { display: none; }
+}
+/* fallback for engines without container queries: phone tiles */
+@media (max-width: 430px) {
+	.pd-usb-port .pd-badge { display: none; }
 }
 .pd-usb-row {
 	display: flex; align-items: center; gap: 10px; padding: 10px 12px;

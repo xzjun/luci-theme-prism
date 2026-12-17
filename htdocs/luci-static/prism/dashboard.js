@@ -158,7 +158,11 @@
 	}
 
 	/* Keyed list rendering: existing nodes are reused so hover transitions
-	 * and focus survive the poll refresh. */
+	 * and focus survive the poll refresh. A node already in its slot is
+	 * left untouched: appendChild() on an existing child still removes
+	 * and reinserts it, which restarts its hover lift every poll — the
+	 * card under a resting cursor dropped and re-lifted like a
+	 * heartbeat. Only a genuine reorder/new node is moved. */
 	function keyed(container, items, keyFn, createFn, updateFn) {
 		var map = container._pdMap || (container._pdMap = Object.create(null));
 		var seen = Object.create(null);
@@ -171,7 +175,8 @@
 				map[key] = node;
 			}
 			updateFn(node, item, idx);
-			container.appendChild(node); /* moves into order */
+			if (container.children[idx] !== node)
+				container.insertBefore(node, container.children[idx] || null);
 		});
 		Object.keys(map).forEach(function (key) {
 			if (!seen[key]) {

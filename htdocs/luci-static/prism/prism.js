@@ -856,7 +856,14 @@
 				const meta = document.querySelector('meta[name="theme-color"]');
 				if (meta) meta.setAttribute('content', dark ? '#000000' : '#f2f2f7');
 			};
-			if (animate && document.startViewTransition) {
+			/* Touch devices take the CSS fade even where View
+			   Transitions exist: the snapshot cross-fade ghosts
+			   the sticky toolbar on iOS (old bar fading over the
+			   new one, page text showing through), while the CSS
+			   path masks the bar solid for the fade (02-base). */
+			const coarse = !!(window.matchMedia &&
+				window.matchMedia('(pointer: coarse)').matches);
+			if (animate && document.startViewTransition && !coarse) {
 				document.startViewTransition(flip);
 			} else if (animate) {
 				rootEl.classList.add('cb-appearance-animating');

@@ -918,7 +918,10 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 	padding: 8px 28px 8px 16px;
 	background: var(--cb-bg);
 	border-bottom: .5px solid transparent;
-	transition: border-color .2s var(--cb-ease);
+	/* background-color rides the day/night clock so the touch
+	   solid-mask (02-base) eases back to translucent after the
+	   fade instead of snapping */
+	transition: border-color .2s var(--cb-ease), background-color .5s ease;
 }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
 	.cb-toolbar {

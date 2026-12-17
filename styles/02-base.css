@@ -41,6 +41,18 @@ html.cb-appearance-animating *::after {
 	html.cb-appearance-animating *::before,
 	html.cb-appearance-animating *::after { transition: none !important; }
 }
+/* Touch devices: while every element cross-fades, iOS Safari drops
+   the sticky toolbar's backdrop blur under the repaint load, so the
+   text scrolling underneath reads sharp through its translucent
+   background — a ghost of the page behind the bar for the whole
+   fade (on-device, 2026-12-18). --cb-bg is the toolbar colour at
+   full opacity, so fading to it masks the under-text whether the
+   blur survives or not; the toolbar's own background-color
+   transition (03-shell) then eases the translucency back after the
+   class lifts, so there is no snap at either end. */
+@media (pointer: coarse) {
+	html.cb-appearance-animating .cb-toolbar { background: var(--cb-bg); }
+}
 /* Where View Transitions exist (secure contexts) prism.js prefers
    them: one snapshot cross-fade instead of repainting every card */
 ::view-transition-old(root),
