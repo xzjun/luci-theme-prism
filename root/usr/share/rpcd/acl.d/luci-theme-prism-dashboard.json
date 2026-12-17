@@ -1,11 +1,12 @@
 {
   "luci-theme-prism-dashboard": {
-    "description": "Prism dashboard: per-device internet block switch and remarks, gateway latency, OpenClash node/connection status (controller secret stays on the router), per-client conntrack traffic",
+    "description": "Prism dashboard: per-device internet block switch and remarks, gateway latency, public egress IP, OpenClash node/connection status (controller secret stays on the router), per-client conntrack traffic",
     "read": {
       "ubus": {
         "luci.prism_dashboard": [
           "block_list",
           "gateway_latency",
+          "egress_ip",
           "openclash_status",
           "remark_list",
           "client_traffic",

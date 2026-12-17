@@ -1402,7 +1402,7 @@
 				value: info.selected, label: t('Language'), className: 'cb-lang-list', onChange: go
 			});
 			reset = () => list.set(info.selected);
-			/* on the rail the list opens beside it, like the sub-menus */
+			/* the mini button (phone widths) opens the list below it */
 			mini.setAttribute('aria-haspopup', 'listbox');
 			mini.addEventListener('click', () => list.toggle({ anchor: mini, beside: railActive() }));
 			wrap.classList.add('cb-lang-many');
@@ -1547,21 +1547,8 @@
 			}));
 		}
 
-		if (toolbar && !toolbar.querySelector('.cb-toolbar-actions')) {
-			/* top-right reboot + log out (reboot opens LuCI's confirm page) */
-			const actions = h('span', { class: 'cb-toolbar-actions' });
-			if (opts.rebootUrl)
-				actions.appendChild(h('a', {
-					class: 'cb-toolbar-btn cb-toolbar-reboot', href: opts.rebootUrl,
-					title: t('Reboot'), 'aria-label': t('Reboot'), html: icon('power') + '<span>' + esc(t('Reboot')) + '</span>'
-				}));
-			if (opts.logoutUrl)
-				actions.appendChild(h('a', {
-					class: 'cb-toolbar-btn cb-toolbar-logout', href: opts.logoutUrl,
-					title: t('Log out'), 'aria-label': t('Log out'), html: icon('logout') + '<span>' + esc(t('Log out')) + '</span>'
-				}));
-			if (actions.children.length) toolbar.appendChild(actions);
-		}
+		/* no reboot/log-out in the top-right: both sit in one row
+		 * at the sidebar bottom */
 
 		/* brand card toggles the sidebar — no separate arrow button.
 		 * Desktop: collapse to the icon rail / expand back (clicking
@@ -1584,27 +1571,45 @@
 			});
 		}
 
-		/* language switch — sidebar footer, bottom-left.
+		/* language switch — toolbar, top-right beside appearance.
 		   opts.language = {
 		     current: '<html lang>',
 		     load() → Promise<{ options: [{ code, label, short }], selected: code|'auto' }>,
 		     set(code) → Promise
 		   }
-		   Two catalogues → segmented control; more → a native select. */
+		   Two catalogues → flag capsule; more → a listbox. */
+		if (toolbar && opts.language && typeof opts.language.load === 'function' &&
+				!toolbar.querySelector('.cb-lang')) {
+			const L10N = opts.language;
+			const wrap = h('div', { class: 'cb-lang', title: t('Language') });
+			toolbar.appendChild(wrap);
+			Promise.resolve().then(() => L10N.load()).then((info) => {
+				if (!info || !info.options || info.options.length < 2) { wrap.remove(); return; }
+				renderLanguage(wrap, L10N, info);
+			}).catch((err) => {
+				wrap.remove();
+				if (window.console) console.warn('[prism] languages unavailable:', err);
+			});
+		}
 		const foot = document.getElementById('cb-sidebar-foot');
 		if (foot) {
 			foot.innerHTML = '';
-			if (opts.language && typeof opts.language.load === 'function') {
-				const L10N = opts.language;
-				const wrap = h('div', { class: 'cb-lang', title: t('Language') });
-				foot.appendChild(wrap);
-				Promise.resolve().then(() => L10N.load()).then((info) => {
-					if (!info || !info.options || info.options.length < 2) { wrap.remove(); return; }
-					renderLanguage(wrap, L10N, info);
-				}).catch((err) => {
-					wrap.remove();
-					if (window.console) console.warn('[prism] languages unavailable:', err);
-				});
+			/* reboot + log out: one row at the sidebar bottom */
+			if ((opts.rebootUrl || opts.logoutUrl) && !foot.querySelector('.cb-foot-actions')) {
+				const actions = h('div', { class: 'cb-foot-actions' });
+				if (opts.rebootUrl)
+					actions.appendChild(h('a', {
+						class: 'cb-foot-action cb-foot-reboot', href: opts.rebootUrl,
+						title: t('Reboot'), 'aria-label': t('Reboot'),
+						html: icon('power') + '<span>' + esc(t('Reboot')) + '</span>'
+					}));
+				if (opts.logoutUrl)
+					actions.appendChild(h('a', {
+						class: 'cb-foot-action cb-foot-logout', href: opts.logoutUrl,
+						title: t('Log out'), 'aria-label': t('Log out'),
+						html: icon('logout') + '<span>' + esc(t('Log out')) + '</span>'
+					}));
+				foot.appendChild(actions);
 			}
 		}
 
@@ -2920,11 +2925,10 @@
 	};
 
 	/* ---- Prism panel settings drawer (shared) ----
-	 * One drawer, two entries: the dashboard toolbar button (beside the
-	 * refresh indicator) and System -> Prism Theme Settings -> Customize.
+	 * Entry is the standalone gear after the refresh indicator
+	 * (the theme settings page carries no panel row any more).
 	 * Module switches + order persist browser-locally under the same key
-	 * dashboard.js applies; onChange lets the dashboard repaint live and
-	 * the settings row refresh its count/reset state. */
+	 * dashboard.js applies; onChange lets the dashboard repaint live. */
 	C.panelLayout = (function () {
 		const KEY = 'prism.dashboard.modules.v1';
 		const modules = () => [

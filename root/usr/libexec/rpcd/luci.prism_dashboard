@@ -11,6 +11,15 @@
 #                            gateway from /proc/net/route, rate-limited
 #                            by a short cache; no reply is reported as
 #                            unavailable, never as a made-up number.
+#   egress_ip                public IPv4 egress address as seen from
+#                            the internet (the address outside the
+#                            carrier NAT, not the CGNAT/private WAN
+#                            interface address): HTTPS echo endpoints
+#                            queried from the router, bound to the
+#                            default-route device and bypassing any
+#                            proxy environment, cached for 5 minutes;
+#                            a failed probe keeps the last known
+#                            address and never invents one.
 #   openclash_status         current node + history delay and a
 #                            domain/rule/outbound distribution from the
 #                            local OpenClash (Clash/mihomo) controller
@@ -407,6 +416,174 @@ gateway_latency() {
 		mv -f "$state_dir/gateway.cache.$$" "$state_dir/gateway.cache"
 	gateway_reply "$avail" "$gw" "$latency" "$samples" "$received" \
 		0 "$checked" "$error"
+}
+
+# ---- public egress IPv4 ----------------------------------------------------
+# The WAN interface address is often CGNAT (100.64.0.0/10) or private;
+# the address the internet actually sees only exists outside the
+# carrier NAT, so it is observed with HTTPS echo endpoints. The probe
+# runs on the router, bound to the default-route device
+# (curl --interface) with proxy variables disabled, so a browser or
+# LAN proxy exit is never reported as the router's egress. Endpoints
+# and parameters are fixed here; replies are size-capped and only a
+# validated public IPv4 is accepted.
+valid_public_ipv4() {
+	_ip=$1
+	printf '%s\n' "$_ip" |
+		grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || return 1
+	_o1=${_ip%%.*}; _rest=${_ip#*.}
+	_o2=${_rest%%.*}; _rest=${_rest#*.}
+	_o3=${_rest%%.*}; _o4=${_rest#*.}
+	for _o in "$_o1" "$_o2" "$_o3" "$_o4"; do
+		case "$_o" in 0?*) return 1 ;; esac
+		[ "$_o" -le 255 ] || return 1
+	done
+	case "$_o1" in 0|10|127) return 1 ;; esac
+	[ "$_o1" -ge 224 ] && return 1
+	[ "$_o1" = 100 ] && [ "$_o2" -ge 64 ] && [ "$_o2" -le 127 ] && return 1
+	[ "$_o1" = 169 ] && [ "$_o2" = 254 ] && return 1
+	[ "$_o1" = 172 ] && [ "$_o2" -ge 16 ] && [ "$_o2" -le 31 ] && return 1
+	if [ "$_o1" = 192 ]; then
+		[ "$_o2" = 168 ] && return 1
+		[ "$_o2" = 0 ] && { [ "$_o3" = 0 ] || [ "$_o3" = 2 ]; } && return 1
+		[ "$_o2" = 88 ] && [ "$_o3" = 99 ] && return 1
+	fi
+	if [ "$_o1" = 198 ]; then
+		{ [ "$_o2" = 18 ] || [ "$_o2" = 19 ]; } && return 1
+		[ "$_o2" = 51 ] && [ "$_o3" = 100 ] && return 1
+	fi
+	[ "$_o1" = 203 ] && [ "$_o2" = 0 ] && [ "$_o3" = 113 ] && return 1
+	return 0
+}
+extract_public_ipv4() { # file -> first validated public IPv4, if any
+	grep -Eo '([0-9]{1,3}\.){3}[0-9]{1,3}' "$1" 2>/dev/null |
+		head -n 20 |
+		while read -r _cand; do
+			if valid_public_ipv4 "$_cand"; then
+				printf '%s' "$_cand"
+				break
+			fi
+		done
+}
+default_route_iface() {
+	[ -r "$route_file" ] || return 0
+	awk '
+		$2 == "00000000" && toupper($3) != "00000000" {
+			m = $7 + 0
+			if (!found || m < best) { found = 1; best = m; iface = $1 }
+		}
+		END { if (found) print iface }
+	' "$route_file" 2>/dev/null
+}
+egress_reply() { # available ipv4 cached checked_at error
+	json_init
+	json_add_boolean available "$1"
+	json_add_string ipv4 "$2"
+	json_add_boolean cached "$3"
+	json_add_int checked_at "$4"
+	json_add_string error "$5"
+	json_dump
+}
+# Reads the cache into e_* vars; returns 0 when a cache file parsed.
+egress_cache_read() {
+	e_ip=''; e_checked=0; e_attempted=0; e_error=''
+	[ -f "$state_dir/egress.cache" ] &&
+		[ ! -L "$state_dir/egress.cache" ] || return 1
+	while IFS='=' read -r _k _v; do
+		case "$_k" in
+			ipv4) e_ip=$_v ;;
+			checked_at) e_checked=$_v ;;
+			attempted_at) e_attempted=$_v ;;
+			error) e_error=$_v ;;
+		esac
+	done < "$state_dir/egress.cache"
+	valid_uint "$e_checked" || e_checked=0
+	valid_uint "$e_attempted" || e_attempted=0
+	case "$e_error" in ''|probe_failed|no_route|dependency_missing) ;; *) e_error=probe_failed ;; esac
+	if [ -n "$e_ip" ] && ! valid_public_ipv4 "$e_ip"; then
+		e_ip=''; e_checked=0
+	fi
+	return 0
+}
+egress_ip() {
+	now=$(date +%s)
+	iface=$(default_route_iface)
+	if ! printf '%s\n' "$iface" |
+	   grep -Eq '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,31}$'; then
+		egress_reply 0 '' 0 "$now" no_route
+		return
+	fi
+	if ! acquire_lock egress; then
+		# Another probe is running; serve the cache if we have one.
+		if egress_cache_read && [ -n "$e_ip" ]; then
+			egress_reply 1 "$e_ip" 1 "$e_checked" "$e_error"
+		else
+			egress_reply 0 '' 0 "$now" busy
+		fi
+		return
+	fi
+	egress_cache_read || :
+	# Fresh success: 5 min. A recent failed attempt also rate-limits
+	# retries to once a minute, serving the last known address.
+	if [ -n "$e_ip" ] && [ "$e_checked" -le "$now" ] &&
+	   [ $((now - e_checked)) -lt 300 ]; then
+		egress_reply 1 "$e_ip" 1 "$e_checked" "$e_error"
+		return
+	fi
+	if [ "$e_attempted" -gt 0 ] && [ "$e_attempted" -le "$now" ] &&
+	   [ $((now - e_attempted)) -lt 60 ]; then
+		if [ -n "$e_ip" ]; then
+			egress_reply 1 "$e_ip" 1 "$e_checked" "$e_error"
+		else
+			egress_reply 0 '' 1 "$e_checked" "${e_error:-probe_failed}"
+		fi
+		return
+	fi
+	ip=''
+	error=probe_failed
+	if ! command -v curl >/dev/null 2>&1; then
+		error=dependency_missing
+	else
+		body="$state_dir/egress.body.$$"
+		for url in \
+			https://ddns.oray.com/checkip \
+			https://4.ipw.cn \
+			https://myip4.ipip.net \
+			https://ip.3322.net \
+			https://api.ipify.org
+		do
+			rm -f "$body"
+			if curl --fail --silent --ipv4 --noproxy '*' \
+				--interface "$iface" --proto '=https' \
+				--connect-timeout 2 --max-time 4 \
+				--max-filesize 4096 --output "$body" \
+				"$url" </dev/null 2>/dev/null 9>&- &&
+			   [ -f "$body" ]; then
+				ip=$(extract_public_ipv4 "$body")
+				[ -n "$ip" ] && break
+			fi
+		done
+		rm -f "$body"
+	fi
+	checked=$e_checked
+	if [ -n "$ip" ]; then
+		checked=$now
+		error=''
+	else
+		ip=$e_ip
+	fi
+	{
+		printf 'ipv4=%s\n' "$ip"
+		printf 'checked_at=%s\n' "$checked"
+		printf 'attempted_at=%s\n' "$now"
+		printf 'error=%s\n' "$error"
+	} > "$state_dir/egress.cache.$$" &&
+		mv -f "$state_dir/egress.cache.$$" "$state_dir/egress.cache"
+	if [ -n "$ip" ]; then
+		egress_reply 1 "$ip" 0 "$checked" "$error"
+	else
+		egress_reply 0 '' 0 "$checked" "$error"
+	fi
 }
 
 # ---- OpenClash controller --------------------------------------------------
@@ -1036,7 +1213,7 @@ EOF
 
 case "$1" in
 	list)
-		printf '%s\n' '{"block_list":{},"block_set":{"mac":"","blocked":""},"gateway_latency":{},"openclash_status":{},"remark_list":{},"remark_set":{"mac":"","note":""},"client_traffic":{},"ap_stations":{}}'
+		printf '%s\n' '{"block_list":{},"block_set":{"mac":"","blocked":""},"gateway_latency":{},"egress_ip":{},"openclash_status":{},"remark_list":{},"remark_set":{"mac":"","note":""},"client_traffic":{},"ap_stations":{}}'
 		;;
 	call)
 		input=$(head -c 8193)
@@ -1048,6 +1225,7 @@ case "$1" in
 			block_list) block_list ;;
 			block_set) block_set ;;
 			gateway_latency) gateway_latency ;;
+			egress_ip) egress_ip ;;
 			openclash_status) openclash_status ;;
 			remark_list) remark_list ;;
 			remark_set) remark_set ;;

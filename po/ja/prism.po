@@ -35,13 +35,13 @@ msgstr "%d 分"
 msgid "%d min %d s"
 msgstr "%d 分 %d 秒"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "%d of %d modules shown"
-msgstr "%d / %d モジュールを表示中"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "Wi-Fi 接続 %d 台"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d online devices"
+msgstr "オンライン %d 台"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "%d s"
@@ -301,10 +301,6 @@ msgstr "Prism の最新安定版を確認します。"
 msgid "Checking for updates…"
 msgstr "更新を確認しています…"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
-msgstr "Prism ダッシュボードに表示するモジュールとその順序を選択します。このブラウザーに保存されます。"
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
 msgstr "都市名（例：杭州 / Tokyo）"
@@ -496,10 +492,6 @@ msgstr "ダッシュボードをカスタマイズ"
 msgid "Customize menu"
 msgstr "メニューをカスタマイズ"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Customize panel"
-msgstr "パネルをカスタマイズ"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Customize simple menu"
 msgstr "シンプルメニューをカスタマイズ"
@@ -676,10 +668,6 @@ msgstr "体感 %d°"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Feels like %d°"
 msgstr "体感 %d°"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Filtered: %s"
-msgstr "絞り込み：%s"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Fog"
@@ -1018,6 +1006,10 @@ msgstr "損失"
 msgid "MAC address"
 msgstr "MAC アドレス"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Main terminals"
+msgstr "メイン端末"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Manage"
 msgstr "管理"
@@ -1175,6 +1167,10 @@ msgstr "一致するデバイスがありません"
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching pages."
 msgstr "一致するページがありません。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No online devices in this group"
+msgstr "このグループにオンラインのデバイスはありません"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No per-client traffic source (nlbwmon, nft counters or conntrack accounting). Rates and totals are unavailable."
@@ -1411,7 +1407,6 @@ msgstr "Prism ダッシュボードのモジュール"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/prism/settings.js
 msgid "Prism panel settings"
 msgstr "Prism パネル設定"
 
@@ -1424,7 +1419,6 @@ msgstr "Prism テーマ設定"
 msgid "Prism theme settings could not be loaded."
 msgstr "Prism テーマ設定を読み込めませんでした。"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Private"
 msgstr "プライベート"
@@ -1741,10 +1735,6 @@ msgstr "スワップ"
 msgid "Switch city or location mode"
 msgstr "都市または定位モードを切替"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Switch to Prism theme to customize the panel."
-msgstr "パネルをカスタマイズするには Prism テーマに切り替えてください。"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
 msgstr "システム"
@@ -1766,6 +1756,10 @@ msgstr "温度"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Temperature unit"
 msgstr "温度単位"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Terminal details"
+msgstr "端末の詳細"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Test NAT"
@@ -2010,7 +2004,6 @@ msgstr "次の測定を待機中"
 msgid "WAN IP"
 msgstr "WAN IP"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IPv6"
 msgstr "WAN IPv6"

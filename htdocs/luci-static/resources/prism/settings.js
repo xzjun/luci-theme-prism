@@ -550,58 +550,6 @@ function widthSection(data) {
 	});
 }
 
-/* ---- Prism panel settings: one row opening the shared second-level
- * drawer (Carbon.openPanelSettings in prism.js, same drawer the
- * dashboard toolbar entry opens) ---- */
-function dashboardModulesSection() {
-	const KEY = 'prism.dashboard.modules.v1';
-	const panel = (window.Carbon && window.Carbon.panelLayout) || null;
-	const canOpen = !!(window.Carbon && typeof window.Carbon.openPanelSettings === 'function' && panel);
-	let layout = canOpen ? panel.load() : [];
-	const state = note();
-	const paintState = () => {
-		if (!canOpen) {
-			state.textContent = tr('Switch to Prism theme to customize the panel.');
-			resetButton.disabled = true;
-			return;
-		}
-		/* manual %d substitution: tr() args need LuCI String.format,
-		 * which is not present in every embedding of this view */
-		state.textContent = tr('%d of %d modules shown')
-			.replace('%d', layout.filter(m => m.on).length)
-			.replace('%d', layout.length);
-		resetButton.disabled = panel.isDefault(layout) || !writable();
-	};
-	const openButton = E('button', {
-		'type': 'button', 'class': 'cbi-button cbi-button-action',
-		'click': () => {
-			if (canOpen) window.Carbon.openPanelSettings(openButton, {
-				writable: writable,
-				onChange: (next) => { layout = next; paintState(); }
-			});
-		}
-	}, tr('Customize panel'));
-	openButton.disabled = !canOpen || !writable();
-	/* row-level reset beside Customize panel, like the simple-menu row;
-	 * disabled while the layout is already the default */
-	const resetButton = E('button', {
-		'type': 'button', 'class': 'cbi-button cbi-button-reset',
-		'click': () => {
-			if (!canOpen) return;
-			layout = panel.defaults();
-			panel.reset();
-			paintState();
-		}
-	}, tr('Restore default'));
-
-	paintState();
-	return row({
-		title: tr('Prism panel settings'), status: state,
-		tip: tr('Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser.'),
-		control: actions([openButton, resetButton])
-	});
-}
-
 /* ---- downstream AP station reporting token ----
  * The AP runs prism-ap-report (served from /luci-static/prism/) and
  * POSTs its wireless stations to this router with this token, so the
@@ -805,7 +753,7 @@ return baseclass.extend({
 		return E('div', { 'class': 'cbi-map cb-update' }, [
 			E('h2', {}, tr('Prism Theme Settings')),
 			group(tr('Appearance'), [...(customHome ? [homeSection(data)] : []), logoSection(data), loginBgSection(data), loginPositionSection(data), loginOpacitySection(data), weatherSection(data), widthSection(data)]),
-			group(tr('Customize'), [dashboardModulesSection(), apReportSection(data)]),
+			group(tr('Customize'), [apReportSection(data)]),
 			group(tr('Updates'), [updates.main, updates.notes, mirrorSection(data), updates.log])
 		]);
 	}

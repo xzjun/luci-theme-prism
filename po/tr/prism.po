@@ -35,13 +35,13 @@ msgstr "%d dk"
 msgid "%d min %d s"
 msgstr "%d dk %d sn"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "%d of %d modules shown"
-msgstr "%d / %d modül gösteriliyor"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "Wi-Fi'de %d"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d online devices"
+msgstr "%d cihaz çevrimiçi"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "%d s"
@@ -301,10 +301,6 @@ msgstr "En son kararlı Prism sürümünü denetleyin."
 msgid "Checking for updates…"
 msgstr "Güncellemeler denetleniyor…"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
-msgstr "Prism panosunda hangi modüllerin görüneceğini ve sıralarını seçin. Bu tarayıcıda saklanır."
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
 msgstr "Şehir adı (örn. Hangzhou / Tokyo)"
@@ -496,10 +492,6 @@ msgstr "Panoyu özelleştir"
 msgid "Customize menu"
 msgstr "Menüyü özelleştir"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Customize panel"
-msgstr "Paneli özelleştir"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Customize simple menu"
 msgstr "Basit menüyü özelleştir"
@@ -676,10 +668,6 @@ msgstr "Hissedilen %d°"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Feels like %d°"
 msgstr "Hissedilen %d°"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Filtered: %s"
-msgstr "Filtrelendi: %s"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Fog"
@@ -1018,6 +1006,10 @@ msgstr "Kayıp"
 msgid "MAC address"
 msgstr "MAC adresi"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Main terminals"
+msgstr "Ana terminaller"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Manage"
 msgstr "Yönet"
@@ -1175,6 +1167,10 @@ msgstr "Eşleşen cihaz yok"
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching pages."
 msgstr "Eşleşen sayfa yok."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No online devices in this group"
+msgstr "Bu grupta çevrimiçi cihaz yok"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No per-client traffic source (nlbwmon, nft counters or conntrack accounting). Rates and totals are unavailable."
@@ -1411,7 +1407,6 @@ msgstr "Prism pano modülleri"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/prism/settings.js
 msgid "Prism panel settings"
 msgstr "Prism panel ayarları"
 
@@ -1424,7 +1419,6 @@ msgstr "Prism tema ayarları"
 msgid "Prism theme settings could not be loaded."
 msgstr "Prism tema ayarları yüklenemedi."
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Private"
 msgstr "Özel"
@@ -1741,10 +1735,6 @@ msgstr "Takas"
 msgid "Switch city or location mode"
 msgstr "Şehir veya konum modunu değiştir"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Switch to Prism theme to customize the panel."
-msgstr "Paneli özelleştirmek için Prism temasına geçin."
-
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
 msgstr "Sistem"
@@ -1766,6 +1756,10 @@ msgstr "Sıcaklık"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Temperature unit"
 msgstr "Sıcaklık birimi"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Terminal details"
+msgstr "Terminal ayrıntıları"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Test NAT"
@@ -2010,7 +2004,6 @@ msgstr "Sonraki ölçüm bekleniyor"
 msgid "WAN IP"
 msgstr "WAN IP"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IPv6"
 msgstr "WAN IPv6"

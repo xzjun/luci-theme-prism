@@ -35,13 +35,13 @@ msgstr "%d분"
 msgid "%d min %d s"
 msgstr "%d분 %d초"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "%d of %d modules shown"
-msgstr "모듈 %d / %d개 표시"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "Wi-Fi %d대"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d online devices"
+msgstr "온라인 기기 %d대"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "%d s"
@@ -301,10 +301,6 @@ msgstr "Prism 최신 안정 버전을 확인합니다."
 msgid "Checking for updates…"
 msgstr "업데이트 확인 중…"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
-msgstr "Prism 대시보드에 표시할 모듈과 순서를 선택합니다. 이 브라우저에 저장됩니다."
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
 msgstr "도시 이름(예: 항저우 / Tokyo)"
@@ -496,10 +492,6 @@ msgstr "대시보드 사용자 지정"
 msgid "Customize menu"
 msgstr "메뉴 사용자 지정"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Customize panel"
-msgstr "패널 사용자 지정"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Customize simple menu"
 msgstr "간편 메뉴 사용자 지정"
@@ -676,10 +668,6 @@ msgstr "체감 %d°"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Feels like %d°"
 msgstr "체감 %d°"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Filtered: %s"
-msgstr "필터링됨: %s"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Fog"
@@ -1018,6 +1006,10 @@ msgstr "손실"
 msgid "MAC address"
 msgstr "MAC 주소"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Main terminals"
+msgstr "주요 단말"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Manage"
 msgstr "관리"
@@ -1175,6 +1167,10 @@ msgstr "일치하는 기기가 없습니다"
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching pages."
 msgstr "일치하는 페이지가 없습니다."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No online devices in this group"
+msgstr "이 그룹에 온라인 기기가 없습니다"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No per-client traffic source (nlbwmon, nft counters or conntrack accounting). Rates and totals are unavailable."
@@ -1411,7 +1407,6 @@ msgstr "Prism 대시보드 모듈"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/prism/settings.js
 msgid "Prism panel settings"
 msgstr "Prism 패널 설정"
 
@@ -1424,7 +1419,6 @@ msgstr "Prism 테마 설정"
 msgid "Prism theme settings could not be loaded."
 msgstr "Prism 테마 설정을 불러올 수 없습니다."
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Private"
 msgstr "비공개"
@@ -1741,10 +1735,6 @@ msgstr "스왑"
 msgid "Switch city or location mode"
 msgstr "도시 또는 위치 모드 전환"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Switch to Prism theme to customize the panel."
-msgstr "패널을 사용자 지정하려면 Prism 테마로 전환하세요."
-
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
 msgstr "시스템"
@@ -1766,6 +1756,10 @@ msgstr "온도"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Temperature unit"
 msgstr "온도 단위"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Terminal details"
+msgstr "단말 상세"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Test NAT"
@@ -2010,7 +2004,6 @@ msgstr "다음 측정 대기 중"
 msgid "WAN IP"
 msgstr "WAN IP"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IPv6"
 msgstr "WAN IPv6"

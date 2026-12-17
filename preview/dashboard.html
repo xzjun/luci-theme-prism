@@ -239,6 +239,13 @@
 							latency_ms: 2, loss: 0, samples: 5, received: 5,
 							target: '100.64.0.1'
 						},
+						/* simulated public egress: differs from the
+						   CGNAT WAN-interface address on purpose */
+						egressIp: {
+							available: true, ipv4: '120.235.18.42',
+							cached: false, checked_at: Math.floor(Date.now() / 1000),
+							error: ''
+						},
 						clientBlocks: { blocked: Object.keys(mockBlocks) },
 						remarks: { remarks: Object.assign({}, mockRemarks) }
 					};

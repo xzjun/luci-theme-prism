@@ -476,18 +476,18 @@ function backend(opts = {}) {
 
 const MAC = 'aa:bb:cc:dd:ee:ff';
 
-test('list declares the eight methods; ACL splits read/write; menu depends on it', () => {
+test('list declares the nine methods; ACL splits read/write; menu depends on it', () => {
 	const b = backend();
 	assert.deepEqual(Object.keys(b.list()).sort(), [
-		'ap_stations', 'block_list', 'block_set', 'client_traffic',
+		'ap_stations', 'block_list', 'block_set', 'client_traffic', 'egress_ip',
 		'gateway_latency', 'openclash_status', 'remark_list', 'remark_set'
 	]);
 	const acl = JSON.parse(fs.readFileSync(path.join(ROOT,
 		'root/usr/share/rpcd/acl.d/luci-theme-prism-dashboard.json'),
 		'utf8'))['luci-theme-prism-dashboard'];
 	assert.deepEqual(acl.read.ubus['luci.prism_dashboard'].sort(), [
-		'ap_stations', 'block_list', 'client_traffic', 'gateway_latency',
-		'openclash_status', 'remark_list']);
+		'ap_stations', 'block_list', 'client_traffic', 'egress_ip',
+		'gateway_latency', 'openclash_status', 'remark_list']);
 	assert.deepEqual(acl.write.ubus['luci.prism_dashboard'].sort(), [
 		'block_set', 'remark_set']);
 	const menu = JSON.parse(fs.readFileSync(path.join(ROOT,
@@ -654,6 +654,60 @@ test('gateway latency reports no-reply and no-gateway honestly', () => {
 		{ a: r3.available, e: r3.error, g: r3.gateway },
 		{ a: false, e: 'no_gateway', g: '' });
 	assert.deepEqual(noRoute.pingLog(), [], 'no gateway, no ping');
+});
+
+test('egress_ip probes bound to the WAN device, validates and caches', () => {
+	const b = backend();
+	b.setCurl('ddns.oray.com', '/checkip',
+		'<html>Current IP Address: 120.235.18.42</html>');
+	const r = b.call('egress_ip');
+	assert.deepEqual(
+		{ a: r.available, ip: r.ipv4, c: r.cached, e: r.error },
+		{ a: true, ip: '120.235.18.42', c: false, e: '' });
+	const args = b.curlLog()[0].args;
+	assert.ok(args.includes('--interface') &&
+		args[args.indexOf('--interface') + 1] === 'eth0',
+		'probe is bound to the default-route device');
+	assert.ok(args.includes('--noproxy') && args.includes('--ipv4'),
+		'proxy environment bypassed, IPv4 forced');
+	assert.equal(args[args.length - 1], 'https://ddns.oray.com/checkip');
+	const again = b.call('egress_ip');
+	assert.equal(again.cached, true);
+	assert.equal(again.ipv4, '120.235.18.42');
+	assert.equal(b.curlLog().length, 1, 'cache rate-limits the probe');
+	/* expired cache + failing endpoints: last known address is
+	   kept and labelled with the probe error, never replaced by
+	   a CGNAT/private address from a bogus reply */
+	const cache = path.join(b.stateDir, 'egress.cache');
+	fs.writeFileSync(cache, fs.readFileSync(cache, 'utf8')
+		.replace(/checked_at=\d+/, 'checked_at=1')
+		.replace(/attempted_at=\d+/, 'attempted_at=1'));
+	b.setCurl('ddns.oray.com', '/checkip',
+		'<html>Current IP Address: 100.64.23.18</html>');
+	const stale = b.call('egress_ip');
+	assert.deepEqual(
+		{ a: stale.available, ip: stale.ipv4, e: stale.error },
+		{ a: true, ip: '120.235.18.42', e: 'probe_failed' },
+		'CGNAT reply rejected, stale egress kept');
+});
+
+test('egress_ip reports no-route and probe failure honestly', () => {
+	const noRoute = backend({ route: 'Iface\tDestination\tGateway\n' });
+	const r = noRoute.call('egress_ip');
+	assert.deepEqual(
+		{ a: r.available, ip: r.ipv4, e: r.error },
+		{ a: false, ip: '', e: 'no_route' });
+	assert.deepEqual(noRoute.curlLog(), [], 'no route, no probe');
+
+	const down = backend();
+	const r2 = down.call('egress_ip');
+	assert.deepEqual(
+		{ a: r2.available, ip: r2.ipv4, e: r2.error },
+		{ a: false, ip: '', e: 'probe_failed' });
+	const again = down.call('egress_ip');
+	assert.equal(again.cached, true, 'failed probe is rate-limited');
+	assert.equal(down.curlLog().length, 5,
+		'all five fixed endpoints tried exactly once');
 });
 
 const SECRET = 's3cr3t-dashboard-value';

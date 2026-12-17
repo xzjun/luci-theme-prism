@@ -101,7 +101,7 @@
 .pd-dot-clash { background: var(--pd-clash); box-shadow: 0 0 8px var(--pd-clash); }
 .pd-dot-wifi { background: var(--pd-wifi); box-shadow: 0 0 8px var(--pd-wifi); }
 .pd-dot-other { background: var(--pd-other); }
-.pd-dot-off { background: var(--cb-red); }
+.pd-dot-off { background: var(--cb-red); box-shadow: 0 0 8px var(--cb-red); }
 
 .pd-empty {
 	padding: 26px 16px;
@@ -999,7 +999,9 @@
 	.pd-client-row > :nth-child(4), .pd-client-row > :nth-child(5) { display: none; }
 	.pd-client-head > :nth-child(4), .pd-client-head > :nth-child(5) { display: none; }
 }
-@media (max-width: 760px) {
+/* portrait tablets too: four across squeezes the USB/port cards
+   (icon + name + badge) until the labels truncate */
+@media (max-width: 920px) {
 	.pd-port-grid, .pd-usb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
@@ -1255,6 +1257,9 @@
 .pd-lat-none { background: var(--cb-fill-2); color: var(--cb-text-3); }
 .pd-tile-latency .pd-tile-value { display: flex; align-items: center; justify-content: space-between; }
 .pd-tile-side { color: var(--cb-text-3); font-size: 12px; font-weight: 400; }
+/* IPv4 / IPv6 tile: both addresses stacked, same black/white text */
+.pd-tile-ip .pd-ip-line { display: block; color: var(--cb-text); overflow-wrap: anywhere; }
+.pd-tile-ip .pd-ip-line + .pd-ip-line { margin-top: 2px; }
 .pd-net-card .pd-tile { min-height: 82px; }
 
 /* hero stats: one whole card with dividers, animation on the whole card */
@@ -1340,6 +1345,11 @@
 .pd-usb-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pd-usb-sub { font-size: 11px; color: var(--cb-text-3); }
 .pd-muted { color: var(--cb-text-3); font-weight: 500; }
+/* portrait: USB cards two across like the port grid (this block sits
+   after the .pd-usb-grid definition, so it must repeat the break) */
+@media (max-width: 920px) {
+	.pd-usb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* client brand icons (brands.js glyphs / hostname monograms) */
 .pd-avatar-brand {
@@ -1803,4 +1813,117 @@
 }
 @media print {
 	.pd-weather-tools { display: none !important; }
+}
+
+
+/* ----- topology associated-path highlight + group terminals -----
+ * Hover/focus/tap any node: the WAN -> core -> branch -> group path
+ * stays full-strength while unrelated nodes/links dim. Text stays
+ * pure black in light mode / pure white in dark mode (--cb-text);
+ * secondary lines use the same colour at reduced alpha only. */
+.pd-topo-canvas [data-topo-node] { color: var(--cb-text); }
+.pd-topo-canvas [data-topo-node]:focus-visible {
+	outline: 2px solid var(--cb-text);
+	outline-offset: 2px;
+}
+.pd-node, .pd-leaf {
+	transition: transform .25s ease, opacity .25s ease, filter .25s ease,
+		border-color .25s ease, box-shadow .25s ease, background-color .25s ease;
+}
+.pd-topo-highlighting .pd-node,
+.pd-topo-highlighting .pd-leaf {
+	opacity: .34;
+	filter: saturate(.55);
+}
+.pd-topo-highlighting .pd-node.pd-topo-related,
+.pd-topo-highlighting .pd-leaf.pd-topo-related {
+	opacity: 1;
+	filter: none;
+	border-color: var(--cb-border-strong);
+	box-shadow: 0 14px 32px -18px rgba(15, 23, 42, .45);
+}
+:root[data-darkmode="true"] .pd-topo-highlighting .pd-node.pd-topo-related,
+:root[data-darkmode="true"] .pd-topo-highlighting .pd-leaf.pd-topo-related {
+	box-shadow: 0 16px 34px -16px rgba(0, 0, 0, .85);
+}
+.pd-topo-highlighting .pd-topo-active-node {
+	border-color: var(--cb-text);
+}
+.pd-link { transition: opacity .25s ease; }
+.pd-link path { transition: opacity .25s ease, stroke-width .25s ease; }
+.pd-topo-highlighting .pd-link { opacity: .10; }
+.pd-topo-highlighting .pd-link.pd-topo-related { opacity: 1; }
+.pd-topo-highlighting .pd-link.pd-topo-related .pd-link-base {
+	stroke-width: 3.4;
+	opacity: .72;
+}
+.pd-topo-highlighting .pd-link.pd-topo-related .pd-link-stream {
+	stroke-width: 3;
+}
+.pd-topo-highlighting .pd-link.pd-topo-related .pd-link-dot {
+	filter: drop-shadow(0 0 8px currentColor);
+}
+.pd-topo-group-list {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-top: 18px;
+}
+.pd-topo-terminal {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	width: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: 16px 18px;
+	border: 1px solid var(--pd-sub-border);
+	border-radius: 16px;
+	background: var(--pd-sub);
+	color: var(--cb-text);
+	box-shadow: none;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.pd-topo-terminal:hover {
+	border-color: var(--cb-border-strong);
+	background: var(--pd-sub);
+	color: var(--cb-text);
+}
+.pd-topo-terminal:focus-visible {
+	outline: 2px solid var(--cb-text);
+	outline-offset: 2px;
+}
+.pd-topo-terminal-text {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	min-width: 0;
+}
+.pd-topo-terminal-name {
+	color: var(--cb-text);
+	font-size: 16px;
+	font-weight: 700;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.pd-topo-terminal-sub {
+	color: var(--cb-text-2);
+	font-size: 12.5px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.pd-topo-terminal-rate {
+	flex: none;
+	color: var(--cb-text);
+	font-size: 15px;
+	font-weight: 750;
+	white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+	.pd-node, .pd-leaf, .pd-link, .pd-link path { transition: none; }
 }

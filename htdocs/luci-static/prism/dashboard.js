@@ -8,7 +8,7 @@
  *   { board, info, interfaces, devices, leases, hostHints,
  *     cpuStat, meminfo, conntrack, openclash, wireless, stations,
  *     topologyWired, deviceTraffic, temperatures, gatewayLatency,
- *     clientBlocks }
+ *     egressIp, clientBlocks }
  * Raw ubus shapes are expected (system.board / system.info /
  * network.interface dump / network.device status / luci-rpc
  * getDHCPLeases + getHostHints / network.wireless status / iwinfo
@@ -277,6 +277,34 @@
 			out.push(+m[i]);
 		}
 		return out;
+	}
+
+	/* A routable public IPv4 only. The egress probe must never
+	 * present the CGNAT/private WAN-interface address (or a
+	 * documentation/reserved address from a bogus echo reply) as
+	 * the address the internet sees. */
+	function isPublicIPv4(ip) {
+		var o = parseIPv4(ip);
+		if (!o) return false;
+		if (o[0] === 0 || o[0] === 10 || o[0] === 127 || o[0] >= 224)
+			return false;
+		if (o[0] === 100 && o[1] >= 64 && o[1] <= 127) return false;
+		if (o[0] === 169 && o[1] === 254) return false;
+		if (o[0] === 172 && o[1] >= 16 && o[1] <= 31) return false;
+		if (o[0] === 192 && (o[1] === 168 ||
+			(o[1] === 0 && (o[2] === 0 || o[2] === 2)) ||
+			(o[1] === 88 && o[2] === 99))) return false;
+		if (o[0] === 198 && ((o[1] === 18 || o[1] === 19) ||
+			(o[1] === 51 && o[2] === 100))) return false;
+		if (o[0] === 203 && o[1] === 0 && o[2] === 113) return false;
+		return true;
+	}
+
+	function normalizeEgressIp(raw) {
+		var ip = typeof raw === 'string' ? raw.trim()
+			: obj(raw) && raw.available !== false
+				? str(raw.ipv4 || raw.ip || raw.address) : null;
+		return ip && isPublicIPv4(ip) ? ip : null;
 	}
 
 	/* Factual address class only — never a NAT-type verdict. */
@@ -912,7 +940,10 @@
 				kind: 'wifi',
 				label: t('Wi-Fi') + (ap && ap.band ? ' \u00b7 ' + ap.band : ''),
 				sub: [ap && ap.ssid, st.signal != null && st.signal < 0 ? st.signal + ' dBm' : null]
-					.filter(Boolean).join(' \u00b7 ')
+					.filter(Boolean).join(' \u00b7 '),
+				band: ap && ap.band || null, gen: ap && ap.gen || null,
+				ssid: ap && ap.ssid || null,
+				signal: st.signal != null && st.signal < 0 ? st.signal : null
 			};
 		}
 		var reported = c.mac && model.apStations
@@ -925,7 +956,11 @@
 					reported.signal != null && reported.signal < 0
 						? reported.signal + ' dBm' : null,
 					reported.ap].filter(Boolean).join(' \u00b7 '),
-				confirmed: true
+				band: reported.band || null, gen: reported.gen || null,
+				ssid: reported.ssid || null,
+				signal: reported.signal != null && reported.signal < 0
+					? reported.signal : null,
+				ap: reported.ap || null, confirmed: true
 			};
 		}
 		var wired = c.mac && model.wired ? model.wired[c.mac] : null;
@@ -1700,7 +1735,7 @@
 					prefixes.push(p.address + (p.mask != null ? '/' + p.mask : ''));
 			});
 		});
-		/* DNS tile shows IPv4 servers only; IPv6 has its own prefix tile */
+		/* DNS tile shows IPv4 servers only; addresses live in the IPv4 / IPv6 tile */
 		var dns = [];
 		[wan, wan6, lan].forEach(function (i) {
 			arr(i && i['dns-server']).forEach(function (s) {
@@ -1744,6 +1779,13 @@
 				return isLanClient(c, model0, subnets);
 			});
 		}
+		var ports = normalizePorts(devices, picks, normalizeUsb(data.usbDevices));
+		if (clients && ports) clients.forEach(function (c) {
+			if (!c.access || c.access.kind !== 'wired' || !c.access.port) return;
+			var port = ports.filter(function (p) { return p.name === c.access.port; })[0];
+			if (port && port.speed)
+				c.access.speed = String(port.speed).replace(/\s+[FH]D$/, '');
+		});
 		var usbPortInfo = normalizeUsbPorts(data.usbPorts,
 			normalizeUsb(data.usbDevices));
 		var release = board && obj(board.release);
@@ -1774,7 +1816,7 @@
 			cpu: parseCpuStat(data.cpuStat),
 			conntrack: parseConntrack(data.conntrack),
 			clients: clients,
-			ports: normalizePorts(devices, picks, normalizeUsb(data.usbDevices)),
+			ports: ports,
 			openclash: normalizeOpenClash(data.openclash),
 			wireless: model0.wireless,
 			stations: model0.stations,
@@ -1786,6 +1828,7 @@
 			usbPorts: usbPortInfo.tiles,
 			temperatures: normalizeTemperatures(data.temperatures),
 			gatewayLatency: normalizeGatewayLatency(data.gatewayLatency),
+			egressIp: normalizeEgressIp(data.egressIp),
 			clientBlocks: normalizeClientBlocks(data.clientBlocks),
 			remarks: normalizeRemarks(data.remarks)
 		};
@@ -1973,27 +2016,36 @@
 	 * "Other devices" leaf, always last. Counts are totals over the
 	 * same active clients as the online list, regardless of access
 	 * kind, so a leaf's count matches the rows its click filter shows.
-	 * Both branches draw crossing flow links into this same group. */
+	 * Each leaf records the branch(es) its terminals really arrive
+	 * on (unknown access keeps both possibilities), and only those
+	 * links are drawn. */
 	function topologyLeaves(model, isActive) {
 		var clients = model.clients
 			? model.clients.filter(isActive ||
 				function (c) { return c.active; }) : null;
-		if (!clients) return [{ title: t('No data'), sub: '' }];
+		if (!clients) return [{ title: t('No data'), sub: '', branches: [] }];
 		var byKey = Object.create(null), leaves = [];
 		clients.forEach(function (c) {
 			var key = clientBrandKey(c);
 			var leaf = byKey[key];
 			if (!leaf) {
 				leaf = byKey[key] = { key: key, brand: c.brand || null,
-					glyph: c.brandGlyph || null, group: c.group || 'pc', n: 0 };
+					glyph: c.brandGlyph || null, group: c.group || 'pc', n: 0,
+					branches: [] };
 				leaves.push(leaf);
 			}
 			leaf.n++;
+			var accessKind = c.access && c.access.kind;
+			var leafBranches = accessKind === 'wifi' ? ['wifi']
+				: accessKind === 'wired' ? ['lan'] : ['lan', 'wifi'];
+			leafBranches.forEach(function (branch) {
+				if (leaf.branches.indexOf(branch) < 0) leaf.branches.push(branch);
+			});
 			if (!leaf.brand && c.brand) leaf.brand = c.brand;
 			if (!leaf.glyph && c.brandGlyph) leaf.glyph = c.brandGlyph;
 		});
 		if (!leaves.length)
-			leaves.push({ key: 'other', brand: null, glyph: null, group: 'pc', n: 0 });
+			leaves.push({ key: 'other', brand: null, glyph: null, group: 'pc', n: 0, branches: [] });
 		leaves.sort(function (a, b) {
 			if ((a.key === 'other') !== (b.key === 'other'))
 				return a.key === 'other' ? 1 : -1;
@@ -2007,6 +2059,7 @@
 				sub: t('%d devices', leaf.n) + ' \u2192',
 				group: leaf.key, access: 'online',
 				brand: leaf.brand, glyph: leaf.glyph, iconGroup: leaf.group,
+				branches: (leaf.branches || []).slice(),
 				color: colors.light, colorDark: colors.dark };
 		});
 	}
@@ -2023,6 +2076,54 @@
 			return { leaves: leaves, hidden: 0, collapsible: collapsible };
 		return { leaves: leaves.slice(0, TOPO_LEAF_LIMIT),
 			hidden: leaves.length - TOPO_LEAF_LIMIT, collapsible: true };
+	}
+
+	/* Associated-path highlight for the topology graph. The graph is
+	 * layered (WAN -> core -> LAN/Wi-Fi branch -> brand leaf), so a
+	 * hovered leaf lights only its own branch(es) plus core/WAN, a
+	 * hovered branch lights the leaves actually reached through it,
+	 * and WAN/core light the whole downstream tree. Link ids use
+	 * "from>to" with the same node ids the renderer stamps on nodes. */
+	function topologyHighlightPath(graph, nodeId) {
+		if (!graph || !nodeId) return { nodes: [], links: [] };
+		var wan = graph.wan || [], branches = graph.branches || [];
+		var leaves = graph.leaves || [], core = graph.core || 'core';
+		var nodes = [], links = [];
+		var addNode = function (id) { if (id && nodes.indexOf(id) < 0) nodes.push(id); };
+		var addLink = function (from, to) {
+			var id = from + '>' + to;
+			if (links.indexOf(id) < 0) links.push(id);
+		};
+		var addUpstream = function (branchKinds) {
+			wan.forEach(function (id) { addNode(id); addLink(id, core); });
+			addNode(core);
+			(branchKinds || []).forEach(function (kind) {
+				addNode('branch:' + kind); addLink(core, 'branch:' + kind);
+			});
+		};
+		var addLeaf = function (leaf, branchKinds) {
+			addNode(leaf.id);
+			(leaf.branches || []).forEach(function (kind) {
+				if (!branchKinds || branchKinds.indexOf(kind) >= 0)
+					addLink('branch:' + kind, leaf.id);
+			});
+		};
+		if (nodeId === core || wan.indexOf(nodeId) >= 0) {
+			addUpstream(branches);
+			leaves.forEach(function (leaf) { addLeaf(leaf, null); });
+		} else if (nodeId.indexOf('branch:') === 0) {
+			var kind = nodeId.slice(7);
+			addUpstream([kind]);
+			leaves.forEach(function (leaf) {
+				if ((leaf.branches || []).indexOf(kind) >= 0) addLeaf(leaf, [kind]);
+			});
+		} else {
+			var leaf = leaves.filter(function (item) { return item.id === nodeId; })[0];
+			if (!leaf) return { nodes: [], links: [] };
+			addUpstream(leaf.branches || []);
+			addLeaf(leaf, null);
+		}
+		return { nodes: nodes, links: links };
 	}
 
 	/* ---------- skeleton ---------- */
@@ -2143,8 +2244,8 @@
 				wan: { prev: null, history: [], down: null, up: null, totalDown: null, totalUp: null, dev: null },
 				lan: { prev: null, history: [], down: null, up: null, totalDown: null, totalUp: null, dev: null }
 			},
-			topoLeavesExpanded: false, clientQuery: '', clientTab: 'online', clientAccess: 'all',
-			clientBrand: null, chartPoints: [],
+			topoLeavesExpanded: false, topoHighlight: null, topoGraph: null, clientQuery: '', clientTab: 'online', clientAccess: 'all',
+			chartPoints: [],
 			lastData: null,
 			/* per-client traffic: slow-sampled counter differences */
 			ratePrev: null, clientRates: Object.create(null),
@@ -3319,10 +3420,11 @@
 			gateway: tile(t('Default gateway')),
 			gatewayLatency: tile(t('Gateway latency')),
 			dns: tile(t('DNS servers')),
-			wan6: tile(t('WAN IPv6'))
+			wan6: tile('IPv4 / IPv6')
 		};
 		netTiles.proto.el.classList.add('pd-tile-proto');
 		netTiles.gatewayLatency.el.classList.add('pd-tile-latency');
+		netTiles.wan6.el.classList.add('pd-tile-ip');
 		var netGrid = h('div', { class: 'pd-net-grid' },
 			Object.keys(netTiles).map(function (k) { return netTiles[k].el; }));
 		var netEmpty = emptyState(t('No data'), t('Interface information is unavailable.'));
@@ -3381,6 +3483,56 @@
 		topo.body.append(topoScroll, topoEmpty);
 		root.appendChild(topo.el);
 		var topoNodes = { wan: [], core: null, branches: [], leaves: [] };
+
+		/* Hover/focus/tap any topology node to light its associated
+		 * path (WAN -> core -> branch -> group) and dim the rest.
+		 * The graph is rebuilt on every paint; the selected node id
+		 * survives the 2s repaint and is re-applied after each redraw. */
+		function applyTopoHighlight() {
+			var path = topologyHighlightPath(state.topoGraph, state.topoHighlight);
+			var active = !!path.nodes.length;
+			topoCanvas.classList.toggle('pd-topo-highlighting', active);
+			Array.prototype.forEach.call(
+				topoCanvas.querySelectorAll('[data-topo-node]'), function (el) {
+					var id = el.getAttribute('data-topo-node');
+					el.classList.toggle('pd-topo-related', path.nodes.indexOf(id) >= 0);
+					el.classList.toggle('pd-topo-active-node', id === state.topoHighlight);
+				});
+			Array.prototype.forEach.call(
+				topoSvg.querySelectorAll('.pd-link'), function (el) {
+					el.classList.toggle('pd-topo-related',
+						path.links.indexOf(el.getAttribute('data-topo-link')) >= 0);
+				});
+		}
+		function setTopoHighlight(id) {
+			if (state.topoHighlight === id) return;
+			state.topoHighlight = id;
+			applyTopoHighlight();
+		}
+		function topoNodeFromEvent(ev) {
+			var el = ev.target && ev.target.closest
+				? ev.target.closest('[data-topo-node]') : null;
+			return el && topoCanvas.contains(el) ? el : null;
+		}
+		topoCanvas.addEventListener('pointerover', function (ev) {
+			var el = topoNodeFromEvent(ev);
+			if (el) setTopoHighlight(el.getAttribute('data-topo-node'));
+		});
+		topoCanvas.addEventListener('pointerleave', function () {
+			setTopoHighlight(null);
+		});
+		topoCanvas.addEventListener('focusin', function (ev) {
+			var el = topoNodeFromEvent(ev);
+			if (el) setTopoHighlight(el.getAttribute('data-topo-node'));
+		});
+		topoCanvas.addEventListener('focusout', function (ev) {
+			if (!ev.relatedTarget || !topoCanvas.contains(ev.relatedTarget))
+				setTopoHighlight(null);
+		});
+		topoCanvas.addEventListener('click', function (ev) {
+			var el = topoNodeFromEvent(ev);
+			if (el) setTopoHighlight(el.getAttribute('data-topo-node'));
+		});
 
 		leavesToggleBtn.addEventListener('click', function () {
 			state.topoLeavesExpanded = !state.topoLeavesExpanded;
@@ -3608,7 +3760,6 @@
 			});
 			btn.addEventListener('click', function () {
 				state.clientAccess = key;
-				state.clientBrand = null;
 				if (state.model) paintClients(state.model);
 			});
 			accessTabs[key] = btn;
@@ -3624,7 +3775,6 @@
 			});
 			btn.addEventListener('click', function () {
 				state.clientTab = key;
-				state.clientBrand = null;
 				if (state.model) paintClients(state.model);
 			});
 			statusTabs[key] = btn;
@@ -3661,19 +3811,6 @@
 			state.clientQuery = searchInput.value.trim().toLowerCase();
 			if (state.model) paintClients(state.model);
 		});
-		function setClientGroup(key, access, announce, label) {
-			/* topology brand leaves are generated from the brands of
-			 * the active clients, so a leaf click filters by that brand
-			 * on the online tab with the access filter reset to all;
-			 * clicking a status or access tab clears the brand filter */
-			state.clientBrand = key;
-			state.clientAccess = 'all';
-			state.clientTab = access || 'online';
-			if (state.model) paintClients(state.model);
-			if (clientsCard.el.scrollIntoView)
-				clientsCard.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-			if (announce) toast(t('Filtered: %s', label || brandLeafLabel(key)), 'ok');
-		}
 
 		/* ----- physical interfaces ----- */
 		var portNote = h('span', { class: 'pd-card-note' });
@@ -3792,22 +3929,14 @@
 		}
 		applyModuleLayout();
 
-		/* Merged-page entry in the shell toolbar, beside the refresh
-		 * indicator (#indicators): the dashboard and Prism Theme
-		 * Settings are one page with two tabs, so this switches to
-		 * the settings pane in place (opts.onOpenSettings, provided
-		 * by the merged view; the view flips the label back to the
-		 * dashboard while the settings pane is showing). Standalone
-		 * embeddings without the merged shell keep the old behaviour:
-		 * open the panel-settings drawer and repaint live. */
+		/* Gear entry: opens the panel-settings drawer and repaints
+		 * live. It stands on its own after the refresh indicator
+		 * (before GitHub), outside the merged capsule (the settings
+		 * page no longer carries its own panel-settings row).
+		 * Pressing it must not switch panes. */
 		(function mountPanelSettingsButton() {
 			var toolbar = document.querySelector('.cb-toolbar');
 			var C = window.Carbon;
-			var merged = opts && typeof opts.onOpenSettings === 'function';
-			/* merged page: the view shell owns the segmented capsule
-			 * (bound directly to its pane switch, both directions); mounting
-			 * a second one here would clobber it */
-			if (merged) return;
 			if (!toolbar || !C || typeof C.openPanelSettings !== 'function') return;
 			var existing = toolbar.querySelector('.cb-panel-settings-btn');
 			if (existing) existing.remove();
@@ -3816,10 +3945,11 @@
 				type: 'button', class: 'cb-panel-settings-btn',
 				title: label,
 				'aria-label': label
-			}, [icon('gear', 'cb-panel-settings-ico'),
-				h('span', { class: 'cb-panel-settings-label', text: label })]);
+			}, [icon('gear', 'cb-panel-settings-ico')]);
 			btn.setAttribute('aria-haspopup', 'dialog');
-			btn.addEventListener('click', function () {
+			btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+			btn.addEventListener('click', function (e) {
+				e.stopPropagation();
 				C.openPanelSettings(btn, {
 					onChange: function (layout) {
 						state.moduleLayout = layout;
@@ -3832,7 +3962,13 @@
 				});
 			});
 			var indicators = toolbar.querySelector('#indicators');
-			if (indicators) toolbar.insertBefore(btn, indicators);
+			var github = toolbar.querySelector('.cb-github');
+			/* standalone gear right after refresh, before GitHub;
+			 * flex order in 03-shell.css pins the visual slot even
+			 * if GitHub mounts later */
+			if (github) toolbar.insertBefore(btn, github);
+			else if (indicators && indicators.nextSibling)
+				toolbar.insertBefore(btn, indicators.nextSibling);
 			else toolbar.appendChild(btn);
 			state.panelSettingsBtn = btn;
 		})();
@@ -3876,27 +4012,42 @@
 					netTiles[k].value.textContent = '—';
 					netTiles[k].sub.textContent = '';
 				});
-				netTiles.proto.value.textContent = t('Not connected');
+				setChildren(netTiles.proto.value,
+					h('span', { class: 'pd-dot pd-dot-off', role: 'img',
+						'aria-label': t('Not connected'), title: t('Not connected') }),
+					document.createTextNode(t('Not connected')));
 				copyValues.wan4 = copyValues.gateway = null;
 				netTiles.gatewayLatency.value.textContent = '—';
 				netTiles.gatewayLatency.sub.textContent = t('No data source');
 				return;
 			}
 			var proto = protoLabel(wan.proto);
+			/* status is the dot only: green when up, red when down;
+			 * no Connected/Not connected subline under the tile. */
 			setChildren(netTiles.proto.value,
-				h('span', { class: 'pd-dot ' + (wan.up ? 'pd-dot-ok' : 'pd-dot-off') }),
+				h('span', { class: 'pd-dot ' + (wan.up ? 'pd-dot-ok' : 'pd-dot-off'),
+					role: 'img',
+					'aria-label': wan.up ? t('Connected') : t('Not connected'),
+					title: wan.up ? t('Connected') : t('Not connected') }),
 				document.createTextNode(proto || wan.interface));
-			netTiles.proto.sub.textContent = wan.up ? t('Connected') : t('Not connected');
+			netTiles.proto.sub.textContent = '';
 
 			var v4 = model.wanV4[0];
-			copyValues.wan4 = v4 ? v4.address : null;
-			netTiles.wan4.value.textContent = v4 ? v4.address : '—';
-			netTiles.wan4.sub.textContent = v4
-				? [v4.mask != null ? '/' + v4.mask : null,
-					model.nat === 'private' ? t('Private') : model.nat === 'shared' ? t('CGNAT') : null,
-					model.wanV4.length > 1 ? '+' + (model.wanV4.length - 1) : null]
-					.filter(Boolean).join(' · ')
-				: t('No data');
+			/* Show the public egress address the internet sees,
+			 * not the CGNAT/private address assigned to the WAN
+			 * interface. Until the router-side probe answers (or
+			 * if it cannot), fall back to the interface address;
+			 * the tooltip keeps the two apart. */
+			var displayV4 = model.egressIp || (v4 ? v4.address : null);
+			copyValues.wan4 = displayV4;
+			netTiles.wan4.value.textContent = displayV4 || '—';
+			netTiles.wan4.value.title = model.egressIp
+				? t('Outbound') + ' IP · ' + model.egressIp +
+					(v4 && v4.address !== model.egressIp
+						? ' · WAN ' + v4.address : '')
+				: (v4 ? 'WAN ' + v4.address : '');
+			/* no mask/CGNAT subline under the WAN IPv4 tile either */
+			netTiles.wan4.sub.textContent = '';
 
 			copyValues.gateway = model.gateway;
 			netTiles.gateway.value.textContent = model.gateway || '—';
@@ -3920,11 +4071,24 @@
 			netTiles.dns.sub.textContent = model.dns.length > 2 ? '+' + (model.dns.length - 2) : '';
 
 			var v6 = model.wanV6[0];
-			netTiles.wan6.value.textContent = v6 ? v6.address : '—';
-			netTiles.wan6.value.title = v6 ? v6.address : '';
-			netTiles.wan6.sub.textContent = model.prefixes.length
-				? 'PD ' + model.prefixes[0]
-				: v6 && v6.mask != null ? '/' + v6.mask : t('No data');
+			/* Last tile shows the egress IPv4 (public address
+			 * seen from the internet) + the IPv6 address together;
+			 * IPv4 alone when there is no IPv6 address. No
+			 * PD/dual-stack subline underneath. */
+			var ipLines = [displayV4, v6 ? v6.address : null]
+				.filter(Boolean);
+			if (sigChanged(netTiles.wan6.value, ipLines.join('|') || 'none'))
+				netTiles.wan6.value.replaceChildren.apply(netTiles.wan6.value,
+					ipLines.length
+						? ipLines.map(function (addr) {
+							return h('span', { class: 'pd-ip-line', text: addr });
+						})
+						: [document.createTextNode('—')]);
+			netTiles.wan6.value.title = (model.egressIp
+				? t('Outbound') + ' IP · ' : '') + ipLines.join(' · ') +
+				(model.egressIp && v4 && v4.address !== model.egressIp
+					? ' · WAN ' + v4.address : '');
+			netTiles.wan6.sub.textContent = ipLines.length ? '' : t('No data');
 
 			setChildren(netTiles.gatewayLatency.value,
 				h('span', { class: 'pd-lat-badge' + (model.gatewayLatency ? '' : ' pd-lat-none'),
@@ -3973,6 +4137,9 @@
 			if (!has) {
 				paintLeavesToggle(null);
 				topoNodes = { wan: [], core: null, branches: [], leaves: [] };
+				state.topoGraph = null;
+				state.topoHighlight = null;
+				applyTopoHighlight();
 				return;
 			}
 
@@ -3986,17 +4153,17 @@
 					if (!i) {
 						node = topoNode('wan', 'WAN', t('Not connected'), 'warn', [t('No data')]);
 					} else {
-						var addrs = ifaceAddrs(i, 'ipv4-address');
-						var addr = addrs[0]
-							? addrs[0].address + (addrs[0].mask != null ? '/' + addrs[0].mask : '')
-							: (ifaceAddrs(i, 'ipv6-address')[0] || {}).address || '—';
+						/* WAN node is title + badge only: no address or
+						 * interface/device sublines under it. */
 						node = topoNode('wan',
 							'WAN' + (protoLabel(i.proto) ? ' · ' + protoLabel(i.proto) : ''),
-							i.up ? t('Connected') : t('Not connected'), i.up ? 'ok' : 'warn',
-							[addr, [i.interface, i.l3_device || i.device].filter(Boolean).join(' · ')]);
+							i.up ? t('Connected') : t('Not connected'), i.up ? 'ok' : 'warn', []);
 					}
 					if (sigChanged(slot, node.textContent)) slot.replaceChildren(node);
 					slot._pdNode = slot.firstChild;
+					slot._pdNode.setAttribute('data-topo-node',
+						'wan:' + (i ? i.interface : 'none'));
+					slot._pdNode.setAttribute('tabindex', '0');
 				});
 			topoNodes.wan = Array.prototype.map.call(topoCols[0].children, function (s) { return s._pdNode; });
 
@@ -4010,13 +4177,14 @@
 						h('div', { class: 'pd-core-addr', text: lanAddr
 							? lanAddr.address + (lanAddr.mask != null ? '/' + lanAddr.mask : '') : '—' })
 					])
-				]),
-				h('div', { class: 'pd-node-line', text:
-					[model.model, model.target !== model.model ? model.target : null]
-						.filter(Boolean).join(' · ') || t('No data') })
+				])
+				/* core node is hostname + LAN address only: no
+				 * CPU/model subline under it. */
 			]);
 			if (sigChanged(topoCols[1], core.textContent)) topoCols[1].replaceChildren(core);
 			core = topoCols[1].firstChild;
+			core.setAttribute('data-topo-node', 'core');
+			core.setAttribute('tabindex', '0');
 			topoNodes.core = core;
 
 			/* columns 3-4: LAN / Wi-Fi branches and the one merged
@@ -4030,6 +4198,8 @@
 					var node = topoNode(b.kind, b.title, b.badge, b.badgeKind, b.lines);
 					if (sigChanged(slot, node.textContent)) slot.replaceChildren(node);
 					slot._pdNode = slot.firstChild;
+					slot._pdNode.setAttribute('data-topo-node', 'branch:' + b.kind);
+					slot._pdNode.setAttribute('tabindex', '0');
 					slot._pdKind = b.kind;
 				});
 			var leafView = visibleTopologyLeaves(
@@ -4045,8 +4215,10 @@
 						function () {
 							var leafEl = h('div', { class: 'pd-leaf pd-hover' });
 							var activate = function () {
-								if (leafEl.dataset.group)
-									setClientGroup(leafEl.dataset.group, leafEl.dataset.access, true, leafEl.dataset.label);
+								if (leafEl.dataset.group) {
+									setTopoHighlight('leaf:' + leafEl.dataset.group);
+									openDrawer('topology-group', leafEl.dataset.group);
+								}
 							};
 							leafEl.addEventListener('click', activate);
 							leafEl.addEventListener('keydown', function (ev) {
@@ -4060,6 +4232,8 @@
 						},
 						function (leafEl, leaf) {
 							leafEl._pdLeaf = leaf;
+							if (leaf.group) leafEl.setAttribute('data-topo-node', 'leaf:' + leaf.group);
+							else leafEl.removeAttribute('data-topo-node');
 							if (leaf.group) {
 								leafEl.dataset.group = leaf.group;
 								leafEl.dataset.label = leaf.title;
@@ -4067,7 +4241,7 @@
 								leafEl.classList.add('pd-leaf-link');
 								leafEl.setAttribute('role', 'button');
 								leafEl.setAttribute('tabindex', '0');
-								leafEl.title = t('Filtered: %s', leaf.title);
+								leafEl.title = t('Terminal details') + ' \u00b7 ' + leaf.title;
 							} else {
 								delete leafEl.dataset.group;
 								delete leafEl.dataset.label;
@@ -4094,7 +4268,24 @@
 			var leafGroup = topoCols[3].children[0];
 			topoNodes.leaves = leafGroup
 				? Array.prototype.slice.call(leafGroup.children) : [];
+			state.topoGraph = {
+				wan: topoNodes.wan.filter(Boolean).map(function (el) {
+					return el.getAttribute('data-topo-node');
+				}),
+				core: 'core',
+				branches: topoNodes.branches.map(function (b) { return b.kind; }),
+				leaves: topoNodes.leaves.filter(function (el) {
+					return el._pdLeaf && el._pdLeaf.group;
+				}).map(function (el) {
+					return { id: 'leaf:' + el._pdLeaf.group,
+						branches: el._pdLeaf.branches || [] };
+				})
+			};
+			if (state.topoHighlight &&
+				!topologyHighlightPath(state.topoGraph, state.topoHighlight).nodes.length)
+				state.topoHighlight = null;
 			drawTopology();
+			applyTopoHighlight();
 		}
 
 		var rafPending = false;
@@ -4126,17 +4317,25 @@
 				var links = [];
 				if (topoNodes.core) {
 					topoNodes.wan.forEach(function (n) {
-						if (n) links.push({ from: center(n, 'right'), to: center(topoNodes.core, 'left'), kind: 'wan' });
+						if (n) links.push({ from: center(n, 'right'), to: center(topoNodes.core, 'left'), kind: 'wan',
+							id: n.getAttribute('data-topo-node') + '>core' });
 					});
 					topoNodes.branches.forEach(function (b) {
-						links.push({ from: center(topoNodes.core, 'right'), to: center(b.el, 'left'), kind: b.kind });
-						/* both branches flow into the same merged
-						 * brand leaves, so the LAN and Wi-Fi streams
-						 * cross on their way to each leaf */
+						links.push({ from: center(topoNodes.core, 'right'), to: center(b.el, 'left'), kind: b.kind,
+							id: 'core>branch:' + b.kind });
+						/* A brand group links only from the branch(es) its
+						 * active terminals actually use (unknown access
+						 * keeps both possible paths), so hover highlight
+						 * traces a real associated path instead of every
+						 * crossing stream. */
 						topoNodes.leaves.forEach(function (leaf) {
+							var leafData = leaf._pdLeaf;
+							if (!leafData || !leafData.group ||
+								(leafData.branches || []).indexOf(b.kind) < 0) return;
 							links.push({ from: center(b.el, 'right'), to: center(leaf, 'left'), kind: b.kind, leaf: true,
-								color: leaf._pdLeaf && leaf._pdLeaf.color,
-								colorDark: leaf._pdLeaf && leaf._pdLeaf.colorDark });
+								id: 'branch:' + b.kind + '>leaf:' + leafData.group,
+								color: leafData.color,
+								colorDark: leafData.colorDark });
 						});
 					});
 				}
@@ -4149,7 +4348,8 @@
 					var d = 'M' + link.from.x + ' ' + link.from.y +
 						' C' + (link.from.x + dx) + ' ' + link.from.y + ', ' +
 						(link.to.x - dx) + ' ' + link.to.y + ', ' + link.to.x + ' ' + link.to.y;
-					var g = svgEl('g', { class: 'pd-link pd-link-' + link.kind + (link.leaf ? ' pd-link-leaf' : '') });
+					var g = svgEl('g', { class: 'pd-link pd-link-' + link.kind + (link.leaf ? ' pd-link-leaf' : ''),
+						'data-topo-link': link.id || '' });
 					var basePath = svgEl('path', { class: 'pd-link-base', d: d });
 					var streamPath = svgEl('path', { class: 'pd-link-stream', d: d });
 					if (link.leaf && link.color) {
@@ -4212,6 +4412,7 @@
 					g.appendChild(dot);
 					return g;
 				}));
+				applyTopoHighlight();
 			};
 			if (window.requestAnimationFrame) window.requestAnimationFrame(run);
 			else run();
@@ -4570,7 +4771,6 @@
 			var filtered = clients ? clients.filter(function (c) {
 				if (state.clientAccess !== 'all' &&
 					(!c.access || c.access.kind !== state.clientAccess)) return false;
-				if (state.clientBrand && clientBrandKey(c) !== state.clientBrand) return false;
 				if (!query) return true;
 				return [displayName(c), c.name, c.ip, c.ip6, c.mac, c.brand].some(function (v) {
 					return v && v.toLowerCase().indexOf(query) >= 0;
@@ -4580,7 +4780,7 @@
 			clientHead.hidden = !shown.length;
 			clientEmpty.hidden = shown.length > 0;
 			clientEmpty.querySelector('.pd-empty-title').textContent = !allClients
-				? t('No data') : (query || state.clientTab === 'offline' || state.clientAccess !== 'all' || state.clientBrand)
+				? t('No data') : (query || state.clientTab === 'offline' || state.clientAccess !== 'all')
 					? t('No matching devices') : t('No devices yet');
 			clientMore.textContent = filtered.length > shown.length
 				? t('+%d more', filtered.length - shown.length) : '';
@@ -4927,7 +5127,8 @@
 				(active.classList.contains('pd-remark-input') ||
 				active.classList.contains('pd-weather-city-input')) &&
 				drawerBody.contains(active)) return;
-			if (state.drawer.kind === 'client') paintClientDrawer(model);
+			if (state.drawer.kind === 'topology-group') paintTopologyGroupDrawer(model);
+			else if (state.drawer.kind === 'client') paintClientDrawer(model);
 			else if (state.drawer.kind === 'port') paintPortDrawer(model);
 			else if (state.drawer.kind === 'app') paintAppDrawer(model);
 			else if (state.drawer.kind === 'weather') paintWeatherDrawer();
@@ -5091,6 +5292,84 @@
 							weather.live ? 'pd-kv-ok' : null]
 					])
 				]));
+		}
+
+		/* Right-hand terminal list for a topology brand group: the
+		 * same active clients the leaf count shows, fastest first.
+		 * Rates are the sampled per-client up+down total; access
+		 * detail only states what the data proves (Wi-Fi generation
+		 * or band + signal, LAN port speed when negotiated). */
+		function paintTopologyGroupDrawer(model) {
+			var key = state.drawer.key;
+			var clients = (model.clients || []).filter(function (c) {
+				return isActiveClient(c) && clientBrandKey(c) === key;
+			});
+			var rateOf = function (c) {
+				return c.mac ? state.clientRates[c.mac] : null;
+			};
+			clients.sort(function (a, b) {
+				var ra = rateOf(a), rb = rateOf(b);
+				var ta = ra ? ra.up + ra.down : -1;
+				var tb = rb ? rb.up + rb.down : -1;
+				if (tb !== ta) return tb - ta;
+				return displayName(a).localeCompare(displayName(b));
+			});
+			var first = clients[0] || null;
+			drawerTitle.textContent = brandLeafLabel(key, first && first.brand);
+			drawerSub.textContent = t('%d online devices', clients.length) +
+				(key === 'apple' || key === 'xiaomi'
+					? ' \u00b7 ' + t('Main terminals') : '');
+			if (first && first.brandGlyph &&
+				(first.brandGlyph.p || first.brandGlyph.m)) {
+				setChildren(drawerIcon, brandAvatar(first));
+				drawerIcon.className = 'pd-drawer-icon pd-drawer-brand';
+			} else {
+				setChildren(drawerIcon, icon('users'));
+				drawerIcon.className = 'pd-drawer-icon';
+			}
+			var accessDetail = function (c) {
+				var a = c.access || {};
+				if (a.kind === 'wifi') {
+					var wifi = a.gen ? a.gen.replace(/^WiFi/, 'Wi-Fi')
+						: a.band ? t('Wi-Fi') + ' ' +
+							a.band.replace(/\s*GHz$/, 'G') : t('Wi-Fi');
+					return [wifi,
+						a.signal != null ? a.signal + ' dBm' : null]
+						.filter(Boolean).join(' \u00b7 ');
+				}
+				if (a.kind === 'wired')
+					return ['LAN', a.speed || a.port || null, t('Wired')]
+						.filter(Boolean).join(' \u00b7 ');
+				return [a.label, a.sub].filter(Boolean).join(' \u00b7 ');
+			};
+			if (!clients.length) {
+				setChildren(drawerBody, emptyState(
+					t('No online devices in this group')));
+				return;
+			}
+			setChildren(drawerBody, h('div', { class: 'pd-topo-group-list' },
+				clients.map(function (c) {
+					var rate = rateOf(c);
+					var row = h('button', {
+						class: 'pd-topo-terminal pd-hover', type: 'button',
+						title: displayName(c)
+					}, [
+						h('span', { class: 'pd-topo-terminal-text' }, [
+							h('span', { class: 'pd-topo-terminal-name',
+								text: displayName(c) }),
+							h('span', { class: 'pd-topo-terminal-sub', text: [
+								c.ip || c.ip6 || (c.mac || '').toUpperCase(),
+								accessDetail(c)
+							].filter(Boolean).join(' \u00b7 ') })
+						]),
+						h('span', { class: 'pd-topo-terminal-rate',
+							text: rate ? fmtBytes(rate.up + rate.down, true) : '\u2014' })
+					]);
+					row.addEventListener('click', function () {
+						openDrawer('client', c.key);
+					});
+					return row;
+				})));
 		}
 
 		function paintClientDrawer(model) {
@@ -5596,6 +5875,7 @@
 			topologyLeaves: topologyLeaves,
 			brandLinkColors: brandLinkColors,
 			visibleTopologyLeaves: visibleTopologyLeaves,
+			topologyHighlightPath: topologyHighlightPath,
 			clientBrandKey: clientBrandKey,
 			normalizeDeviceTraffic: normalizeDeviceTraffic,
 			normalizeClientBlocks: normalizeClientBlocks,

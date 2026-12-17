@@ -122,22 +122,38 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'thumb slides to the selected segment');
 	assert.match(shellCss, /\.cb-merged-seg-thumb \{[\s\S]{0,300}background: var\(--cb-seg-glass\);[\s\S]{0,300}transition: transform var\(--cb-merged-anim\), width var\(--cb-merged-anim\)/,
 		'soft-glass thumb pill slides on the shared merged-switch clock');
-	assert.match(shellCss, /\.cb-toolbar > \.cb-github \{ order: 5; \}/,
+	assert.match(shellCss, /\.cb-toolbar > \.cb-github \{ order: 6; \}/,
 		'GitHub icon sits at the far right of the toolbar');
+	assert.match(shellCss, /\.cb-toolbar > \.cb-lang \{ order: 2; \}/,
+		'language capsule sits in the top-right toolbar beside appearance');
+	assert.match(prismJs, /toolbar\.appendChild\(wrap\);[\s\S]{0,200}renderLanguage\(wrap, L10N, info\)/,
+		'shell mounts the language switch in the toolbar, not the sidebar footer');
 	assert.match(read('htdocs/luci-static/prism/prism.js'),
 		/github: '<path fill="currentColor" stroke="none" d="M12 \.297c-6\.63/,
 		'GitHub icon is the complete filled mark, not a partial outline');
 	assert.match(shellCss, /\.cb-toolbar > #indicators \{ order: 4; \}/,
-		'refresh indicator sits just left of the GitHub icon');
-	assert.match(shellCss, /\.cb-toolbar > \.cb-toolbar-actions \{ order: 3; \}/,
-		'reboot/log-out capsule sits just left of refresh');
-	assert.match(shellCss, /\.cb-toolbar-btn \{[\s\S]{0,500}text-decoration: none;/,
-		'reboot/log-out links never get the global a:hover underline');
-	assert.match(shellCss, /\.cb-toolbar-actions \{[\s\S]{0,200}padding: 4px;[\s\S]{0,120}border-radius: 999px;[\s\S]{0,60}background: var\(--cb-fill-2\);/,
-		'reboot + log out share one capsule frame');
+		'refresh indicator sits left of the gear and GitHub icon');
+	assert.doesNotMatch(shellCss, /cb-toolbar-actions|cb-toolbar-reboot/,
+		'no reboot capsule in the top-right any more');
+	assert.doesNotMatch(prismJs, /cb-toolbar-actions|cb-toolbar-reboot|cb-toolbar-logout/,
+		'shell never mounts top-right reboot/log-out entries');
 	const menuJs = read('htdocs/luci-static/resources/menu-prism.js');
-	assert.match(menuJs, /logoutUrl: L\.url\(root\.name, 'logout'\),\s*\n\s*rebootUrl: L\.url\(root\.name, 'system', 'reboot'\),/,
-		'reboot/log-out capsule is global: stock routes on every page, not menu-gated');
+	assert.match(prismJs, /class: 'cb-foot-actions'/,
+		'reboot and log out share one sidebar-bottom row');
+	assert.match(prismJs, /class: 'cb-foot-action cb-foot-reboot', href: opts\.rebootUrl[\s\S]{0,300}class: 'cb-foot-action cb-foot-logout', href: opts\.logoutUrl/,
+		'reboot sits left of log out in the bottom row');
+	assert.match(shellCss, /\.cb-foot-actions \{[\s\S]{0,300}grid-template-columns: 1fr 1fr; gap: 2px;[\s\S]{0,300}padding: 4px;[\s\S]{0,200}border-radius: 999px;[\s\S]{0,120}background: var\(--cb-fill-2\);/,
+		'reboot and log out share one bottom capsule track, not two pills');
+	assert.match(shellCss, /\.cb-foot-action \{[\s\S]{0,400}background: transparent; color: var\(--cb-text\);/,
+		'bottom capsule segments are transparent with pure black/white text');
+	assert.match(shellCss, /html\.cb-collapsed \.cb-foot-actions \{ grid-template-columns: 1fr; width: 56px; \}/,
+		'collapsed rail keeps one vertical bottom capsule');
+	assert.match(shellCss, /\.cb-sidebar-foot \{[\s\S]{0,200}flex-direction: column;/,
+		'sidebar footer holds only the reboot/log-out action row');
+	assert.match(menuJs, /rebootUrl: L\.url\(root\.name, 'system', 'reboot'\),/,
+		'reboot route is global: stock route on every page, not menu-gated');
+	assert.match(menuJs, /logoutUrl: L\.url\(root\.name, 'logout'\),/,
+		'log-out route is global: stock route on every page, not menu-gated');
 	assert.match(shellCss, /\.cb-lang-flag \{[\s\S]{0,250}gap: 2px;[\s\S]{0,80}padding: 4px;[\s\S]{0,120}border-radius: 999px;[\s\S]{0,60}background: var\(--cb-fill-2\);/,
 		'flag language capsule track matches the toolbar capsules');
 	assert.match(shellCss, /\.cb-lang-flag-thumb \{[\s\S]{0,300}border: 1px solid var\(--cb-seg-glass-edge\);[\s\S]{0,120}background: var\(--cb-seg-glass\);[\s\S]{0,200}transition: transform \.38s cubic-bezier\(\.22, 1, \.36, 1\);/,
@@ -146,6 +162,20 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'flag capsule segments match toolbar capsule type');
 	assert.match(shellCss, /\.cb-lang-flag-btn\.active \{ color: var\(--cb-text\); font-weight: 700; \}/,
 		'selected language segment is bold like the selected toolbar segment');
+	/* appearance capsule enlarged to the same spec as the capsules
+	   behind it: 4px track padding, 30.75px segments, 18px icons */
+	assert.match(shellCss, /\.cb-appearance \.cb-seg \{[\s\S]{0,200}gap: 2px;[\s\S]{0,80}padding: 4px;[\s\S]{0,120}border-radius: 999px;[\s\S]{0,60}background: var\(--cb-fill-2\);/,
+		'appearance capsule track matches the language / Prism capsules');
+	assert.match(shellCss, /\.cb-appearance \.cb-seg::before \{[\s\S]{0,250}width: calc\(\(100% - 12px\) \/ var\(--n\)\);[\s\S]{0,150}border: 1px solid var\(--cb-seg-glass-edge\);[\s\S]{0,120}transform: translateX\(calc\(var\(--i\) \* \(100% \+ 2px\)\)\);/,
+		'appearance thumb is the bordered soft-glass pill and steps over the 2px gap');
+	assert.match(shellCss, /\.cb-appearance \.cb-seg-btn \{[\s\S]{0,150}height: 30\.75px;[\s\S]{0,80}min-width: 40px;[\s\S]{0,80}border-radius: 999px;/,
+		'appearance segments are as tall as the capsule segments behind them');
+	assert.match(shellCss, /\.cb-appearance \.cb-seg-btn svg \{ width: 18px; height: 18px; \}/,
+		'appearance icons scale up with the capsule');
+	assert.match(shellCss, /\.cb-appearance \.cb-seg \{\s*\n\t--n: 3;/,
+		'appearance thumb defaults to three segments before JS mounts');
+	assert.match(shellCss, /@media \(max-width: 720px\) \{[\s\S]{0,300}\.cb-appearance \.cb-seg-btn \{ min-width: 30px; padding: 0 6px; \}/,
+		'phone appearance segments narrow so GitHub stays on the first toolbar row');
 	assert.match(read('htdocs/luci-static/prism/prism.js'),
 		/const ordered = options\.slice\(\)\.sort\([\s\S]{0,200}=== 'zh' \? 0 : 1/,
 		'flag capsule order is fixed: 中文 first, English second');
@@ -182,10 +212,28 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'button labels are unified black/white, tinted backgrounds keep the colour');
 	assert.match(shellCss, /--cb-nav-active-fg: var\(--cb-text\);/,
 		'active sidebar label is black in light, white in dark');
-	assert.match(shellCss, /\.cb-toolbar-btn:hover \{[^}]*border-color: var\(--cb-seg-glass-edge\); box-shadow: var\(--cb-seg-glass-shadow\); \}/,
-		'reboot/log-out hover outline matches the selected capsule segment');
-	assert.match(shellCss, /\[data-indicator="poll-status"\]\[data-style="active"\]::before \{ background: var\(--cb-green\); \}/,
-		'indicator dot keeps its status colour while its label is black/white');
+	assert.match(shellCss, /\.cb-foot-reboot:hover[^{]*\{[^}]*color: #ffffff; background: #dc464a; border-color: #dc464a;/,
+		'reboot hover is the solid reference red with a white label');
+	assert.match(shellCss, /\.cb-foot-logout:hover[^{]*\{[^}]*color: #ffffff; background: #3b82f6; border-color: #3b82f6;/,
+		'log-out hover is solid blue with a white label');
+	assert.doesNotMatch(shellCss, /:root\[data-darkmode="true"\] \.cb-foot-reboot:hover/,
+		'solid red reboot hover is identical in light and dark mode');
+	assert.doesNotMatch(shellCss, /:root\[data-darkmode="true"\] \.cb-foot-logout:hover/,
+		'solid blue log-out hover is identical in light and dark mode');
+	assert.doesNotMatch(shellCss, /\.cb-foot-(?:reboot|logout):hover[^{]*\{[^}]*color: var\(--cb-(?:red|blue|accent)/,
+		'bottom capsule hover never colours the label itself');
+	assert.match(shellCss, /\[data-indicator="poll-status"\] \{[^}]*border-radius: 999px;/,
+		'refresh indicator is a capsule');
+	assert.match(shellCss, /\[data-indicator="poll-status"\]\[data-style\]::before \{[^}]*mask: url\("data:image\/svg\+xml,/,
+		'refresh capsule carries a refresh glyph instead of a dot');
+	assert.match(shellCss, /\[data-indicator="poll-status"\]\[data-style="active"\]::before \{ background: #ffffff; \}/,
+		'refresh glyph is white on the solid green capsule');
+	assert.match(shellCss, /\[data-indicator="poll-status"\]\[data-style="active"\] \{[^}]*background: #16a34a;[^}]*border-color: #16a34a;[^}]*color: #ffffff;/,
+		'refresh capsule is solid green with a white label while polling');
+	assert.match(shellCss, /\[data-indicator="poll-status"\]\[data-style="active"\]:hover \{[^}]*background: #15803d;[^}]*color: #ffffff;/,
+		'refresh hover deepens the solid green, label stays white');
+	assert.doesNotMatch(shellCss, /:root\[data-darkmode="true"\] \[data-indicator="poll-status"\]/,
+		'solid green refresh is identical in light and dark mode');
 	const segDashCss = read('styles/20-prism-dashboard.css');
 	assert.match(segDashCss, /\.pd-tab-active \{ background: var\(--cb-seg-glass\);/,
 		'dashboard/weather selected tab uses the soft glass segment');
@@ -342,8 +390,10 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 	assert.match(view, /if \(activePane !== 'dashboard'\) return Promise\.resolve\(\);/,
 		'dashboard polling pauses while the settings pane shows');
 	const dash = read('htdocs/luci-static/prism/dashboard.js');
-	assert.match(dash, /if \(merged\) return;/,
-		'dashboard renderer does not mount a second entry on the merged page');
+	assert.doesNotMatch(dash, /if \(merged\) return;/,
+		'gear entry mounts on the merged page too (settings row removed)');
+	assert.match(view, /querySelectorAll\('\.cb-merged-seg, \.cb-panel-settings-btn'\)/,
+		'capsule mount clears any stale capsule and gear first');
 	const prism = read('htdocs/luci-static/prism/prism.js');
 	assert.match(prism, /typeof opts\.writable === 'function' \? !!opts\.writable\(\)/,
 		'panel drawer writable check calls opts.writable (not opts.canWrite)');
@@ -466,8 +516,9 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 	 * total counts over the same active clients as the online list,
 	 * regardless of access kind (inactive old-phone excluded;
 	 * unknown-access MacBook counted in its brand total, matching the
-	 * rows the leaf click filter shows). Branches themselves carry no
-	 * leaves; both link into the same group. */
+	 * rows the leaf click terminal drawer shows). Branches themselves
+	 * carry no leaves; each leaf records the branch(es) its terminals
+	 * really arrive on, and only those links are drawn. */
 	assert.ok(!('leaves' in lan) && !('leaves' in wifi),
 		'branches carry no per-branch leaves');
 	const leaves = internals.topologyLeaves(model);
@@ -503,10 +554,52 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 		const rows = dynClients.filter((c) => c.active &&
 			internals.clientBrandKey(c) === leaf.group).length;
 		assert.equal(leaf.sub, rows + ' devices \u2192',
-			'leaf count matches the rows its click filter shows: ' + leaf.title);
+			'leaf count matches the terminal drawer rows: ' + leaf.title);
 	});
 	assert.equal(internals.topologyLeaves({ clients: [] })[0].group, 'other',
 		'no active clients still shows a single other-devices leaf');
+	assert.equal(internals.topologyLeaves({ clients: [] })[0].branches.length, 0,
+		'empty other leaf carries an empty branch list, never undefined');
+	/* leaf branches follow real access: Apple here is one Wi-Fi
+	 * iPhone plus one unknown-access MacBook, so both possible paths
+	 * stay; Xiaomi is Wi-Fi only; the wired desktop is LAN only */
+	const leafBranches = Object.fromEntries(leaves.map((l) => [l.group, l.branches]));
+	assert.equal(leafBranches.apple.slice().sort().join(','), 'lan,wifi',
+		'unknown-access terminal keeps both possible branches');
+	assert.equal(leafBranches.xiaomi.join(','), 'wifi',
+		'Wi-Fi-only group links from Wi-Fi only');
+	assert.equal(leafBranches.other.join(','), 'lan',
+		'wired-only group links from LAN only');
+	/* associated-path highlight: hovering a leaf lights its branch,
+	 * core and WAN; hovering a branch lights the leaves reachable
+	 * through it; hovering WAN/core lights the whole downstream */
+	const graph = {
+		wan: ['wan:wan'], branches: ['lan', 'wifi'],
+		leaves: [
+			{ id: 'leaf:apple', branches: ['lan', 'wifi'] },
+			{ id: 'leaf:xiaomi', branches: ['wifi'] },
+			{ id: 'leaf:other', branches: ['lan'] }
+		]
+	};
+	const leafPath = internals.topologyHighlightPath(graph, 'leaf:xiaomi');
+	assert.equal(leafPath.nodes.slice().sort().join(','),
+		'branch:wifi,core,leaf:xiaomi,wan:wan',
+		'leaf hover lights WAN, core and its own branch only');
+	assert.equal(leafPath.links.slice().sort().join(','),
+		'branch:wifi>leaf:xiaomi,core>branch:wifi,wan:wan>core',
+		'leaf hover lights exactly its link chain');
+	const branchPath = internals.topologyHighlightPath(graph, 'branch:lan');
+	assert.equal(branchPath.nodes.slice().sort().join(','),
+		'branch:lan,core,leaf:apple,leaf:other,wan:wan',
+		'branch hover lights leaves reachable through that branch');
+	assert.ok(!branchPath.nodes.includes('leaf:xiaomi'),
+		'Wi-Fi-only leaf stays dim on LAN hover');
+	const corePath = internals.topologyHighlightPath(graph, 'core');
+	assert.equal(corePath.nodes.length, 7, 'core hover lights every node');
+	assert.equal(corePath.links.length, 7, 'core hover lights every link');
+	const noPath = internals.topologyHighlightPath(graph, 'leaf:nope');
+	assert.equal(noPath.nodes.length + noPath.links.length, 0,
+		'unknown node highlights nothing');
 	/* leaf link colours follow the brand, not the branch: Apple
 	 * graphite, Xiaomi orange, Espressif red, HP blue in light mode,
 	 * with a lifted tone for dark mode (graphite/navy would vanish
@@ -558,8 +651,8 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 	/* client header: title is Clients; all/wired/wireless and
 	 * online/offline (offline lists the inactive devices) share
 	 * one merged capsule next to search, in that order; leaf
-	 * clicks set the internal brand filter on the online tab,
-	 * tab clicks clear it */
+	 * clicks open the group terminal drawer instead of filtering
+	 * the client list */
 	const dashSource = read('htdocs/luci-static/prism/dashboard.js');
 	assert.match(dashSource, /\['online', 'offline'\]/,
 		'status capsule is online/offline');
@@ -578,12 +671,14 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 		'access tabs filter the client list');
 	assert.match(dashSource, /offlineClients = allClients \? allClients\.filter\(function \(c\) \{\s*return !isActiveClient\(c\);/,
 		'offline tab shows the inactive devices');
-	assert.match(dashSource, /state\.clientTab = access \|\| 'online'/,
-		'leaf click lands on the online tab');
-	assert.match(dashSource, /state\.clientBrand = key/,
-		'leaf click filters clients by brand');
-	assert.match(dashSource, /clientBrandKey\(c\) !== state\.clientBrand/,
-		'client list filters on the dynamic brand key, not the fixed group');
+	assert.match(dashSource, /openDrawer\('topology-group', leafEl\.dataset\.group\)/,
+		'leaf click opens the group terminal drawer');
+	assert.match(dashSource, /state\.drawer\.kind === 'topology-group'\) paintTopologyGroupDrawer\(model\)/,
+		'topology-group drawer paints from the live model');
+	assert.match(dashSource, /isActiveClient\(c\) && clientBrandKey\(c\) === key/,
+		'group drawer lists the same active clients the leaf counts');
+	assert.doesNotMatch(dashSource, /setClientGroup|state\.clientBrand/,
+		'leaf clicks no longer filter the client list by brand');
 	assert.match(dashSource, /glyphAvatar\(leaf\.glyph/,
 		'topology leaves show the brand icon');
 	/* mainstream brands carry real glyph paths, not letter monograms */
@@ -607,10 +702,40 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 		'folded toggle label shows how many brands are hidden');
 	assert.match(dashSource, /'\\u25b4 ' \+ t\('Show less'\)/,
 		'expanded toggle label collapses the leaves');
-	assert.match(dashSource, /state\.clientBrand = null/,
-		'tab click clears the brand filter');
-	assert.match(dashSource, /topoNodes\.leaves\.forEach/,
-		'both branches draw flow links into the same merged leaves');
+	assert.match(dashSource, /\(leafData\.branches \|\| \[\]\)\.indexOf\(b\.kind\) < 0\) return;/,
+		'branch links are drawn only for branches the group really uses');
+	assert.match(dashSource, /data-topo-node/,
+		'topology nodes carry highlight ids');
+	assert.doesNotMatch(dashSource, /\[addr, \[i\.interface, i\.l3_device/,
+		'WAN topology node shows no address/interface sublines');
+	assert.doesNotMatch(dashSource, /class: 'pd-node-line', text:\s*\[model\.model/,
+		'core topology node shows no CPU/model subline');
+	assert.doesNotMatch(dashSource, /netTiles\.proto\.sub\.textContent = wan\.up/,
+		'connection-type tile shows no Connected/Not connected subline');
+	assert.match(dashSource, /pd-dot ' \+ \(wan\.up \? 'pd-dot-ok' : 'pd-dot-off'\)/,
+		'connection-type status is the dot only: green when up, red when down');
+	assert.doesNotMatch(dashSource, /netTiles\.wan4\.sub\.textContent = v4/,
+		'WAN IPv4 tile shows no mask/CGNAT subline');
+	assert.doesNotMatch(dashSource, /'PD ' \+ model\.prefixes/,
+		'IPv4 / IPv6 tile shows no PD prefix subline');
+	assert.doesNotMatch(dashSource, /Dual stack/,
+		'IPv4 / IPv6 tile shows the addresses, not a dual-stack label');
+	assert.match(dashSource, /wan6: tile\('IPv4 \/ IPv6'\)/,
+		'last internet tile is labelled IPv4 / IPv6');
+	assert.match(dashSource, /var displayV4 = model\.egressIp \|\| \(v4 \? v4\.address : null\)/,
+		'IPv4 tiles show the public egress address, interface address only as fallback');
+	assert.match(dashSource, /var ipLines = \[displayV4, v6 \? v6\.address : null\]/,
+		'egress IPv4 and IPv6 addresses are shown together, IPv4 alone without IPv6');
+	assert.match(dashSource, /function normalizeEgressIp[\s\S]{0,300}isPublicIPv4\(ip\)/,
+		'egress address is validated as public before display');
+	assert.match(dashSource, /o\[0\] === 100 && o\[1\] >= 64 && o\[1\] <= 127/,
+		'CGNAT addresses are never accepted as the egress address');
+	assert.match(dashSource, /class: 'pd-ip-line', text: addr/,
+		'each address gets its own line in the tile');
+	assert.match(dashSource, /data-topo-link/,
+		'topology links carry highlight ids');
+	assert.match(dashSource, /pointerover[\s\S]{0,200}setTopoHighlight/,
+		'hovering a topology node highlights its associated path');
 	assert.match(dashSource, /class: 'pd-link-dot'[^}]*opacity: 0/,
 		'flow dots start invisible so a not-yet-started SMIL motion leaves no blob at the canvas origin');
 	assert.match(dashSource, /attributeName: 'opacity', values: '0;1;1'/,
@@ -630,6 +755,16 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 		'travelling dots take the leaf brand colour');
 	assert.match(topoCss, /\.pd-link-stream \{[\s\S]{0,160}animation: pd-flow/,
 		'flow dash animation kept');
+	assert.match(topoCss, /\.pd-topo-highlighting \.pd-node,[\s\S]{0,120}opacity: \.34;/,
+		'unrelated topology nodes dim while a path is highlighted');
+	assert.match(topoCss, /\.pd-topo-highlighting \.pd-link \{ opacity: \.10; \}/,
+		'unrelated topology links dim while a path is highlighted');
+	assert.match(topoCss, /\.pd-topo-terminal-rate \{[\s\S]{0,200}color: var\(--cb-text\);/,
+		'terminal rate text is pure black/white, never blue');
+	assert.match(topoCss, /\.pd-topo-terminal-name \{[\s\S]{0,120}color: var\(--cb-text\);/,
+		'terminal name text is pure black/white');
+	assert.match(topoCss, /\.pd-topo-terminal-sub \{[\s\S]{0,120}color: var\(--cb-text-2\);/,
+		'terminal detail text is black/white at reduced alpha only');
 	/* USB icon is the standard trident (circle/arrow/square) */
 	assert.match(dashSource, /standard USB trident/);
 	/* LAN / Wi-Fi nodes: name + badge row vertically centered */
@@ -1097,36 +1232,38 @@ test('traffic peak matches upload/download style, no y-axis peak label', () => {
 	assert.doesNotMatch(css, /pd-chart-max/);
 });
 
-test('module switches/order: shared panel drawer, dashboard toolbar + settings entries', () => {
+test('module switches/order: shared panel drawer, no settings-page entry', () => {
 	const dash = read('htdocs/luci-static/prism/dashboard.js');
 	assert.doesNotMatch(dash, /pd-customize|customizeBtn|customizePanel/,
 		'no customize panel inline on the dashboard page');
 	assert.match(dash, /prism\.dashboard\.modules\.v1/,
 		'dashboard still applies the saved module layout');
-	/* toolbar entry beside the refresh indicator opens the same drawer */
+	/* gear entry in the toolbar opens the drawer, merged page included */
 	assert.match(dash, /cb-panel-settings-btn/, 'dashboard toolbar panel settings button');
 	assert.match(dash, /icon\('gear', 'cb-panel-settings-ico'\)/, 'toolbar entry uses a gear icon');
-	assert.match(dash, /insertBefore\(btn, indicators\)/,
-		'button sits beside the refresh indicator');
+	assert.doesNotMatch(dash, /cb-panel-settings-label|if \(merged\) return/,
+		'gear only, and it mounts on the merged page too');
+	assert.doesNotMatch(dash, /seg\.insertBefore\(btn/,
+		'gear no longer sits inside the merged capsule');
+	assert.match(dash, /toolbar\.insertBefore\(btn, github\)/,
+		'standalone gear mounts after refresh, before GitHub');
+	assert.match(read('styles/03-shell.css'),
+		/\.cb-toolbar > #indicators \{ order: 4; \}[\s\S]{0,120}\.cb-toolbar > \.cb-panel-settings-btn \{ order: 5; \}[\s\S]{0,80}\.cb-toolbar > \.cb-github \{ order: 6; \}/,
+		'toolbar order pins gear between refresh and GitHub');
+	assert.doesNotMatch(read('styles/03-shell.css'), /\.cb-merged-seg \.cb-panel-settings-btn/,
+		'no in-capsule gear variant remains');
+	assert.match(dash, /btn\.addEventListener\('pointerdown', function \(e\) \{ e\.stopPropagation\(\); \}\)/,
+		'pressing the gear never switches panes');
 	assert.match(dash, /openPanelSettings\(btn, \{[\s\S]*?applyModuleLayout\(\)/,
 		'drawer changes repaint the dashboard layout live');
 	const settings = read('htdocs/luci-static/resources/prism/settings.js');
-	assert.match(settings, /dashboardModulesSection\(\)/,
-		'settings page renders the module switches/order section');
-	assert.match(settings, /group\(tr\('Customize'\), \[dashboardModulesSection\(\), apReportSection\(data\)\]\)/,
-		'module section sits in the Customize group');
-	assert.match(settings, /prism\.dashboard\.modules\.v1/,
-		'settings writes the same layout key the dashboard reads');
-	assert.match(settings, /title: tr\('Prism panel settings'\)/,
-		'settings row is the single Prism panel settings entry');
-	assert.match(settings, /tr\('Customize panel'\)/, 'row button opens the drawer');
-	assert.match(settings, /openPanelSettings\(openButton/,
-		'settings row opens the shared drawer');
-	assert.match(settings, /control: actions\(\[openButton, resetButton\]\)/,
-		'panel row keeps Restore default beside Customize panel');
+	assert.doesNotMatch(settings, /dashboardModulesSection|Customize panel|Prism panel settings/,
+		'no panel settings entry on the theme settings page');
+	assert.match(settings, /group\(tr\('Customize'\), \[apReportSection\(data\)\]\)/,
+		'Customize group keeps only the AP reporting row');
 	assert.doesNotMatch(settings, /simpleMenuSection|Customize simple menu/,
 		'no simple-menu row in theme settings (pro menu only)');
-	/* the drawer itself lives in prism.js, shared by both entries */
+	/* the drawer itself lives in prism.js (standalone toolbar entry) */
 	const engine = read('htdocs/luci-static/prism/prism.js');
 	assert.match(engine, /C\.openPanelSettings = function/, 'shared drawer opener');
 	assert.match(engine, /cb-dashmod-row/, 'module rows render in the drawer');
@@ -1154,6 +1291,12 @@ test('module switches/order: shared panel drawer, dashboard toolbar + settings e
 	assert.doesNotMatch(css, /pd-customize/, 'customize panel styles removed');
 	assert.match(read('styles/03-shell.css'), /\.cb-panel-settings-btn/,
 		'toolbar entry button styles present');
+	assert.match(read('styles/03-shell.css'),
+		/\.cb-panel-settings-btn \.cb-panel-settings-ico \{[^}]*color: var\(--cb-text\);/,
+		'gear is black in light mode, white in dark (no accent colour)');
+	assert.match(read('styles/20-prism-dashboard.css'),
+		/@media \(max-width: 920px\) \{\s*\.pd-port-grid, \.pd-usb-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/,
+		'portrait tablets get two-across port/USB cards, not squeezed four');
 	assert.match(read('styles/17-update-page.css'), /\.cb-dashmod-list/,
 		'drawer module list styles present');
 	assert.match(read('styles/17-update-page.css'),

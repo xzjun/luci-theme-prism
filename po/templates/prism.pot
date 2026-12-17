@@ -34,12 +34,12 @@ msgstr ""
 msgid "%d min %d s"
 msgstr ""
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "%d of %d modules shown"
-msgstr ""
-
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
+msgstr ""
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d online devices"
 msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
@@ -300,10 +300,6 @@ msgstr ""
 msgid "Checking for updates…"
 msgstr ""
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
-msgstr ""
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
 msgstr ""
@@ -495,10 +491,6 @@ msgstr ""
 msgid "Customize menu"
 msgstr ""
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Customize panel"
-msgstr ""
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Customize simple menu"
 msgstr ""
@@ -674,10 +666,6 @@ msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Feels like %d°"
-msgstr ""
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Filtered: %s"
 msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
@@ -1017,6 +1005,10 @@ msgstr ""
 msgid "MAC address"
 msgstr ""
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Main terminals"
+msgstr ""
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Manage"
 msgstr ""
@@ -1173,6 +1165,10 @@ msgstr ""
 
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching pages."
+msgstr ""
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No online devices in this group"
 msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
@@ -1410,7 +1406,6 @@ msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/prism/settings.js
 msgid "Prism panel settings"
 msgstr ""
 
@@ -1423,7 +1418,6 @@ msgstr ""
 msgid "Prism theme settings could not be loaded."
 msgstr ""
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Private"
 msgstr ""
@@ -1740,10 +1734,6 @@ msgstr ""
 msgid "Switch city or location mode"
 msgstr ""
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Switch to Prism theme to customize the panel."
-msgstr ""
-
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
 msgstr ""
@@ -1764,6 +1754,10 @@ msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Temperature unit"
+msgstr ""
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Terminal details"
 msgstr ""
 
 #: htdocs/luci-static/prism/dashboard.js
@@ -2009,7 +2003,6 @@ msgstr ""
 msgid "WAN IP"
 msgstr ""
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IPv6"
 msgstr ""

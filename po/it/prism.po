@@ -35,13 +35,13 @@ msgstr "%d min"
 msgid "%d min %d s"
 msgstr "%d min %d s"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "%d of %d modules shown"
-msgstr "%d moduli su %d mostrati"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "%d in Wi-Fi"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d online devices"
+msgstr "%d dispositivi online"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "%d s"
@@ -301,10 +301,6 @@ msgstr "Controlla l’ultima versione stabile di Prism."
 msgid "Checking for updates…"
 msgstr "Ricerca aggiornamenti…"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
-msgstr "Scegli quali moduli compaiono nella dashboard Prism e il loro ordine. Salvato in questo browser."
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
 msgstr "Nome città (es. Hangzhou / Tokyo)"
@@ -496,10 +492,6 @@ msgstr "Personalizza dashboard"
 msgid "Customize menu"
 msgstr "Personalizza menu"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Customize panel"
-msgstr "Personalizza pannello"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Customize simple menu"
 msgstr "Personalizza menu semplice"
@@ -676,10 +668,6 @@ msgstr "Percepita %d°"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Feels like %d°"
 msgstr "Percepita %d°"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Filtered: %s"
-msgstr "Filtrato: %s"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Fog"
@@ -1018,6 +1006,10 @@ msgstr "Perdita"
 msgid "MAC address"
 msgstr "Indirizzo MAC"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Main terminals"
+msgstr "Terminali principali"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Manage"
 msgstr "Gestisci"
@@ -1175,6 +1167,10 @@ msgstr "Nessun dispositivo corrispondente"
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching pages."
 msgstr "Nessuna pagina corrispondente."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No online devices in this group"
+msgstr "Nessun dispositivo online in questo gruppo"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No per-client traffic source (nlbwmon, nft counters or conntrack accounting). Rates and totals are unavailable."
@@ -1411,7 +1407,6 @@ msgstr "Moduli della dashboard Prism"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/prism/settings.js
 msgid "Prism panel settings"
 msgstr "Impostazioni pannello Prism"
 
@@ -1424,7 +1419,6 @@ msgstr "Impostazioni del tema Prism"
 msgid "Prism theme settings could not be loaded."
 msgstr "Impossibile caricare le impostazioni del tema Prism."
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Private"
 msgstr "Privato"
@@ -1741,10 +1735,6 @@ msgstr "Swap"
 msgid "Switch city or location mode"
 msgstr "Cambia città o modalità di localizzazione"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Switch to Prism theme to customize the panel."
-msgstr "Passa al tema Prism per personalizzare il pannello."
-
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
 msgstr "Sistema"
@@ -1766,6 +1756,10 @@ msgstr "Temperatura"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Temperature unit"
 msgstr "Unità di temperatura"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Terminal details"
+msgstr "Dettagli terminale"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Test NAT"
@@ -2010,7 +2004,6 @@ msgstr "In attesa del prossimo campione"
 msgid "WAN IP"
 msgstr "IP WAN"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IPv6"
 msgstr "IPv6 WAN"

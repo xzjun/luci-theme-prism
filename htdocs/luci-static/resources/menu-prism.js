@@ -318,12 +318,12 @@ return baseclass.extend({
 		}
 
 		C.initShell({
-			/* reboot + log out capsule on every authenticated page
-			   (initShell runs from the global header/footer shell):
-			   stock LuCI routes, not gated on the menu tree listing
-			   them, so no page can end up without the capsule */
-			logoutUrl: L.url(root.name, 'logout'),
+			/* reboot + log out in one row at the sidebar bottom on
+			   every authenticated page (initShell runs from the
+			   global header/footer shell): stock LuCI routes, not
+			   gated on the menu tree; neither is in the toolbar. */
 			rebootUrl: L.url(root.name, 'system', 'reboot'),
+			logoutUrl: L.url(root.name, 'logout'),
 			language: this.language,
 			/* toolbar appearance capsule persists to UCI and mirrors
 			   to the login page (one shared value, every device) */

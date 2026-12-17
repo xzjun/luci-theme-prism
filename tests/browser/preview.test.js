@@ -1737,7 +1737,7 @@ test('language switch is a Prism listbox with every bundled language', async () 
 			selected: [...ul.querySelectorAll('[aria-selected="true"]')].map((li) => li.textContent),
 			expanded: document.querySelector('.cb-lang .cb-lb').getAttribute('aria-expanded'),
 			focus: document.activeElement === ul,
-			opensUp: r.bottom <= t.top, inView: r.top >= 0 && r.bottom <= innerHeight,
+			opensDown: r.top >= t.bottom, inView: r.top >= 0 && r.bottom <= innerHeight,
 			bg: getComputedStyle(ul).backgroundColor
 		};
 	});
@@ -1746,7 +1746,7 @@ test('language switch is a Prism listbox with every bundled language', async () 
 	assert.deepEqual(list.selected, ['English']);
 	assert.equal(list.expanded, 'true');
 	assert.ok(list.focus, 'the list takes focus');
-	assert.ok(list.opensUp && list.inView, 'opens above the footer trigger, inside the window');
+	assert.ok(list.opensDown && list.inView, 'opens below the toolbar trigger, inside the window');
 	await Promise.all([page.waitForURL(/lang=zh-Hant/), page.click('.cb-lb-list li:has-text("繁體中文")')]);
 	await page.waitForSelector('.cb-dash');
 	assert.equal(await page.textContent('.cb-card.cb-traffic h3'), await page.evaluate(() => window.Carbon.I18N['Live Traffic']));
@@ -1785,21 +1785,30 @@ test('language listbox: keyboard, type-ahead and dismissal', async () => {
 	await context.close();
 });
 
-test('language listbox opens beside the collapsed rail and returns focus to it', async () => {
+test('language switch sits in the top-right toolbar, even with the rail collapsed', async () => {
 	const { page, context } = await open('/src/preview/index.html?lang=en', { storage: { 'carbon.collapsed': '1' } });
-	await page.waitForSelector('.cb-lang-mini');
-	await page.click('.cb-lang-mini');
+	await page.waitForSelector('.cb-toolbar .cb-lang .cb-lb');
+	const where = await page.evaluate(() => {
+		const lang = document.querySelector('.cb-lang').getBoundingClientRect();
+		const bar = document.querySelector('.cb-toolbar').getBoundingClientRect();
+		return { inToolbar: !!document.querySelector('.cb-toolbar > .cb-lang'),
+			inFoot: !!document.querySelector('#cb-sidebar-foot .cb-lang'),
+			topRight: lang.top >= bar.top && lang.bottom <= bar.bottom && lang.left > bar.left + bar.width / 2 };
+	});
+	assert.deepEqual(where, { inToolbar: true, inFoot: false, topRight: true });
+	await page.click('.cb-lang .cb-lb');
 	const r = await page.evaluate(() => {
 		const ul = document.querySelector('.cb-lb-list').getBoundingClientRect();
-		return { left: ul.left, rail: document.getElementById('cb-sidebar').getBoundingClientRect().right, bottom: ul.bottom, h: innerHeight };
+		const t = document.querySelector('.cb-lang .cb-lb').getBoundingClientRect();
+		return { below: ul.top >= t.bottom, bottom: ul.bottom, h: innerHeight };
 	});
-	assert.ok(r.left >= r.rail, 'beside the rail');
+	assert.ok(r.below, 'opens below the toolbar trigger');
 	assert.ok(r.bottom <= r.h, 'inside the window');
 	await page.keyboard.press('Escape');
-	assert.equal(await page.evaluate(() => document.activeElement.classList.contains('cb-lang-mini')), true);
-	await page.click('.cb-lang-mini');
-	await page.click('.cb-lang-mini');
-	assert.equal(await page.$('.cb-lb-list'), null, 'the rail button toggles');
+	assert.equal(await page.evaluate(() => document.activeElement.classList.contains('cb-lb')), true);
+	await page.click('.cb-lang .cb-lb');
+	await page.click('.cb-lang .cb-lb');
+	assert.equal(await page.$('.cb-lb-list'), null, 'the toolbar button toggles');
 	await context.close();
 });
 

@@ -35,13 +35,13 @@ msgstr "%d 分鐘"
 msgid "%d min %d s"
 msgstr "%d 分鐘 %d 秒"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "%d of %d modules shown"
-msgstr "顯示 %d / %d 個模組"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "Wi‑Fi 連線 %d 台"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d online devices"
+msgstr "共 %d 台在線裝置"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "%d s"
@@ -301,10 +301,6 @@ msgstr "檢查 Prism 最新穩定版。"
 msgid "Checking for updates…"
 msgstr "正在檢查更新…"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
-msgstr "選擇 Prism 儀表板上顯示的模組並調整順序。保存在此瀏覽器中。"
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
 msgstr "輸入城市名稱（如：杭州 / Tokyo）"
@@ -496,10 +492,6 @@ msgstr "自訂儀表板"
 msgid "Customize menu"
 msgstr "自訂選單"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Customize panel"
-msgstr "自訂面板"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Customize simple menu"
 msgstr "自訂簡易選單"
@@ -676,10 +668,6 @@ msgstr "體感 %d°"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Feels like %d°"
 msgstr "體感 %d°"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Filtered: %s"
-msgstr "已篩選：%s"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Fog"
@@ -1018,6 +1006,10 @@ msgstr "遺失"
 msgid "MAC address"
 msgstr "MAC 實體位址"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Main terminals"
+msgstr "主力終端"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Manage"
 msgstr "管理"
@@ -1175,6 +1167,10 @@ msgstr "沒有符合的裝置"
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching pages."
 msgstr "沒有符合的頁面。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No online devices in this group"
+msgstr "該分組暫無在線裝置"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No per-client traffic source (nlbwmon, nft counters or conntrack accounting). Rates and totals are unavailable."
@@ -1411,7 +1407,6 @@ msgstr "Prism 儀表板模組"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/prism/settings.js
 msgid "Prism panel settings"
 msgstr "Prism 面板設定"
 
@@ -1424,7 +1419,6 @@ msgstr "Prism 主題"
 msgid "Prism theme settings could not be loaded."
 msgstr "無法載入 Prism 主題設定。"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Private"
 msgstr "私人位址"
@@ -1741,10 +1735,6 @@ msgstr "交換空間"
 msgid "Switch city or location mode"
 msgstr "點擊切換城市或定位模式"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Switch to Prism theme to customize the panel."
-msgstr "請切換到 Prism 主題以自訂面板。"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
 msgstr "系統"
@@ -1766,6 +1756,10 @@ msgstr "溫度"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Temperature unit"
 msgstr "溫度單位"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Terminal details"
+msgstr "終端明細"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Test NAT"
@@ -2010,7 +2004,6 @@ msgstr "等待下一次取樣"
 msgid "WAN IP"
 msgstr "外部 IP"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IPv6"
 msgstr "外部 IPv6"

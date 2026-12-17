@@ -84,6 +84,36 @@ Unavailable shapes keep the same fields with `available: false`,
 route; `gateway: ""`), `no_reply` (gateway did not answer ICMP echo;
 `samples`/`received` still reported), or `busy`.
 
+## `egress_ip` (read, no params)
+
+```json
+{ "available": true, "ipv4": "120.235.18.42", "cached": false,
+  "checked_at": 1765800000, "error": "" }
+```
+
+The public IPv4 egress address as seen from the internet — outside
+the carrier NAT, so it differs from a CGNAT/private WAN-interface
+address such as `100.64.x.x`. The router itself queries fixed HTTPS
+echo endpoints (`ddns.oray.com/checkip`, `4.ipw.cn`,
+`myip4.ipip.net`, `ip.3322.net`, `api.ipify.org`, in that order)
+with `curl --ipv4 --noproxy '*' --interface <default-route device>`,
+short timeouts and a 4 KiB cap, so neither the browser's nor a LAN
+proxy's exit is reported as the router's egress. Only a validated
+public IPv4 is accepted; private/shared/reserved/documentation
+addresses in a reply are rejected and the next endpoint is tried.
+
+Successes are cached for 5 minutes and failed attempts rate-limited
+to once a minute under `/tmp/prism-dashboard`, concurrent calls
+coalesce on a lock, and a failed re-probe keeps serving the last
+known address with `error: "probe_failed"` and its original
+`checked_at`. With no known address, `available` is `false`,
+`ipv4` is `""` and `error` is one of `no_route` (no IPv4 default
+route), `dependency_missing` (no curl), `probe_failed` (every
+endpoint unreachable or invalid) or `busy`. The dashboard falls
+back to the WAN-interface address only until a probe succeeds; it
+never labels that fallback as the egress address (the tile tooltip
+shows both when they differ).
+
 ## `openclash_status` (read, no params)
 
 ```json

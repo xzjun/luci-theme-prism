@@ -545,21 +545,50 @@
 .cb-sidebar-foot {
 	position: relative;
 	display: flex;
-	align-items: center;
+	flex-direction: column;
+	align-items: stretch;
 	justify-content: center;
 	gap: 8px;
-	/* reserve the language capsule height before it mounts, so the nav
-	   viewport does not shrink under the restored scroll position */
-	min-height: 54px;
+	/* reserve the action-row height before it mounts,
+	   so the nav viewport does not shrink under the restored scroll */
+	min-height: 56px;
 	padding: 10px 4px 2px;
 	border-top: 1px solid var(--cb-glass-line);
 	box-shadow: 0 -14px 24px -20px rgba(0, 0, 0, .55);
 	transition: padding var(--cb-side-anim), gap var(--cb-side-anim);
 }
 .cb-sidebar-foot .cb-seg { flex: 1; }
+/* reboot + log out: one bottom capsule in the sidebar footer,
+   same grey track / soft-glass segment spec as the other capsules.
+   Text is pure black in light mode, pure white in dark mode. */
+.cb-foot-actions {
+	display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+	flex: none; width: 100%; min-width: 0;
+	padding: 4px;
+	border: 1px solid var(--cb-border); border-radius: 999px;
+	background: var(--cb-fill-2);
+}
+.cb-foot-action {
+	display: flex; align-items: center; justify-content: center; gap: 6px;
+	min-width: 0; height: 34px; padding: 5px 8px;
+	border: 1px solid transparent; border-radius: 999px;
+	background: transparent; color: var(--cb-text);
+	font-size: 12.5px; font-weight: 600; white-space: nowrap;
+	text-decoration: none;
+	transition: color .2s var(--cb-ease), background .2s var(--cb-ease), border-color .2s var(--cb-ease), box-shadow .2s var(--cb-ease);
+}
+.cb-foot-action svg { width: 15px; height: 15px; flex: none; color: var(--cb-text); }
+/* hover highlight: reboot is the solid red of the reference button
+   (#dc464a) and log out the solid blue (#3b82f6), both with a white
+   label/icon like other solid coloured buttons */
+.cb-foot-reboot:hover, .cb-foot-reboot:focus-visible { color: #ffffff; background: #dc464a; border-color: #dc464a; box-shadow: 0 10px 22px -10px rgba(220, 70, 74, .8), inset 0 1px 0 rgba(255, 255, 255, .25); text-decoration: none; }
+.cb-foot-logout:hover, .cb-foot-logout:focus-visible { color: #ffffff; background: #3b82f6; border-color: #3b82f6; box-shadow: 0 10px 22px -10px rgba(59, 130, 246, .8), inset 0 1px 0 rgba(255, 255, 255, .25); text-decoration: none; }
+.cb-foot-action:hover svg, .cb-foot-action:focus-visible svg { color: #ffffff; }
+.cb-foot-action:focus-visible { outline: 2px solid var(--cb-text); outline-offset: 1px; }
 
-/* language switch in the sidebar footer (bottom-left) */
-.cb-lang { position: relative; flex: 1; width: 100%; min-width: 0; justify-content: center; display: flex; align-items: center; gap: 6px; transition: opacity .2s; }
+/* language switch in the toolbar (top-right, beside appearance) */
+.cb-lang { position: relative; flex: none; min-width: 0; justify-content: center; display: flex; align-items: center; gap: 6px; transition: opacity .2s; }
+.cb-toolbar .cb-lang-many { width: 160px; }
 .cb-lang .cb-seg-btn { font-size: 12px; font-weight: 600; }
 .cb-lang.busy { opacity: .55; pointer-events: none; }
 .cb-lang.err .cb-seg,
@@ -572,7 +601,7 @@
    (.cb-merged-seg / .cb-crumb-capsule): grey pill track with 4px
    padding, the selected segment is the bordered soft-glass thumb pill */
 .cb-lang-flag {
-	position: relative; flex: 1; width: 100%; min-width: 0;
+	position: relative; flex: none; width: 184px; min-width: 0;
 	display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
 	padding: 4px;
 	border: 1px solid var(--cb-border); border-radius: 999px;
@@ -708,18 +737,16 @@
 		visibility: hidden;
 		pointer-events: none;
 	}
-	/* language capsule crossfades to the mini button instead of
-	   vanishing in one frame; the mini fades in as the rail settles */
-	html.cb-collapsed .cb-sidebar-foot .cb-seg,
-	html.cb-collapsed .cb-lang .cb-lb,
-	html.cb-collapsed .cb-lang-flag {
+	/* the language capsule lives in the toolbar now: collapsing the
+	   rail must not hide it or reveal its phone mini button */
+	html.cb-collapsed .cb-sidebar-foot .cb-seg {
 		opacity: 0;
 		visibility: hidden;
 		pointer-events: none;
 		transform: scale(.94);
 		transition: opacity .16s var(--cb-ease), transform var(--cb-side-anim), visibility 0s linear var(--cb-side-dur);
 	}
-	html.cb-collapsed .cb-mini {
+	html.cb-collapsed .cb-sidebar-foot .cb-mini {
 		opacity: 1;
 		visibility: visible;
 		pointer-events: auto;
@@ -743,8 +770,11 @@
 	html.cb-collapsed .cb-nav-head { gap: 0; height: 52px; padding: 0 0 0 7px; border-radius: 16px; }
 	html.cb-collapsed .cb-nav-ico { width: 44px; height: 44px; border-radius: 13px; }
 	html.cb-collapsed .cb-nav-ico svg { transform: scale(1.333); }
-	html.cb-collapsed .cb-sidebar-foot { gap: 6px; padding: 10px 0 2px; }
-	html.cb-collapsed .cb-lang { flex: none; justify-content: center; }
+	html.cb-collapsed .cb-sidebar-foot { align-items: center; gap: 6px; padding: 10px 0 2px; }
+	html.cb-collapsed .cb-foot-actions { grid-template-columns: 1fr; width: 56px; }
+	html.cb-collapsed .cb-foot-action { flex: none; width: 46px; height: 44px; padding: 0; border-radius: 999px; }
+	html.cb-collapsed .cb-foot-action span { display: none; }
+	html.cb-collapsed .cb-foot-action svg { width: 24px; height: 24px; }
 	html.cb-collapsed .cb-main { margin-left: calc(var(--cb-side-w-mini) + var(--cb-gutter) * 2); }
 }
 .cb-main { transition: margin-left var(--cb-side-anim); }
@@ -952,20 +982,56 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 .cb-burger span::before { top: -5px; }
 .cb-burger span::after { top: 5px; }
 
-/* theme switch in the toolbar (top-right) */
+/* theme switch in the toolbar (top-right): same capsule spec as
+   the language / Prism capsules behind it — grey pill track with
+   4px padding, 2px segment gap and the bordered soft-glass thumb;
+   segment height matches theirs (30.75px), icons scale up to 18px */
 .cb-appearance { flex: none; }
 .cb-appearance:empty { display: none; }
-.cb-appearance .cb-seg-btn { height: 26px; min-width: 32px; padding: 0 8px; }
-.cb-appearance .cb-seg-btn svg { width: 15px; height: 15px; }
+.cb-appearance .cb-seg {
+	--n: 3;
+	--i: 0;
+	gap: 2px;
+	padding: 4px;
+	border: 1px solid var(--cb-border);
+	border-radius: 999px;
+	background: var(--cb-fill-2);
+}
+.cb-appearance .cb-seg::before {
+	top: 4px;
+	bottom: 4px;
+	left: 4px;
+	width: calc((100% - 12px) / var(--n));
+	border: 1px solid var(--cb-seg-glass-edge);
+	border-radius: 999px;
+	transform: translateX(calc(var(--i) * (100% + 2px)));
+}
+.cb-appearance .cb-seg-btn {
+	height: 30.75px;
+	min-width: 40px;
+	padding: 0 11px;
+	border-radius: 999px;
+}
+.cb-appearance .cb-seg-btn:hover { color: var(--cb-text); }
+.cb-appearance .cb-seg-btn:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
+.cb-appearance .cb-seg-btn svg { width: 18px; height: 18px; }
+@media (max-width: 720px) {
+	/* keep the phone toolbar's first row on one line (burger,
+	   breadcrumb, appearance, language, GitHub): same capsule
+	   height and icon size, narrower segments */
+	.cb-appearance .cb-seg-btn { min-width: 30px; padding: 0 6px; }
+}
 
-/* Prism panel settings entry (dashboard toolbar, beside refresh) */
+/* Prism panel settings gear: standalone round button after the
+   refresh capsule, before GitHub; black in light, white in dark */
 .cb-panel-settings-btn {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	justify-content: center;
 	flex: none;
+	width: 32px;
 	height: 32px;
-	padding: 0 12px;
+	padding: 0;
 	border: 1px solid var(--cb-border);
 	border-radius: 999px;
 	background: var(--cb-card-solid);
@@ -975,16 +1041,15 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 	cursor: pointer;
 	transition: transform .25s cubic-bezier(0,0,.2,1), color .2s var(--cb-ease), background .2s var(--cb-ease), border-color .2s var(--cb-ease);
 }
-.cb-panel-settings-btn .cb-panel-settings-ico { display: inline-flex; color: var(--cb-accent); }
+.cb-panel-settings-btn .cb-panel-settings-ico { display: inline-flex; color: var(--cb-text); }
 .cb-panel-settings-btn svg { width: 16px; height: 16px; }
 @media (hover: hover) {
-	.cb-panel-settings-btn:hover { transform: translateY(-2px) scale(1.01); border-color: var(--cb-accent); color: var(--cb-text); }
+	.cb-panel-settings-btn:hover { transform: translateY(-2px) scale(1.01); border-color: var(--cb-seg-glass-edge); color: var(--cb-text); }
 }
 .cb-panel-settings-btn:active { transform: scale(.97); }
 .cb-panel-settings-btn:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
 @media (max-width: 720px) {
 	.cb-panel-settings-btn { width: 32px; padding: 0; justify-content: center; }
-	.cb-panel-settings-label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.cb-panel-settings-btn { transition: none; }
@@ -1102,55 +1167,47 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 .cb-github:hover { color: var(--cb-accent); background: var(--cb-hover); text-decoration: none; }
 .cb-github:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
 
-/* top-right order: appearance, Prism capsule, the reboot + log-out
-   capsule, the refresh indicator, then GitHub at the far right.
-   Flex order (not DOM order) so the dashboard capsule mounting beside
-   #indicators later cannot push refresh back into the middle. */
+/* top-right order: appearance, language capsule, Prism capsule,
+   the refresh indicator, the standalone panel-settings gear, then
+   GitHub at the far right. No reboot/log-out up here. Flex order
+   (not DOM order) so late mounting cannot shuffle the slots. */
 .cb-toolbar > .cb-appearance { order: 1; }
-.cb-toolbar > .cb-merged-seg, .cb-toolbar > .cb-panel-settings-btn { order: 2; }
-.cb-toolbar > .cb-toolbar-actions { order: 3; }
+.cb-toolbar > .cb-lang { order: 2; }
+.cb-toolbar > .cb-merged-seg { order: 3; }
 .cb-toolbar > #indicators { order: 4; }
-.cb-toolbar > .cb-github { order: 5; }
+.cb-toolbar > .cb-panel-settings-btn { order: 5; }
+.cb-toolbar > .cb-github { order: 6; }
 
-/* reboot + log out: two segments inside one capsule frame, same pill
-   track as the merged Prism capsule (small icon + label per segment) */
-.cb-toolbar-actions {
-	display: inline-flex; align-items: center; gap: 2px; flex: none;
-	padding: 4px;
-	border: 1px solid var(--cb-border); border-radius: 999px;
-	background: var(--cb-fill-2);
-}
-.cb-toolbar-btn {
-	display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-	flex: none; height: 28px; padding: 0 12px;
-	border: 1px solid transparent; border-radius: 999px;
-	background: transparent; color: var(--cb-text-2);
-	font-size: 12.5px; font-weight: 600; white-space: nowrap;
-	/* reboot/log-out are links: never the global a:hover underline */
-	text-decoration: none;
-	transition: color .2s var(--cb-ease), background .2s var(--cb-ease), border-color .2s var(--cb-ease), box-shadow .2s var(--cb-ease);
-}
-.cb-toolbar-btn svg { width: 15px; height: 15px; flex: none; }
 @media (max-width: 720px) {
-	.cb-toolbar-btn { padding: 0 9px; }
-	.cb-toolbar-btn span { display: none; }
 	/* Phone portrait cannot fit burger + breadcrumb + appearance +
-	 * Prism capsule + reboot/log-out + refresh + GitHub on one row
-	 * (it overflowed sideways, refresh/GitHub off-screen). Two
-	 * deliberate rows instead: burger/breadcrumb/appearance/GitHub,
-	 * then Prism capsule/reboot-log-out/refresh. The ::after break
-	 * forces the second row at the same place in both orientations. */
-	.cb-toolbar { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
-	.cb-toolbar::after { content: ''; flex-basis: 100%; height: 0; order: 2; }
+	 * language + Prism capsule + refresh + GitHub on one row (it
+	 * overflowed sideways, refresh/GitHub off-screen). Two deliberate
+	 * rows instead: burger/breadcrumb/appearance/language/GitHub,
+	 * then Prism capsule/refresh/gear. The ::after break forces the
+	 * second row at the same place in both orientations. The flag
+	 * capsule shrinks to its mini button (中/EN) on this row. */
+	.cb-toolbar { flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+	.cb-toolbar::after { content: ''; flex-basis: 100%; height: 0; order: 4; }
+	.cb-toolbar > .cb-github { width: 28px; height: 28px; }
+	/* the title must not grow into the language/GitHub slots */
+	.cb-toolbar > .cb-title { flex: 0 1 auto; margin-right: auto; }
 	.cb-toolbar > .cb-appearance { order: 1; }
-	.cb-toolbar > .cb-github { order: 2; }
-	.cb-toolbar > .cb-merged-seg, .cb-toolbar > .cb-panel-settings-btn { order: 3; }
-	.cb-toolbar > .cb-toolbar-actions { order: 4; }
-	.cb-toolbar > #indicators { order: 5; margin-left: auto; }
+	.cb-toolbar > .cb-lang { order: 2; }
+	.cb-toolbar > .cb-github { order: 3; }
+	.cb-toolbar > .cb-merged-seg { order: 5; }
+	.cb-toolbar > #indicators { order: 6; margin-left: auto; }
+	.cb-toolbar > .cb-panel-settings-btn { order: 7; }
+	.cb-toolbar .cb-lang-flag, .cb-toolbar .cb-lang .cb-lb { display: none; }
+	.cb-toolbar .cb-lang-many { width: auto; }
+	.cb-toolbar .cb-lang .cb-mini {
+		position: static;
+		width: auto; height: 32px; padding: 0 10px;
+		border: 1px solid var(--cb-border); border-radius: 999px;
+		background: var(--cb-fill-2); color: var(--cb-text);
+		opacity: 1; visibility: visible; pointer-events: auto;
+		transform: none;
+	}
 }
-/* hover outline matches the selected capsule segment (seg-glass edge + shadow) */
-.cb-toolbar-btn:hover { color: var(--cb-text); background: var(--cb-red-t); border-color: var(--cb-seg-glass-edge); box-shadow: var(--cb-seg-glass-shadow); }
-.cb-toolbar-btn:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
 
 .cb-indicators,
 #indicators {
@@ -1186,10 +1243,42 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 	border-radius: 50%;
 	background: var(--cb-orange);
 }
-[data-indicator="poll-status"][data-style="active"]::before { background: var(--cb-green); }
+/* refresh is a solid-green capsule with a refresh glyph, per
+   Hsia: solid green fill with a white glyph + label while polling
+   (same solid treatment as the red/blue bottom-capsule hovers);
+   paused keeps the neutral capsule. The glyph replaces the dot. */
+[data-indicator="poll-status"] {
+	height: 32px;
+	padding: 0 14px;
+	border: 1px solid var(--cb-border);
+	border-radius: 999px;
+	font-size: 12.5px;
+	font-weight: 700;
+}
+[data-indicator="poll-status"]::before,
+[data-indicator="poll-status"][data-style]::before {
+	content: "";
+	width: 15px;
+	height: 15px;
+	flex: none;
+	border-radius: 0;
+	background: var(--cb-text-3);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.4'/%3E%3Cpath d='M20 4.5v4.9h-4.9'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.4'/%3E%3Cpath d='M20 4.5v4.9h-4.9'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+[data-indicator="poll-status"][data-style="active"]::before { background: #ffffff; }
 [data-indicator="poll-status"][data-style="active"] {
-	background: var(--cb-green-t);
-	color: var(--cb-text);
+	background: #16a34a;
+	border-color: #16a34a;
+	color: #ffffff;
+}
+/* hover deepens the solid green, label stays white */
+[data-indicator="poll-status"][data-style="active"]:hover {
+	background: #15803d;
+	border-color: #15803d;
+	color: #ffffff;
+	box-shadow: 0 8px 18px -10px rgba(22, 163, 74, .65);
+	filter: none;
 }
 
 .cb-content {

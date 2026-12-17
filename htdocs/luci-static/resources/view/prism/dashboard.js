@@ -60,6 +60,10 @@
  *   gatewayLatency() rpcd … gateway_latency (backend ping of the
  *                 default gateway, cached there; never estimated in
  *                 the browser)                            → raw reply | null
+ *   egressIp()    rpcd … egress_ip (router-side public-egress probe
+ *                 bound to the WAN device; non-blocking, last known
+ *                 value or null while the first probe runs)
+ *                                                         → raw reply | null
  *   remarks()     rpcd … remark_list                      → { remarks:
  *                 { mac: note }, count } | null
  *   openclash()   also merges rpcd … openclash_status (node, delay,
@@ -84,7 +88,7 @@
  * A snapshot is { timestamp, board, info, interfaces, devices, leases,
  * hostHints, cpuStat, meminfo, conntrack, openclash, wireless, stations,
  * topologyWired, deviceTraffic, temperatures, gatewayLatency,
- * clientBlocks, remarks } with the shapes
+ * egressIp, clientBlocks, remarks } with the shapes
  * above (devices = allDevices()). The view refreshes it via poll every
  * 2 s and then calls handle.update(snapshot) if mount returned one;
  * a renderer that subscribes instead must not also rely on update(),
@@ -109,11 +113,12 @@ const callAssoc = rpc.declare({ object: 'iwinfo', method: 'assoclist', params: [
 const callTopoWired = rpc.declare({ object: 'luci.prism_topology', method: 'wired', expect: { '': {} }, reject: true, nobatch: true });
 /* Backend contract (rpcd luci.prism_dashboard + its ACL entry, owned
  * by the backend side): block_list / block_set { mac, blocked },
- * gateway_latency, openclash_status, remark_list / remark_set
+ * gateway_latency, egress_ip, openclash_status, remark_list / remark_set
  * { mac, note }. */
 const callBlockList = rpc.declare({ object: 'luci.prism_dashboard', method: 'block_list', expect: { '': {} }, reject: true, nobatch: true });
 const callBlockSet = rpc.declare({ object: 'luci.prism_dashboard', method: 'block_set', params: [ 'mac', 'blocked' ], expect: { '': {} }, reject: true, nobatch: true });
 const callGatewayLatency = rpc.declare({ object: 'luci.prism_dashboard', method: 'gateway_latency', expect: { '': {} }, reject: true, nobatch: true });
+const callEgressIp = rpc.declare({ object: 'luci.prism_dashboard', method: 'egress_ip', expect: { '': {} }, reject: true, nobatch: true });
 const callOpenClashStatus = rpc.declare({ object: 'luci.prism_dashboard', method: 'openclash_status', expect: { '': {} }, reject: true, nobatch: true });
 const callRemarkList = rpc.declare({ object: 'luci.prism_dashboard', method: 'remark_list', expect: { '': {} }, reject: true, nobatch: true });
 const callRemarkSet = rpc.declare({ object: 'luci.prism_dashboard', method: 'remark_set', params: [ 'mac', 'note' ], expect: { '': {} }, reject: true, nobatch: true });
@@ -237,6 +242,12 @@ function findSensors() {
 }
 
 let boardCache = null;
+/* Egress probe state: the backend may spend a few seconds trying
+ * echo endpoints, so the getter never blocks a snapshot — it
+ * returns the last known reply (null at first) and refreshes in
+ * the background at most once a minute; the 2 s poll picks the
+ * result up when it lands. */
+let egressCache = null, egressAttemptAt = 0, egressPending = null;
 const provider = {
 	data: null,
 
@@ -379,6 +390,18 @@ const provider = {
 			.catch(() => null)),
 	clientBlocks: cached(10000, () => orNull(callBlockList())),
 	gatewayLatency: cached(10000, () => orNull(callGatewayLatency())),
+	egressIp: () => {
+		const now = Date.now();
+		if (!egressPending && now - egressAttemptAt >= 60000) {
+			egressAttemptAt = now;
+			egressPending = orNull(callEgressIp()).then((r) => {
+				egressPending = null;
+				if (isObject(r) && (r.ipv4 || !egressCache))
+					egressCache = r;
+			});
+		}
+		return Promise.resolve(egressCache);
+	},
 	remarks: cached(10000, () => orNull(callRemarkList())),
 
 	/* actions for the renderer (not part of the snapshot) */
@@ -410,20 +433,20 @@ provider.refresh = () => {
 		provider.cpuStat(), provider.meminfo(), provider.conntrack(),
 		provider.openclash(), provider.wireless(), provider.stations(),
 		provider.topologyWired(), provider.deviceTraffic(),
-		provider.temperatures(), provider.gatewayLatency(),
+		provider.temperatures(), provider.gatewayLatency(), provider.egressIp(),
 		provider.clientBlocks(), provider.remarks(),
 		provider.neighbors(), provider.usbDevices(), provider.usbPorts(),
 		provider.apStations()
 	]).then(([ board, info, interfaces, devices, leases, hostHints,
 		cpuStat, meminfo, conntrack, openclash, wireless, stations,
-		topologyWired, deviceTraffic, temperatures, gatewayLatency,
+		topologyWired, deviceTraffic, temperatures, gatewayLatency, egressIp,
 		clientBlocks, remarks, neighbors, usbDevices, usbPorts,
 		apStations ]) => {
 		const snapshot = {
 			timestamp: Date.now(),
 			board, info, interfaces, devices, leases, hostHints,
 			cpuStat, meminfo, conntrack, openclash, wireless, stations,
-			topologyWired, deviceTraffic, temperatures, gatewayLatency,
+			topologyWired, deviceTraffic, temperatures, gatewayLatency, egressIp,
 			clientBlocks, remarks, neighbors, usbDevices, usbPorts,
 			apStations
 		};
@@ -557,8 +580,8 @@ return view.extend({
 		(function mountSeg() {
 			const toolbar = document.querySelector('.cb-toolbar');
 			if (!toolbar) return;
-			const existing = toolbar.querySelector('.cb-merged-seg, .cb-panel-settings-btn');
-			if (existing) existing.remove();
+			toolbar.querySelectorAll('.cb-merged-seg, .cb-panel-settings-btn')
+				.forEach((el) => el.remove());
 			const indicators = toolbar.querySelector('#indicators');
 			if (indicators) toolbar.insertBefore(seg, indicators);
 			else toolbar.appendChild(seg);

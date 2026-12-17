@@ -35,13 +35,13 @@ msgstr "%d phút"
 msgid "%d min %d s"
 msgstr "%d phút %d giây"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "%d of %d modules shown"
-msgstr "Hiển thị %d/%d mô-đun"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "%d on Wi-Fi"
 msgstr "%d qua Wi-Fi"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d online devices"
+msgstr "%d thiết bị đang trực tuyến"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "%d s"
@@ -301,10 +301,6 @@ msgstr "Kiểm tra bản Prism ổn định mới nhất."
 msgid "Checking for updates…"
 msgstr "Đang kiểm tra cập nhật…"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Choose which modules appear on the Prism dashboard and arrange their order. Saved in this browser."
-msgstr "Chọn các mô-đun hiển thị trên bảng điều khiển Prism và thứ tự của chúng. Được lưu trong trình duyệt này."
-
 #: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
 msgstr "Tên thành phố (vd: Hàng Châu / Tokyo)"
@@ -496,10 +492,6 @@ msgstr "Tùy chỉnh bảng điều khiển"
 msgid "Customize menu"
 msgstr "Tùy chỉnh menu"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Customize panel"
-msgstr "Tùy chỉnh bảng"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Customize simple menu"
 msgstr "Tùy chỉnh menu đơn giản"
@@ -676,10 +668,6 @@ msgstr "Cảm giác %d°"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Feels like %d°"
 msgstr "Cảm giác %d°"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Filtered: %s"
-msgstr "Đã lọc: %s"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Fog"
@@ -1018,6 +1006,10 @@ msgstr "Mất gói"
 msgid "MAC address"
 msgstr "Địa chỉ MAC"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Main terminals"
+msgstr "Thiết bị đầu cuối chính"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Manage"
 msgstr "Quản lý"
@@ -1175,6 +1167,10 @@ msgstr "Không có thiết bị phù hợp"
 #: htdocs/luci-static/prism/prism.js
 msgid "No matching pages."
 msgstr "Không tìm thấy trang phù hợp."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No online devices in this group"
+msgstr "Không có thiết bị trực tuyến trong nhóm này"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No per-client traffic source (nlbwmon, nft counters or conntrack accounting). Rates and totals are unavailable."
@@ -1411,7 +1407,6 @@ msgstr "Mô-đun bảng điều khiển Prism"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-#: htdocs/luci-static/resources/prism/settings.js
 msgid "Prism panel settings"
 msgstr "Cài đặt bảng Prism"
 
@@ -1424,7 +1419,6 @@ msgstr "Cài đặt giao diện Prism"
 msgid "Prism theme settings could not be loaded."
 msgstr "Không thể tải cài đặt giao diện Prism."
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Private"
 msgstr "Riêng tư"
@@ -1741,10 +1735,6 @@ msgstr "Swap"
 msgid "Switch city or location mode"
 msgstr "Đổi thành phố hoặc chế độ định vị"
 
-#: htdocs/luci-static/resources/prism/settings.js
-msgid "Switch to Prism theme to customize the panel."
-msgstr "Chuyển sang giao diện Prism để tùy chỉnh bảng điều khiển."
-
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
 msgstr "Hệ thống"
@@ -1766,6 +1756,10 @@ msgstr "Nhiệt độ"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Temperature unit"
 msgstr "Đơn vị nhiệt độ"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Terminal details"
+msgstr "Chi tiết thiết bị đầu cuối"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Test NAT"
@@ -2010,7 +2004,6 @@ msgstr "Đang chờ lần lấy mẫu tiếp theo"
 msgid "WAN IP"
 msgstr "IP WAN"
 
-#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "WAN IPv6"
 msgstr "IPv6 WAN"
