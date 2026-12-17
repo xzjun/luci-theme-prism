@@ -804,6 +804,7 @@
 	let appearanceMode = rootEl.getAttribute('data-carbon-appearance');
 	if (appearanceMode !== 'light' && appearanceMode !== 'dark')
 		appearanceMode = 'auto';
+	let appearanceAnimTimer = null;
 	C.appearance = {
 		get() { return appearanceMode; },
 		set(v) {
@@ -835,10 +836,34 @@
 		apply() {
 			const v = C.appearance.get();
 			const dark = v === 'dark' || (v === 'auto' && !!(mq && mq.matches));
-			rootEl.setAttribute('data-appearance', v);
-			rootEl.setAttribute('data-darkmode', dark ? 'true' : 'false');
-			const meta = document.querySelector('meta[name="theme-color"]');
-			if (meta) meta.setAttribute('content', dark ? '#000000' : '#f2f2f7');
+			const next = dark ? 'true' : 'false';
+			const prev = rootEl.getAttribute('data-darkmode');
+			/* Day/night cross-fade: only when the resolved mode
+			   actually flips after first paint (prev is null on
+			   load). The class must land and reflow before the
+			   attribute flips, or the new transition never runs.
+			   View Transitions would do this natively but needs a
+			   secure context the http LAN page does not have. */
+			const animate = prev !== null && prev !== next &&
+				!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+			const flip = () => {
+				rootEl.setAttribute('data-appearance', v);
+				rootEl.setAttribute('data-darkmode', next);
+				const meta = document.querySelector('meta[name="theme-color"]');
+				if (meta) meta.setAttribute('content', dark ? '#000000' : '#f2f2f7');
+			};
+			if (animate && document.startViewTransition) {
+				document.startViewTransition(flip);
+			} else if (animate) {
+				rootEl.classList.add('cb-appearance-animating');
+				void rootEl.offsetWidth;
+				flip();
+				clearTimeout(appearanceAnimTimer);
+				appearanceAnimTimer = setTimeout(() =>
+					rootEl.classList.remove('cb-appearance-animating'), 560);
+			} else {
+				flip();
+			}
 		}
 	};
 	C.appearance.apply();
@@ -1398,6 +1423,68 @@
 			liveLuciDict = (window.TR && typeof window.TR === 'object') ? window.TR : {};
 		return liveLuciDict;
 	};
+	/* Catalogues are JS object literals, not JSON: LuCI streams
+	 * window.TR={"hash":"…",…,}; with a trailing comma, and the
+	 * release minifier strips the quotes off identifier keys in
+	 * the bundled Prism catalogues (Weather:"天气与环境").
+	 * JSON.parse rejects both. The minified form is what the
+	 * router actually serves, so parsing it as JSON failed on
+	 * device while unminified sources parsed fine locally —
+	 * and because the Prism fetch swallowed the failure, the
+	 * switch back to Chinese applied only the LuCI catalogue:
+	 * sidebar and breadcrumb turned Chinese, everything else
+	 * stayed English. Rewrite the literal to JSON with a
+	 * string-aware scan (quote bare keys, normalise string
+	 * escapes, drop trailing commas) instead of evaluating it. */
+	const catalogueToJson = (src) => {
+		let out = '', i = 0;
+		while (i < src.length) {
+			const ch = src[i];
+			if (ch === '"' || ch === "'") {
+				let j = i + 1, val = '';
+				while (j < src.length && src[j] !== ch) {
+					if (src[j] === '\\' && j + 1 < src.length) {
+						const e = src[j + 1];
+						if (e === 'u') {
+							val += String.fromCharCode(parseInt(src.slice(j + 2, j + 6), 16));
+							j += 6;
+						}
+						else if (e === 'x') {
+							val += String.fromCharCode(parseInt(src.slice(j + 2, j + 4), 16));
+							j += 4;
+						}
+						else {
+							const esc = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0' };
+							val += Object.prototype.hasOwnProperty.call(esc, e) ? esc[e] : e;
+							j += 2;
+						}
+					}
+					else { val += src[j]; j++; }
+				}
+				out += JSON.stringify(val);
+				i = j + 1;
+				continue;
+			}
+			if (/[A-Za-z_$]/.test(ch)) {
+				let j = i;
+				while (j < src.length && /[A-Za-z0-9_$]/.test(src[j])) j++;
+				const word = src.slice(i, j);
+				let k = j;
+				while (k < src.length && /\s/.test(src[k])) k++;
+				out += src[k] === ':' ? JSON.stringify(word) : word;
+				i = j;
+				continue;
+			}
+			if (ch === ',') {
+				let k = i + 1;
+				while (k < src.length && /\s/.test(src[k])) k++;
+				if (src[k] === '}' || src[k] === ']') { i++; continue; }
+			}
+			out += ch;
+			i++;
+		}
+		return out;
+	};
 	const parseCatalogue = (text) => {
 		/* bundled catalogues assign the table (…I18N = {…}, window.TR
 		 * = {…}); the first brace in the file may be an empty-object
@@ -1406,19 +1493,18 @@
 		const start = assign ? assign.index + assign[0].length - 1
 			: String(text || '').indexOf('{');
 		const end = String(text || '').lastIndexOf('}');
-		if (start < 0 || end <= start) throw new Error('catalogue parse failed');
-		/* LuCI's translations endpoint streams entries as
-		 * window.TR={"hash":"…",…,"hash":"…",}; — a trailing
-		 * comma before the closing brace, which JSON.parse
-		 * rejects. That made every switch *to* a non-English
-		 * language fail (English fetches no catalogue), so
-		 * Chinese could switch to English but never back.
-		 * Strip only that final comma; commas inside string
-		 * values are untouched. */
-		const dict = JSON.parse(String(text).slice(start, end + 1)
-			.replace(/,\s*}$/, '}'));
+		const fail = () => {
+			const err = new Error('catalogue parse failed');
+			err.catalogueParse = true;
+			return err;
+		};
+		if (start < 0 || end <= start) throw fail();
+		let dict;
+		try {
+			dict = JSON.parse(catalogueToJson(String(text).slice(start, end + 1)));
+		} catch (e) { throw fail(); }
 		if (!dict || typeof dict !== 'object' || Array.isArray(dict))
-			throw new Error('catalogue parse failed');
+			throw fail();
 		return dict;
 	};
 	const fetchCatalogue = (url) => {
@@ -1439,10 +1525,26 @@
 			if (/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(c) && prismCodes.indexOf(c) < 0)
 				prismCodes.push(c);
 		});
+		/* A catalogue that exists but does not parse (or parses
+		 * empty) must fail the whole switch so the marked-reload
+		 * fallback runs — swallowing it applied only the LuCI
+		 * catalogue and left the page half in the old language.
+		 * Only a missing file (language with no bundled Prism
+		 * catalogue) falls through to the next code / empty. */
 		const loadPrism = (i) => i >= prismCodes.length
 			? Promise.resolve({})
 			: fetchCatalogue(BASE + 'i18n/' + prismCodes[i] + '.js?v=' +
-				encodeURIComponent(C.version)).catch(() => loadPrism(i + 1));
+				encodeURIComponent(C.version)).then((dict) => {
+					if (!Object.keys(dict).length) {
+						const err = new Error('empty Prism catalogue');
+						err.catalogueParse = true;
+						throw err;
+					}
+					return dict;
+				}).catch((err) => {
+					if (err && err.catalogueParse) throw err;
+					return loadPrism(i + 1);
+				});
 		/* UCI stores zh_Hans, but the dispatcher (and the
 		 * catalogue files it loads) spell it zh-Hans — the
 		 * header requests translations/<dispatcher.lang> in
@@ -1510,31 +1612,92 @@
 		add(srcLuci, dstLuci, false);
 		phrases.sort((a, b) => b[0].length - a[0].length);
 		patterns.sort((a, b) => b.probe.length - a.probe.length);
-		return { exact: exact, patterns: patterns, phrases: phrases.slice(0, 1600) };
+		const kept = phrases.slice(0, 1600);
+		/* bucket by first character so the single-pass phrase
+		 * scan only tries phrases that can match at a position;
+		 * guards are targets that start with their source
+		 * ("PPPoE" -> "PPPoE 拨号", "WAN IP" -> "WAN IPv4") */
+		const byFirst = new Map(), guardsByFirst = new Map();
+		kept.forEach(([ s, t ]) => {
+			if (!byFirst.has(s[0])) byFirst.set(s[0], []);
+			byFirst.get(s[0]).push([ s, t ]);
+			if (t.length > s.length && t.startsWith(s)) {
+				if (!guardsByFirst.has(t[0])) guardsByFirst.set(t[0], []);
+				guardsByFirst.get(t[0]).push(t);
+			}
+		});
+		guardsByFirst.forEach((list) => list.sort((a, b) => b.length - a.length));
+		return { exact: exact, patterns: patterns, phrases: kept,
+			byFirst: byFirst, guardsByFirst: guardsByFirst };
 	}
-	const replacePhrase = (text, s, t) => {
-		/* ASCII phrases need word boundaries so "Auto" never eats
-		 * the head of "Automatic"; CJK phrases match anywhere */
-		const boundary = /^[A-Za-z0-9]/.test(s) || /[A-Za-z0-9]$/.test(s);
+	/* Single left-to-right pass: at each position the longest
+	 * matching phrase wins and the emitted translation is never
+	 * rescanned. The old loop ran every phrase over the output
+	 * of the previous ones, so a target containing its source
+	 * ("PPPoE" -> "PPPoE 拨号") matched again inside its own
+	 * translation and stacked a suffix on every switch
+	 * ("PPPoE 拨号 拨号", "WAN IPv4v4v4…"). The scan is also
+	 * idempotent — text already in the target language passes
+	 * through unchanged — because the MutationObserver feeds
+	 * it fresh poll renders that are already translated. */
+	const phrasePass = (map, text) => {
 		let out = '', i = 0;
-		for (;;) {
-			const j = text.indexOf(s, i);
-			if (j < 0) return out + text.slice(i);
-			const before = j > 0 ? text.charAt(j - 1) : '';
-			const after = text.charAt(j + s.length);
-			if (boundary && (/[A-Za-z0-9]/.test(before) || /[A-Za-z0-9]/.test(after))) {
-				out += text.slice(i, j + s.length);
-				i = j + s.length;
+		while (i < text.length) {
+			const before = i > 0 ? text.charAt(i - 1) : '';
+			/* already-translated guard: "PPPoE 拨号" must not
+			 * match the "PPPoE" phrase inside itself again */
+			const guards = map.guardsByFirst.get(text[i]);
+			let guarded = null;
+			if (guards) {
+				for (const t of guards) {
+					if (text.startsWith(t, i) &&
+						!(/[A-Za-z0-9]/.test(t[0]) && /[A-Za-z0-9]/.test(before))) {
+						guarded = t;
+						break;
+					}
+				}
+			}
+			if (guarded) {
+				out += guarded;
+				i += guarded.length;
 				continue;
 			}
-			out += text.slice(i, j) + t;
-			i = j + s.length;
+			const candidates = map.byFirst.get(text[i]);
+			let hit = null;
+			if (candidates) {
+				for (const [ s, t ] of candidates) {
+					if (!text.startsWith(s, i)) continue;
+					/* ASCII phrases need word boundaries so
+					 * "Auto" never eats the head of
+					 * "Automatic"; CJK phrases match anywhere */
+					const boundary = /^[A-Za-z0-9]/.test(s) || /[A-Za-z0-9]$/.test(s);
+					const after = text.charAt(i + s.length);
+					if (boundary && (/[A-Za-z0-9]/.test(before) ||
+						/[A-Za-z0-9]/.test(after)))
+						continue;
+					hit = [ s, t ];
+					break;
+				}
+			}
+			if (hit) {
+				out += hit[1];
+				i += hit[0].length;
+			}
+			else {
+				out += text[i];
+				i++;
+			}
 		}
+		return out;
 	};
 	function translateLangString(map, text) {
 		if (!map || !text) return text;
 		const trimmed = text.trim();
 		if (!trimmed) return text;
+		/* an exact hit is the complete translation — running
+		 * the phrase pass over it re-matched sources inside
+		 * their own targets ("PPPoE" -> "PPPoE 拨号" ->
+		 * "PPPoE 拨号 拨号") */
 		let out = map.exact.get(trimmed);
 		if (out == null) {
 			for (const p of map.patterns) {
@@ -1545,17 +1708,15 @@
 				out = p.target.replace(/%[sd]/g, () => (i < m.length ? m[i++] : ''));
 				break;
 			}
-		}
-		if (trimmed.length <= 240) {
-			/* phrase pass also runs over pattern results: captured
-			 * arguments can themselves be words ("东南风 3 级" ->
-			 * "东南风 · force 3" -> "SE · force 3") */
-			let phrased = out == null ? trimmed : out;
-			for (const [ s, t ] of map.phrases) {
-				if (phrased.indexOf(s) >= 0) phrased = replacePhrase(phrased, s, t);
+			if (trimmed.length <= 240) {
+				/* phrase pass also runs over pattern results:
+				 * captured arguments can themselves be words
+				 * ("东南风 3 级" -> "东南风 · force 3" ->
+				 * "SE · force 3") */
+				const phrased = phrasePass(map, out == null ? trimmed : out);
+				if (out == null && phrased === trimmed) return text;
+				out = phrased;
 			}
-			if (out == null && phrased === trimmed) return text;
-			out = phrased;
 		}
 		if (out == null) return text;
 		const at = text.indexOf(trimmed);
@@ -1676,13 +1837,25 @@
 		if (C._titleParts && typeof C.setTitle === 'function')
 			C.setTitle(C._titleParts);
 		/* LuCI's poll indicator label is a LuCI string the text
-		 * map cannot reach; it self-heals on the next poll tick,
-		 * but in English set it now so no stale Chinese (and
-		 * never a hash) sits in the green capsule meanwhile */
+		 * map cannot reach, and LuCI only rewrites it on a state
+		 * change, so set it in both directions against the
+		 * mutated TR table — otherwise the green capsule keeps
+		 * "Refreshing" after switching back to Chinese */
 		const pollInd = document.querySelector('[data-indicator="poll-status"]');
-		if (pollInd && C.lang === 'en')
-			pollInd.textContent = pollInd.getAttribute('data-style') === 'active'
+		if (pollInd) {
+			const pollLabel = pollInd.getAttribute('data-style') === 'active'
 				? 'Refreshing' : 'Auto Refresh';
+			let pollText = pollLabel;
+			if (C.lang !== 'en' && typeof window._ === 'function') {
+				try { pollText = window._(pollLabel) || pollLabel; }
+				catch (e) { pollText = pollLabel; }
+			}
+			pollInd.textContent = pollText;
+			/* icon-only circle: the label lives on as the
+			 * tooltip / accessible name, in the new language */
+			pollInd.title = pollText;
+			pollInd.setAttribute('aria-label', pollText);
+		}
 		watchLanguageDom();
 		/* label widths just changed: let thumbs re-measure in the
 		 * same frame instead of keeping the old language's width */

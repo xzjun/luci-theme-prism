@@ -1743,7 +1743,7 @@
 .pd-weather-day-head { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .pd-weather-day-name { font-size: 12px; font-weight: 750; color: var(--cb-text); }
 .pd-weather-day-card.is-today .pd-weather-day-name { color: var(--cb-text); }
-.pd-weather-day-date { font-family: var(--cb-mono); font-size: 10px; color: var(--cb-text-3); line-height: 1.1; }
+.pd-weather-day-date { font-family: var(--cb-mono); font-size: 11.5px; font-weight: 700; letter-spacing: .02em; color: var(--cb-text-2); line-height: 1.15; }
 .pd-weather-day-lunar { display: inline-block; margin-top: 1px; padding: 1px 6px; border-radius: 999px; background: var(--cb-fill); font-size: 9.5px; font-weight: 600; color: var(--cb-text-2); line-height: 1.25; white-space: nowrap; }
 .pd-weather-day-lunar.is-lunar-first { background: var(--cb-accent-t); color: var(--cb-text); font-weight: 700; }
 .pd-weather-day-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -1770,7 +1770,7 @@
 .pd-weather-body[data-weather-theme] .pd-weather-day-high { color: #ffffff; }
 .pd-weather-body[data-weather-theme] .pd-hour-period,
 .pd-weather-body[data-weather-theme] .pd-hour-feels,
-.pd-weather-body[data-weather-theme] .pd-weather-day-date,
+.pd-weather-body[data-weather-theme] .pd-weather-day-date { color: rgba(255, 255, 255, .95); }
 .pd-weather-body[data-weather-theme] .pd-weather-day-sep { color: rgba(255, 255, 255, .72); }
 .pd-weather-body[data-weather-theme] .pd-hour-cond,
 .pd-weather-body[data-weather-theme] .pd-weather-day-cond,

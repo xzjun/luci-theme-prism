@@ -180,6 +180,32 @@ body {
 	font-feature-settings: "kern";
 }
 
+/* Day/night switch fades instead of flipping: prism.js adds
+   cb-appearance-animating only when the resolved mode actually
+   changes after load (never on first paint, never on the login
+   page), flips data-darkmode, then removes the class. Colours
+   cross-fade over .5 s; transform/opacity keep their own clocks
+   so the appearance thumb still slides. */
+html.cb-appearance-animating,
+html.cb-appearance-animating *,
+html.cb-appearance-animating *::before,
+html.cb-appearance-animating *::after {
+	transition: background-color .5s ease, background-image .5s ease,
+		border-color .5s ease, color .5s ease, fill .5s ease,
+		stroke .5s ease, box-shadow .5s ease, outline-color .5s ease,
+		transform .38s cubic-bezier(.32,.72,0,1), opacity .25s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+	html.cb-appearance-animating,
+	html.cb-appearance-animating *,
+	html.cb-appearance-animating *::before,
+	html.cb-appearance-animating *::after { transition: none !important; }
+}
+/* Where View Transitions exist (secure contexts) prism.js prefers
+   them: one snapshot cross-fade instead of repainting every card */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: .5s; }
+
 a { color: var(--cb-text); text-decoration: none; }
 /* :where() keeps hover underline at class specificity, so button-like links
    can opt out without !important */
@@ -1496,26 +1522,36 @@ html.cb-lang-switching .cb-nav-enter .cb-nav-item {
 	border-radius: 50%;
 	background: var(--cb-orange);
 }
-/* refresh is a solid-green capsule with a refresh glyph, per
-   Hsia: solid green fill with a white glyph + label while polling
-   (same solid treatment as the red/blue bottom-capsule hovers);
-   paused keeps the neutral capsule. The glyph replaces the dot. */
+/* refresh is an icon-only circle, per Hsia: no visible label
+   (the text stays in the DOM for the accessible name / tooltip).
+   Active (polling) is solid green with a white glyph; inactive
+   matches the panel-settings gear beside it — card-solid
+   circle, black/white glyph, same hover lift. The glyph
+   replaces the dot. */
 [data-indicator="poll-status"] {
+	justify-content: center;
+	gap: 0;
+	width: 32px;
 	height: 32px;
-	padding: 0 14px;
+	min-height: 32px;
+	padding: 0;
 	border: 1px solid var(--cb-border);
 	border-radius: 999px;
-	font-size: 12.5px;
-	font-weight: 700;
+	background: var(--cb-card-solid);
+	color: var(--cb-text);
+	font-size: 0;
+	line-height: 0;
+	cursor: pointer;
+	transition: transform .25s cubic-bezier(0,0,.2,1), background .2s var(--cb-ease), border-color .2s var(--cb-ease);
 }
 [data-indicator="poll-status"]::before,
 [data-indicator="poll-status"][data-style]::before {
 	content: "";
-	width: 15px;
-	height: 15px;
+	width: 17px;
+	height: 17px;
 	flex: none;
 	border-radius: 0;
-	background: var(--cb-text-3);
+	background: var(--cb-text);
 	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.4'/%3E%3Cpath d='M20 4.5v4.9h-4.9'/%3E%3C/svg%3E") center / contain no-repeat;
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.4'/%3E%3Cpath d='M20 4.5v4.9h-4.9'/%3E%3C/svg%3E") center / contain no-repeat;
 }
@@ -1525,13 +1561,25 @@ html.cb-lang-switching .cb-nav-enter .cb-nav-item {
 	border-color: #16a34a;
 	color: #ffffff;
 }
-/* hover deepens the solid green, label stays white */
-[data-indicator="poll-status"][data-style="active"]:hover {
-	background: #15803d;
-	border-color: #15803d;
-	color: #ffffff;
-	box-shadow: 0 8px 18px -10px rgba(22, 163, 74, .65);
-	filter: none;
+/* hover lifts like the gear; active also deepens the solid green */
+@media (hover: hover) {
+	[data-indicator="poll-status"]:hover {
+		transform: translateY(-2px) scale(1.01);
+		border-color: var(--cb-seg-glass-edge);
+		filter: none;
+	}
+	[data-indicator="poll-status"][data-style="active"]:hover {
+		background: #15803d;
+		border-color: #15803d;
+		color: #ffffff;
+		box-shadow: 0 8px 18px -10px rgba(22, 163, 74, .65);
+	}
+}
+[data-indicator="poll-status"]:active { transform: scale(.97); }
+[data-indicator="poll-status"]:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+	[data-indicator="poll-status"] { transition: none; }
+	[data-indicator="poll-status"]:hover { transform: none; }
 }
 
 .cb-content {
@@ -8174,7 +8222,7 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 .pd-weather-day-head { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .pd-weather-day-name { font-size: 12px; font-weight: 750; color: var(--cb-text); }
 .pd-weather-day-card.is-today .pd-weather-day-name { color: var(--cb-text); }
-.pd-weather-day-date { font-family: var(--cb-mono); font-size: 10px; color: var(--cb-text-3); line-height: 1.1; }
+.pd-weather-day-date { font-family: var(--cb-mono); font-size: 11.5px; font-weight: 700; letter-spacing: .02em; color: var(--cb-text-2); line-height: 1.15; }
 .pd-weather-day-lunar { display: inline-block; margin-top: 1px; padding: 1px 6px; border-radius: 999px; background: var(--cb-fill); font-size: 9.5px; font-weight: 600; color: var(--cb-text-2); line-height: 1.25; white-space: nowrap; }
 .pd-weather-day-lunar.is-lunar-first { background: var(--cb-accent-t); color: var(--cb-text); font-weight: 700; }
 .pd-weather-day-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -8201,7 +8249,7 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 .pd-weather-body[data-weather-theme] .pd-weather-day-high { color: #ffffff; }
 .pd-weather-body[data-weather-theme] .pd-hour-period,
 .pd-weather-body[data-weather-theme] .pd-hour-feels,
-.pd-weather-body[data-weather-theme] .pd-weather-day-date,
+.pd-weather-body[data-weather-theme] .pd-weather-day-date { color: rgba(255, 255, 255, .95); }
 .pd-weather-body[data-weather-theme] .pd-weather-day-sep { color: rgba(255, 255, 255, .72); }
 .pd-weather-body[data-weather-theme] .pd-hour-cond,
 .pd-weather-body[data-weather-theme] .pd-weather-day-cond,

@@ -1269,26 +1269,36 @@ html.cb-lang-switching .cb-nav-enter .cb-nav-item {
 	border-radius: 50%;
 	background: var(--cb-orange);
 }
-/* refresh is a solid-green capsule with a refresh glyph, per
-   Hsia: solid green fill with a white glyph + label while polling
-   (same solid treatment as the red/blue bottom-capsule hovers);
-   paused keeps the neutral capsule. The glyph replaces the dot. */
+/* refresh is an icon-only circle, per Hsia: no visible label
+   (the text stays in the DOM for the accessible name / tooltip).
+   Active (polling) is solid green with a white glyph; inactive
+   matches the panel-settings gear beside it — card-solid
+   circle, black/white glyph, same hover lift. The glyph
+   replaces the dot. */
 [data-indicator="poll-status"] {
+	justify-content: center;
+	gap: 0;
+	width: 32px;
 	height: 32px;
-	padding: 0 14px;
+	min-height: 32px;
+	padding: 0;
 	border: 1px solid var(--cb-border);
 	border-radius: 999px;
-	font-size: 12.5px;
-	font-weight: 700;
+	background: var(--cb-card-solid);
+	color: var(--cb-text);
+	font-size: 0;
+	line-height: 0;
+	cursor: pointer;
+	transition: transform .25s cubic-bezier(0,0,.2,1), background .2s var(--cb-ease), border-color .2s var(--cb-ease);
 }
 [data-indicator="poll-status"]::before,
 [data-indicator="poll-status"][data-style]::before {
 	content: "";
-	width: 15px;
-	height: 15px;
+	width: 17px;
+	height: 17px;
 	flex: none;
 	border-radius: 0;
-	background: var(--cb-text-3);
+	background: var(--cb-text);
 	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.4'/%3E%3Cpath d='M20 4.5v4.9h-4.9'/%3E%3C/svg%3E") center / contain no-repeat;
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.4'/%3E%3Cpath d='M20 4.5v4.9h-4.9'/%3E%3C/svg%3E") center / contain no-repeat;
 }
@@ -1298,13 +1308,25 @@ html.cb-lang-switching .cb-nav-enter .cb-nav-item {
 	border-color: #16a34a;
 	color: #ffffff;
 }
-/* hover deepens the solid green, label stays white */
-[data-indicator="poll-status"][data-style="active"]:hover {
-	background: #15803d;
-	border-color: #15803d;
-	color: #ffffff;
-	box-shadow: 0 8px 18px -10px rgba(22, 163, 74, .65);
-	filter: none;
+/* hover lifts like the gear; active also deepens the solid green */
+@media (hover: hover) {
+	[data-indicator="poll-status"]:hover {
+		transform: translateY(-2px) scale(1.01);
+		border-color: var(--cb-seg-glass-edge);
+		filter: none;
+	}
+	[data-indicator="poll-status"][data-style="active"]:hover {
+		background: #15803d;
+		border-color: #15803d;
+		color: #ffffff;
+		box-shadow: 0 8px 18px -10px rgba(22, 163, 74, .65);
+	}
+}
+[data-indicator="poll-status"]:active { transform: scale(.97); }
+[data-indicator="poll-status"]:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+	[data-indicator="poll-status"] { transition: none; }
+	[data-indicator="poll-status"]:hover { transform: none; }
 }
 
 .cb-content {

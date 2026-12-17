@@ -2748,8 +2748,12 @@
 			return { svg: svg, mid: mid, dayLength: dayLength };
 		}
 
-		/* Chinese lunar date for the 5-day cards (冬月初八 etc.),
-		 * via Intl chinese calendar; empty when unsupported. */
+		/* Chinese lunar date for the 5-day cards, via Intl chinese
+		 * calendar; empty when unsupported. Chinese UI keeps the
+		 * traditional name (冬月初八); other languages get the
+		 * compact numeric form (Lunar 11/8, Leap 6/1 for a leap
+		 * month) instead of untranslated Chinese. Computed at
+		 * paint time, so the languagechange repaint relabels it. */
 		function weatherLunar(dateObj) {
 			try {
 				var parts = new Intl.DateTimeFormat('zh-Hans-u-ca-chinese',
@@ -2764,11 +2768,14 @@
 					'7': '七月', '8': '八月', '9': '九月', '10': '十月',
 					'11': '冬月', '十一月': '冬月', '12': '腊月',
 					'十二月': '腊月' };
-				var mStr = monthMap[monthPart] || monthPart;
-				if (monthPart.indexOf('闰') === 0) {
-					var base = monthPart.slice(1);
-					mStr = '闰' + (monthMap[base] || base);
-				}
+				var monthNums = { '1': 1, '一月': 1, '2': 2, '二月': 2,
+					'3': 3, '三月': 3, '4': 4, '四月': 4, '5': 5, '五月': 5,
+					'6': 6, '六月': 6, '7': 7, '七月': 7, '8': 8, '八月': 8,
+					'9': 9, '九月': 9, '10': 10, '十月': 10, '11': 11,
+					'十一月': 11, '12': 12, '十二月': 12 };
+				var leap = monthPart.indexOf('闰') === 0;
+				var basePart = leap ? monthPart.slice(1) : monthPart;
+				var mStr = (leap ? '闰' : '') + (monthMap[basePart] || basePart);
 				var cnDays = ['', '初一', '初二', '初三', '初四', '初五',
 					'初六', '初七', '初八', '初九', '初十', '十一', '十二',
 					'十三', '十四', '十五', '十六', '十七', '十八', '十九',
@@ -2776,6 +2783,14 @@
 					'廿七', '廿八', '廿九', '三十'];
 				var dayNum = parseInt(dayPart, 10);
 				var dStr = cnDays[dayNum] || dayPart;
+				var lang = (window.Carbon && window.Carbon.lang) || '';
+				if (lang && lang.indexOf('zh') !== 0) {
+					var monthNum = monthNums[basePart];
+					if (!monthNum || !dayNum)
+						return { label: '', first: false };
+					return { label: (leap ? 'Leap ' : 'Lunar ') +
+						monthNum + '/' + dayNum, first: dayNum === 1 };
+				}
 				return { label: mStr + dStr, first: dStr === '初一' };
 			} catch (e) { return { label: '', first: false }; }
 		}

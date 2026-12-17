@@ -20,6 +20,32 @@ body {
 	font-feature-settings: "kern";
 }
 
+/* Day/night switch fades instead of flipping: prism.js adds
+   cb-appearance-animating only when the resolved mode actually
+   changes after load (never on first paint, never on the login
+   page), flips data-darkmode, then removes the class. Colours
+   cross-fade over .5 s; transform/opacity keep their own clocks
+   so the appearance thumb still slides. */
+html.cb-appearance-animating,
+html.cb-appearance-animating *,
+html.cb-appearance-animating *::before,
+html.cb-appearance-animating *::after {
+	transition: background-color .5s ease, background-image .5s ease,
+		border-color .5s ease, color .5s ease, fill .5s ease,
+		stroke .5s ease, box-shadow .5s ease, outline-color .5s ease,
+		transform .38s cubic-bezier(.32,.72,0,1), opacity .25s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+	html.cb-appearance-animating,
+	html.cb-appearance-animating *,
+	html.cb-appearance-animating *::before,
+	html.cb-appearance-animating *::after { transition: none !important; }
+}
+/* Where View Transitions exist (secure contexts) prism.js prefers
+   them: one snapshot cross-fade instead of repainting every card */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: .5s; }
+
 a { color: var(--cb-text); text-decoration: none; }
 /* :where() keeps hover underline at class specificity, so button-like links
    can opt out without !important */

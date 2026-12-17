@@ -188,8 +188,95 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 	   code zh_Hans must also be hyphenated to zh-Hans, the form
 	   the dispatcher loads catalogues by. */
 	assert.match(prismJs,
-		/\.replace\(\/,\\s\*}\$\/, '\}'\)\)/,
-		'catalogue parser strips the LuCI trailing comma before JSON.parse');
+		/JSON\.parse\(catalogueToJson\(String\(text\)\.slice\(start, end \+ 1\)\)\)/,
+		'catalogue parser rewrites the JS literal (trailing comma) before JSON.parse');
+	/* The release minifier strips quotes off identifier keys in
+	   the bundled catalogues (Weather:"天气与环境") — that is
+	   the form the router serves. Parsing it as JSON failed on
+	   device while unminified sources parsed locally, and the
+	   swallowed failure left only the sidebar/breadcrumb (LuCI
+	   catalogue) Chinese with the rest of the page English.
+	   Extract the real parser and feed it the minified shape. */
+	const parserSrc = prismJs.match(
+		/const catalogueToJson = \(src\) => \{[\s\S]*?\n\t\};\n\tconst parseCatalogue = \(text\) => \{[\s\S]*?\n\t\};/);
+	assert.ok(parserSrc, 'catalogue parser is extractable for a functional test');
+	const parseCatalogue = new Function(parserSrc[0] + '\nreturn parseCatalogue;')();
+	assert.deepEqual(
+		parseCatalogue('(window.Carbon=window.Carbon||{}).I18N={Weather:"天气与环境","Prism Dashboard":"Prism 仪表盘",Now:"现在",};'),
+		{ Weather: '天气与环境', 'Prism Dashboard': 'Prism 仪表盘', Now: '现在' },
+		'minified catalogue (bare keys, trailing comma) parses');
+	assert.deepEqual(
+		parseCatalogue('window.TR={"25285c6f":"状态","6eb360d8":"刷新",};'),
+		{ '25285c6f': '状态', '6eb360d8': '刷新' },
+		'LuCI catalogue with trailing comma parses');
+	assert.throws(
+		() => parseCatalogue('(window.Carbon=window.Carbon||{}).I18N={Weather:}'),
+		(err) => err && err.catalogueParse === true,
+		'a broken catalogue is a tagged parse failure, never silently empty');
+	assert.match(prismJs,
+		/if \(err && err\.catalogueParse\) throw err;\s*\n\s*return loadPrism\(i \+ 1\);/,
+		'a Prism catalogue that exists but does not parse fails the switch (reload fallback), not half-applies');
+	/* client filter labels carry counts, so they translate by
+	   phrase, not exact match — and the poll re-renders them from
+	   the catalogue keys ("Wired clients", "Online devices").
+	   Round-tripping must keep the whole phrases intact: a map
+	   built from short forms spliced them into "有线终端 clients"
+	   / "在线 生态终端" after a few switches. Extract the real
+	   map builder and run the labels through it repeatedly. */
+	const mapSrc = prismJs.match(
+		/const escapeRegExp = [\s\S]*?\n\tfunction translateLangString\(map, text\) \{[\s\S]*?\n\t\}\n\tfunction translateLangSubtree/);
+	assert.ok(mapSrc, 'language map builder is extractable for a functional test');
+	const langMap = new Function(mapSrc[0].replace(/\n\tfunction translateLangSubtree$/, '') +
+		'\nreturn { buildLanguageMap, translateLangString };')();
+	const zhDict = parseCatalogue(read('htdocs/luci-static/prism/i18n/zh-cn.js'));
+	const toEn = langMap.buildLanguageMap(zhDict, {}, {}, {});
+	const toZh = langMap.buildLanguageMap({}, {}, zhDict, {});
+	let clientLabels = ['全部客户端 (13)', '有线终端 (5)', '无线终端 (8)', '在线 (13)', '离线 (4)'];
+	for (let i = 0; i < 3; i++) {
+		clientLabels = clientLabels.map((label) => langMap.translateLangString(toEn, label));
+		assert.deepEqual(clientLabels,
+			['All clients (13)', 'Wired clients (5)', 'Wireless clients (8)',
+				'Online devices (13)', 'Offline devices (4)'],
+			'client filter labels translate whole to English, cycle ' + i);
+		clientLabels = clientLabels.map((label) => langMap.translateLangString(toZh, label));
+		assert.deepEqual(clientLabels,
+			['全部客户端 (13)', '有线终端 (5)', '无线终端 (8)', '在线 (13)', '离线 (4)'],
+			'client filter labels translate whole back to Chinese, cycle ' + i);
+	}
+	/* targets that contain their source ("PPPoE" -> "PPPoE 拨号",
+	   "WAN IP" -> "WAN IPv4", "Singapore" -> "Singapore · 新加坡")
+	   stacked a suffix on every switch when the phrase pass ran
+	   over exact results and rescanned its own output
+	   ("PPPoE 拨号 拨号", "WAN IPv4v4v4…"). Translation must be
+	   idempotent: the MutationObserver also feeds it fresh poll
+	   renders that are already in the target language. */
+	for (const [ en, zh ] of [
+		[ 'PPPoE', 'PPPoE 拨号' ],
+		[ 'WAN IP', 'WAN IPv4' ],
+		[ 'Singapore', 'Singapore · 新加坡' ]
+	]) {
+		assert.equal(langMap.translateLangString(toZh, en), zh,
+			en + ' translates to ' + zh);
+		assert.equal(langMap.translateLangString(toZh, zh), zh,
+			zh + ' is unchanged when already Chinese');
+		assert.equal(langMap.translateLangString(toEn, zh), en,
+			zh + ' translates back to ' + en);
+		assert.equal(langMap.translateLangString(toEn, en), en,
+			en + ' is unchanged when already English');
+	}
+	assert.equal(langMap.translateLangString(toZh, 'PPPoE (wan)'),
+		'PPPoE 拨号 (wan)', 'composite PPPoE label translates once');
+	assert.equal(langMap.translateLangString(toZh, 'PPPoE 拨号 (wan)'),
+		'PPPoE 拨号 (wan)', 'composite PPPoE label does not stack 拨号');
+	assert.equal(langMap.translateLangString(toZh, 'WAN IP (CGNAT)'),
+		'WAN IPv4 (CGNAT)', 'composite WAN label translates once');
+	assert.equal(langMap.translateLangString(toZh, 'WAN IPv4 (CGNAT)'),
+		'WAN IPv4 (CGNAT)', 'composite WAN label does not stack v4');
+	assert.equal(langMap.translateLangString(toEn, '东南风 3 级'),
+		'SE · force 3', 'pattern result still phrase-translates captured words');
+	assert.match(prismJs,
+		/const pollLabel = pollInd\.getAttribute\('data-style'\) === 'active'[\s\S]{0,400}pollInd\.textContent = pollText;/,
+		'poll indicator label is set in both directions, not only English');
 	assert.match(prismJs,
 		/const luciCode = String\(code\)\.replace\(\/_\/g, '-'\)/,
 		'LuCI catalogue code is hyphenated like dispatcher.lang (zh_Hans → zh-Hans)');
@@ -334,6 +421,19 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'refresh capsule is solid green with a white label while polling');
 	assert.match(shellCss, /\[data-indicator="poll-status"\]\[data-style="active"\]:hover \{[^}]*background: #15803d;[^}]*color: #ffffff;/,
 		'refresh hover deepens the solid green, label stays white');
+	assert.match(shellCss, /\[data-indicator="poll-status"\] \{[^}]*background: var\(--cb-card-solid\);[^}]*color: var\(--cb-text\);/,
+		'inactive refresh matches the gear: card-solid circle, black/white');
+	assert.match(shellCss, /\[data-indicator="poll-status"\]::before,[\s\S]{0,300}background: var\(--cb-text\);/,
+		'inactive refresh glyph is black/white like the gear, not grey');
+	assert.match(shellCss, /\[data-indicator="poll-status"\]:hover \{\s*transform: translateY\(-2px\) scale\(1\.01\);/,
+		'refresh hover lifts like the gear');
+	/* day/night switch cross-fades: the class is added (and reflowed)
+	   before data-darkmode flips, only on a real change after load */
+	assert.match(prismJs, /const animate = prev !== null && prev !== next &&[\s\S]{0,900}document\.startViewTransition\(flip\)[\s\S]{0,300}classList\.add\('cb-appearance-animating'\);\s*void rootEl\.offsetWidth;/,
+		'appearance fade arms before the mode flips, never on first paint');
+	assert.match(read('styles/02-base.css'),
+		/html\.cb-appearance-animating \*,[\s\S]{0,300}background-color \.5s ease[\s\S]{0,200}color \.5s ease/,
+		'day/night colours cross-fade over .5 s');
 	assert.doesNotMatch(shellCss, /:root\[data-darkmode="true"\] \[data-indicator="poll-status"\]/,
 		'solid green refresh is identical in light and dark mode');
 	const segDashCss = read('styles/20-prism-dashboard.css');
@@ -1637,6 +1737,10 @@ test('weather module sits above internet information with real-data honesty', ()
 	assert.match(dash, /pd-stat-radar-sweep/, 'AQI radar backdrop built');
 	assert.match(dash, /weatherLunar/, 'lunar date computed');
 	assert.match(dash, /zh-Hans-u-ca-chinese/, 'lunar via Intl chinese calendar');
+	assert.match(dash, /'Lunar ' \|\| 'Leap '|\(leap \? 'Leap ' : 'Lunar '\)/,
+		'non-Chinese UI gets numeric lunar label, no Chinese residue');
+	assert.match(css, /\.pd-weather-day-date \{[^}]*font-size: 11\.5px; font-weight: 700/,
+		'Gregorian date larger and bolder');
 	assert.match(dash, /\['cloudy', '☁ '/, 'cloudy scene preview');
 	assert.match(dash, /\['fog', '🌫 '/, 'fog scene preview');
 	assert.match(dash, /weatherSolar\(data, scenic\)/,
