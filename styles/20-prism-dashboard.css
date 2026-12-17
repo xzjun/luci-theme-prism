@@ -1399,7 +1399,10 @@
    forecast sheet itself stay still.
    Scene themes + particles from design. */
 .pd-weather-card .pd-card-title .pd-icon { color: var(--cb-orange); }
-.pd-weather-tools { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* nowrap: wrapping tools stretched the card header taller in
+ * English than in Chinese; labels are compact in English. */
+.pd-weather-tools { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.pd-weather-tools .pd-tab { white-space: nowrap; }
 .pd-weather-refresh {
 	display: inline-flex; align-items: center; justify-content: center;
 	width: 30px; height: 30px; min-height: 0; padding: 0;
@@ -1647,7 +1650,10 @@
 .pd-weather-body .pd-weather-now .pd-solar-item .pd-icon svg { color: #fde047; }
 .pd-weather-body .pd-weather-now .pd-solar-val { color: #ffffff; }
 .pd-weather-body .pd-weather-now .pd-solar-mid { color: rgba(255, 255, 255, .92); font-weight: 600; }
-.pd-weather-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* Equal rows + single-line head/value/sub below: a longer English
+ * value ("Southeast wind · force 3") used to wrap to two lines and
+ * stretch the whole weather card taller than in Chinese. */
+.pd-weather-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; }
 .pd-weather-stat {
 	position: relative; overflow: hidden;
 	display: flex; flex-direction: column; justify-content: space-between;
@@ -1672,9 +1678,11 @@
 .pd-stat-uv-orb { position: absolute; right: 10px; bottom: 8px; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, rgba(253, 224, 71, .55) 0%, rgba(245, 158, 11, .16) 65%, transparent 100%); animation: pd-sun-core-breathe 4.4s ease-in-out infinite; }
 @keyframes pd-vapor-rise { 0% { transform: translateY(6px) scale(.85); opacity: 0; } 45% { opacity: .85; } 100% { transform: translateY(-20px) scale(1.15); opacity: 0; } }
 @keyframes pd-wind-dash { to { stroke-dashoffset: -70; } }
-.pd-weather-stat-head { display: flex; align-items: center; justify-content: space-between; color: var(--cb-text-3); font-size: 11.5px; }
-.pd-weather-stat-val { margin-top: 6px; font-size: 15px; font-weight: 750; }
-.pd-weather-stat-sub { margin-top: 2px; font-size: 11px; color: var(--cb-text-2); }
+.pd-weather-stat-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--cb-text-3); font-size: 11.5px; line-height: 1.5; white-space: nowrap; }
+.pd-weather-stat-head span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pd-weather-stat-head span:last-child { flex: none; }
+.pd-weather-stat-val { margin-top: 6px; font-size: 15px; font-weight: 750; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-weather-stat-sub { margin-top: 2px; font-size: 11px; line-height: 1.5; color: var(--cb-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pd-weather-forecast {
 	display: flex; flex-direction: column; justify-content: space-between;
 	padding: 13px 14px; border-radius: var(--cb-radius-md);

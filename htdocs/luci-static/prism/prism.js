@@ -76,6 +76,9 @@
 	 * segment/hash. No reload: switching is in place again. */
 	(function capsuleFallback() {
 		function applyPane(key, animateEnter) {
+			/* language-switch reload: swap panes silently, no entrance */
+			if (document.documentElement.classList.contains('cb-lang-switching'))
+				animateEnter = false;
 			const dash = document.getElementById('prism-dashboard');
 			const settings = document.getElementById('prism-merged-settings');
 			if (!dash || !settings) return false;
@@ -222,6 +225,29 @@
 			try { window.sessionStorage.setItem(key, val); } catch (e) { /* ignore */ }
 		}
 	};
+
+	/* A language switch is not a page change: only the language
+	 * capsule thumb may move. Capture the reload marker as soon as
+	 * this header script runs and hard-suppress every page/pane/nav
+	 * entrance for the first moments of the reloaded page, so async
+	 * view content cannot replay Fade Slide Up after the words have
+	 * already swapped. The same suppression is applied in go()
+	 * before the reload, stopping an entrance that is still running
+	 * on the outgoing page while the thumb slides. */
+	const langSwitchReload = sessionStore.get('prism.langSwitch', '') === '1';
+	let langSwitchTimer = null;
+	const suppressPageEnter = (holdMs) => {
+		document.documentElement.classList.add('cb-lang-switching');
+		document.querySelectorAll('.cb-page-enter, .cb-merged-pane-enter, .cb-nav-enter')
+			.forEach((el) => el.classList.remove(
+				'cb-page-enter', 'cb-merged-pane-enter', 'cb-nav-enter'));
+		clearTimeout(langSwitchTimer);
+		if (holdMs) {
+			langSwitchTimer = setTimeout(() =>
+				document.documentElement.classList.remove('cb-lang-switching'), holdMs);
+		}
+	};
+	if (langSwitchReload) suppressPageEnter(1600);
 
 	/* ------------------------------------------------------------------
 	 * i18n — theme strings come from po/<lang>/prism.po, compiled into
@@ -1110,7 +1136,7 @@
 	 * hover lift is never overridden by a retained animation. */
 	const navEnterTimers = new WeakMap();
 	function playNavEnter(el) {
-		if (!el) return;
+		if (!el || document.documentElement.classList.contains('cb-lang-switching')) return;
 		clearTimeout(navEnterTimers.get(el));
 		el.classList.remove('cb-nav-enter');
 		void el.offsetWidth;
@@ -1330,10 +1356,26 @@
 		const active = C.matchLanguage(options, L10N.current);
 		const currentValue = options.length === 2 ? active.code : info.selected;
 		let reset = () => {};
-		const go = (v) => {
+		const go = (v, slideMs) => {
 			if (v === currentValue || wrap.classList.contains('busy')) return;
 			wrap.classList.add('busy');
-			Promise.resolve().then(() => L10N.set(v)).then(() => window.location.reload()).catch((err) => {
+			/* No page animation for a language switch: stop any
+			 * entrance still running on this page right now, let only
+			 * the flag thumb finish its .38s slide, then reload with
+			 * the session flag so the reloaded page swaps language
+			 * in place without replaying Fade Slide Up. */
+			suppressPageEnter();
+			const reduced = window.matchMedia &&
+				window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const slide = (!reduced && slideMs)
+				? new Promise((resolve) => setTimeout(resolve, slideMs))
+				: Promise.resolve();
+			Promise.all([Promise.resolve().then(() => L10N.set(v)), slide]).then(() => {
+				sessionStore.set('prism.langSwitch', '1');
+				window.location.reload();
+			}).catch((err) => {
+				sessionStore.set('prism.langSwitch', '');
+				document.documentElement.classList.remove('cb-lang-switching');
 				reset();
 				wrap.classList.remove('busy');
 				wrap.classList.add('err');
@@ -1369,14 +1411,14 @@
 				});
 				if (flag) btn.appendChild(h('span', { class: 'cb-lang-flag-ico', html: flag }));
 				btn.appendChild(h('span', { text: label(o) }));
-				btn.addEventListener('click', () => { select(i); go(o.code); });
+				btn.addEventListener('click', () => { select(i); go(o.code, 400); });
 				btn.addEventListener('keydown', (e) => {
 					if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
 					e.preventDefault();
 					const j = (i + (e.key === 'ArrowRight' ? 1 : ordered.length - 1)) % ordered.length;
 					select(j);
 					btns[j].focus();
-					go(ordered[j].code);
+					go(ordered[j].code, 400);
 				});
 				capsule.appendChild(btn);
 				return btn;
@@ -1426,6 +1468,14 @@
 	C.initPageEnter = function (root) {
 		if (pageEnterDone || !root) return;
 		pageEnterDone = true;
+		/* A language switch reloads in place and must not replay the
+		 * page entrance: the marker was captured at script load (and
+		 * cb-lang-switching is already suppressing every entrance
+		 * class), so simply skip it once here. */
+		if (langSwitchReload || sessionStore.get('prism.langSwitch', '') === '1') {
+			sessionStore.set('prism.langSwitch', '');
+			return;
+		}
 		const play = (target) => {
 			target.classList.add('cb-page-enter');
 			setTimeout(() => target.classList.remove('cb-page-enter'), 1050);
@@ -2933,7 +2983,7 @@
 		const KEY = 'prism.dashboard.modules.v1';
 		const modules = () => [
 			['hero', t('Router overview')],
-			['weather', t('Weather & environment')],
+			['weather', t('Weather')],
 			['internet', t('Internet information')],
 			['topology', t('Network topology') + ' (LAN / Wi-Fi)'],
 			['traffic', t('Live Traffic') + ' (WAN / LAN)'],

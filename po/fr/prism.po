@@ -108,6 +108,10 @@ msgstr "Moyenne sur 1 min"
 msgid "2 min ago"
 msgstr "il y a 2 min"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "5 days"
+msgstr "5 prochains jours"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "<1 min"
 msgstr "<1 min"
@@ -500,6 +504,10 @@ msgstr "Personnaliser le menu simple"
 msgid "Dark"
 msgstr "Sombre"
 
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Daylight & station details"
 msgstr "Lumière du jour et détails de la station"
@@ -613,12 +621,12 @@ msgid "Drag to reorder"
 msgstr "Glisser pour réorganiser"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Early morning"
-msgstr "Petit matin"
+msgid "E"
+msgstr "Vent d’est"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "East wind"
-msgstr "Vent d’est"
+msgid "Early morning"
+msgstr "Petit matin"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
@@ -765,8 +773,12 @@ msgid "Host hint"
 msgstr "Indication d’hôte"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Hourly forecast"
+msgid "Hourly"
 msgstr "Prévisions horaires"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Humidity"
+msgstr "Humidité relative"
 
 #: htdocs/luci-static/prism/topology.js
 msgid "Idle"
@@ -1076,8 +1088,16 @@ msgid "Multi-WAN"
 msgstr "Multi-WAN"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "N"
+msgstr "Vent du nord"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "NAT type not tested"
 msgstr "Type de NAT non testé"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "NE"
+msgstr "Vent du nord-est"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Need more settings? Switch to"
@@ -1100,10 +1120,6 @@ msgstr "Périphériques réseau"
 #: htdocs/luci-static/prism/topology.js
 msgid "Network topology"
 msgstr "Topologie réseau"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Next 5 days"
-msgstr "5 prochains jours"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Night"
@@ -1193,18 +1209,6 @@ msgstr "Pas de Wi-Fi"
 msgid "Normal"
 msgstr "Normale"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "North wind"
-msgstr "Vent du nord"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Northeast wind"
-msgstr "Vent du nord-est"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Northwest wind"
-msgstr "Vent du nord-ouest"
-
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Not checked"
 msgstr "Non vérifié"
@@ -1234,6 +1238,10 @@ msgstr "Non défini — rapport désactivé"
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "Maintenant"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "NW"
+msgstr "Vent du nord-ouest"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1467,10 +1475,6 @@ msgstr "Actualiser"
 msgid "Refresh weather"
 msgstr "Actualiser la météo"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Relative humidity"
-msgstr "Humidité relative"
-
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "Métadonnées de version ou version du paquet invalides. Rien n’a été installé."
@@ -1542,6 +1546,10 @@ msgid "Router overview"
 msgstr "Vue du routeur"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "S"
+msgstr "Vent du sud"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Sat"
 msgstr "sam."
 
@@ -1570,6 +1578,10 @@ msgid "Saving…"
 msgstr "Enregistrement…"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "SE"
+msgstr "Vent du sud-est"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Search"
 msgstr "Rechercher"
 
@@ -1580,6 +1592,10 @@ msgstr "Rechercher des clients"
 #: htdocs/luci-static/prism/prism.js
 msgid "Search pages or plugins…"
 msgstr "Rechercher des pages ou extensions…"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Settings"
+msgstr "Réglages"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Shanghai"
@@ -1651,18 +1667,6 @@ msgstr "Social / cloud"
 msgid "Software"
 msgstr "Logiciels"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "South wind"
-msgstr "Vent du sud"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Southeast wind"
-msgstr "Vent du sud-est"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Southwest wind"
-msgstr "Vent du sud-ouest"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Speaker"
 msgstr "Enceinte"
@@ -1725,6 +1729,10 @@ msgstr "Lever du soleil dans %dh %dm"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Sunset"
 msgstr "Coucher du soleil"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "SW"
+msgstr "Vent du sud-ouest"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1995,6 +2003,10 @@ msgid "Visibility %d km"
 msgstr "Visibilité %d km"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "W"
+msgstr "Vent d’ouest"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Waiting for next sample"
 msgstr "En attente de la prochaine mesure"
@@ -2014,7 +2026,7 @@ msgstr "Faible"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-msgid "Weather & environment"
+msgid "Weather"
 msgstr "Météo et environnement"
 
 #: htdocs/luci-static/prism/dashboard.js
@@ -2056,10 +2068,6 @@ msgstr "Météo mise à jour : %s %d°"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Wed"
 msgstr "mer."
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "West wind"
-msgstr "Vent d’ouest"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."

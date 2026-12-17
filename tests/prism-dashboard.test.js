@@ -71,8 +71,10 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'shell-owned two-segment capsule beside refresh, no gear button');
 	assert.match(view, /\[ 'dashboard', 'settings' \]\.map\(\(key\) => \{[\s\S]{0,400}'click': \(\) => showPane\(key\)/,
 		'both capsule segments switch panes directly, both ways');
-	assert.match(view, /tr\(key === 'settings' \? 'Prism Theme Settings' : 'Prism Dashboard'\)/,
-		'segments read Prism Dashboard / Prism Theme');
+	assert.match(view, /'aria-label': tr\('Prism Dashboard'\) \+ ' \/ ' \+ tr\('Prism Theme Settings'\)/,
+		'capsule aria-label keeps the full names');
+	assert.doesNotMatch(view, /cb-merged-seg-full|cb-merged-seg-short/,
+		'no full/short label pair left: one short label everywhere');
 	assert.doesNotMatch(view, /gearBtn|gearIco/,
 		'no gear entry left in the merged view');
 	assert.match(view, /segBtns\[key\]\.classList\.toggle\('cb-merged-seg-btn-active', on\)/,
@@ -162,6 +164,38 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'flag capsule segments match toolbar capsule type');
 	assert.match(shellCss, /\.cb-lang-flag-btn\.active \{ color: var\(--cb-text\); font-weight: 700; \}/,
 		'selected language segment is bold like the selected toolbar segment');
+	assert.match(shellCss, /\.cb-lang\.busy \{ pointer-events: none; \}/,
+		'busy language capsule blocks clicks without dimming the sliding thumb');
+	assert.doesNotMatch(shellCss, /\.cb-lang\.busy \{ opacity:/,
+		'language switch never ghosts the capsule mid-slide');
+	assert.match(read('htdocs/luci-static/prism/prism.js'),
+		/btn\.addEventListener\('click', \(\) => \{ select\(i\); go\(o\.code, 400\); \}\);/,
+		'flag capsule lets the thumb finish sliding before reloading');
+	assert.match(read('htdocs/luci-static/prism/prism.js'),
+		/sessionStore\.set\('prism\.langSwitch', '1'\);\s*\n\s*window\.location\.reload\(\);/,
+		'language reload marks itself so the entrance can be skipped');
+	assert.match(read('htdocs/luci-static/prism/prism.js'),
+		/if \(langSwitchReload \|\| sessionStore\.get\('prism\.langSwitch', ''\) === '1'\) \{\s*\n\s*sessionStore\.set\('prism\.langSwitch', ''\);\s*\n\s*return;\s*\n\s*\}/,
+		'page entrance is skipped once after a language switch');
+	/* language switching plays no page animation at all: the marker
+	   is captured at script load, entrances are hard-suppressed in
+	   CSS, an entrance still running on the outgoing page is stopped
+	   at click time, and every entrance trigger respects the flag */
+	assert.match(prismJs,
+		/const langSwitchReload = sessionStore\.get\('prism\.langSwitch', ''\) === '1';[\s\S]{0,900}if \(langSwitchReload\) suppressPageEnter\(1600\);/,
+		'language reload suppresses page entrances from script load');
+	assert.match(prismJs,
+		/const go = \(v, slideMs\) => \{[\s\S]{0,700}suppressPageEnter\(\);/,
+		'clicking a language stops any page entrance already running');
+	assert.match(shellCss,
+		/html\.cb-lang-switching \.cb-page-enter,\s*\nhtml\.cb-lang-switching \.cb-merged-pane-enter,\s*\nhtml\.cb-lang-switching \.cb-nav-enter \.cb-nav-item \{\s*\n\tanimation: none !important;/,
+		'no page, pane or sidebar entrance animates during a language switch');
+	assert.match(prismJs,
+		/function playNavEnter\(el\) \{\s*\n\s*if \(!el \|\| document\.documentElement\.classList\.contains\('cb-lang-switching'\)\) return;/,
+		'sidebar entrance never starts during a language switch');
+	assert.match(view,
+		/const animate = paneInitialized && next !== activePane &&\s*\n\s*!document\.documentElement\.classList\.contains\('cb-lang-switching'\);/,
+		'pane entrance never starts during a language switch');
 	/* appearance capsule enlarged to the same spec as the capsules
 	   behind it: 4px track padding, 30.75px segments, 18px icons */
 	assert.match(shellCss, /\.cb-appearance \.cb-seg \{[\s\S]{0,200}gap: 2px;[\s\S]{0,80}padding: 4px;[\s\S]{0,120}border-radius: 999px;[\s\S]{0,60}background: var\(--cb-fill-2\);/,
@@ -174,8 +208,28 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'appearance icons scale up with the capsule');
 	assert.match(shellCss, /\.cb-appearance \.cb-seg \{\s*\n\t--n: 3;/,
 		'appearance thumb defaults to three segments before JS mounts');
-	assert.match(shellCss, /@media \(max-width: 720px\) \{[\s\S]{0,300}\.cb-appearance \.cb-seg-btn \{ min-width: 30px; padding: 0 6px; \}/,
+	assert.match(shellCss, /@media \(max-width: 720px\) \{[\s\S]{0,300}\.cb-appearance \.cb-seg-btn \{ min-width: 28px; padding: 0 5px; \}/,
 		'phone appearance segments narrow so GitHub stays on the first toolbar row');
+	/* capsule labels are short in English only (Dashboard /
+	   Settings, so the phone toolbar stays two rows); Chinese
+	   keeps the detailed full names (Prism 仪表盘 / Prism 主题)
+	   on desktop and phones. The phone toolbar also stays two
+	   rows: a shrinkable capsule on row two, and a breadcrumb
+	   that ellipsises instead of wrapping GitHub */
+	assert.match(view, /const shortLabels = uiLang === 'en';/,
+		'only English shortens the capsule labels');
+	assert.match(view, /shortLabels\s*\n\s*\? \(key === 'settings' \? tr\('Settings'\) : tr\('Dashboard'\)\)\s*\n\s*: \(key === 'settings' \? tr\('Prism Theme Settings'\) : tr\('Prism Dashboard'\)\)/,
+		'Chinese capsule segments carry the detailed full names');
+	assert.match(shellCss, /\.cb-merged-seg-label \{\s*\n\tdisplay: block;\s*\n\toverflow: hidden;\s*\n\ttext-overflow: ellipsis;\s*\n\}/,
+		'capsule labels are ellipsis-guarded on narrow phones');
+	assert.doesNotMatch(shellCss, /cb-merged-seg-full|cb-merged-seg-short/,
+		'no full/short label swap left in the shell CSS');
+	assert.match(view, /new ResizeObserver\(\(\) => positionSegThumb\(true\)\)\.observe\(seg\)/,
+		'capsule thumb re-measures instantly when flex shrink settles');
+	assert.match(shellCss, /\.cb-toolbar > \.cb-merged-seg \{ order: 5; flex: 1 1 0; min-width: 0; \}/,
+		'phone capsule flexes so refresh and gear stay on row two');
+	assert.match(shellCss, /\.cb-toolbar > \.cb-title \{ flex: 1 1 0; min-width: 0; \}/,
+		'phone breadcrumb shrinks instead of wrapping GitHub');
 	assert.match(read('htdocs/luci-static/prism/prism.js'),
 		/const ordered = options\.slice\(\)\.sort\([\s\S]{0,200}=== 'zh' \? 0 : 1/,
 		'flag capsule order is fixed: 中文 first, English second');
@@ -1002,6 +1056,19 @@ test('styles/20 dashboard big cards have no hover animation (weather included)',
 	for (const sel of ['pd-weather-stat', 'pd-weather-hour-item', 'pd-weather-day-card'])
 		assert.match(css, new RegExp('\\.' + sel + ':hover[,\\s][^}]*translateY\\(-2px\\) scale\\(1\\.01\\)'),
 			sel + ' keeps the hover lift');
+	/* metric tiles must not change height between languages: equal
+	   rows and single-line head/value/sub (the English wind value
+	   used to wrap and stretch the whole weather card) */
+	assert.match(css, /\.pd-weather-metrics \{[^}]*grid-auto-rows: 1fr/,
+		'weather metric rows are equal height');
+	for (const sel of ['pd-weather-stat-head', 'pd-weather-stat-val', 'pd-weather-stat-sub'])
+		assert.match(css, new RegExp('\\.' + sel + ' \\{[^}]*white-space: nowrap'),
+			sel + ' stays on one line in every language');
+	const dash = read('htdocs/luci-static/prism/dashboard.js');
+	assert.match(dash, /var dirs = \[t\('N'\), t\('NE'\), t\('E'\), t\('SE'\),/,
+		'English wind direction is the compass abbreviation, translations keep full names');
+	assert.doesNotMatch(dash, /t\('Southeast wind'\)/,
+		'full English wind name would wrap the metric tile');
 });
 
 test('preview/dashboard.html mounts the dashboard with clearly-labelled mock data', () => {
@@ -1413,7 +1480,7 @@ test('weather module sits above internet information with real-data honesty', ()
 	const internetAt = dash.indexOf('/* ----- internet ----- */');
 	assert.ok(heroAt >= 0 && weatherAt > heroAt && internetAt > weatherAt,
 		'weather card is built between hero and internet information');
-	assert.match(dash, /\['weather', t\('Weather & environment'\)\],\s*\['internet'/,
+	assert.match(dash, /\['weather', t\('Weather'\)\],\s*\['internet'/,
 		'default module order puts weather above internet');
 	assert.match(dash, /shenzhen: \{ label: 'Shenzhen', lat: 22\.5431, lon: 114\.0579/,
 		'default city is Shenzhen');
@@ -1438,7 +1505,7 @@ test('weather module sits above internet information with real-data honesty', ()
 	assert.match(dash, /paintWeatherDrawer/,
 		'weather drawer painter exists');
 	const engine = read('htdocs/luci-static/prism/prism.js');
-	assert.match(engine, /\['weather', t\('Weather & environment'\)\]/,
+	assert.match(engine, /\['weather', t\('Weather'\)\]/,
 		'shared panel module list includes weather');
 	const css = read('styles/20-prism-dashboard.css');
 	for (const sel of ['.pd-weather-body', '.pd-weather-now[data-weather-theme="rain"]',

@@ -545,6 +545,9 @@ return view.extend({
 		 * selected segment): owned by this shell and bound straight
 		 * to the pane switch, so it flips dashboard ⇄ settings both
 		 * ways regardless of the dashboard renderer's lifecycle. */
+		const uiLang = (window.Carbon && window.Carbon.lang) ||
+			(document.documentElement.getAttribute('lang') || '').split('-')[0].toLowerCase();
+		const shortLabels = uiLang === 'en';
 		const segBtns = {};
 		/* sliding white thumb behind the selected segment */
 		const segThumb = E('span', { 'class': 'cb-merged-seg-thumb', 'aria-hidden': 'true' });
@@ -557,26 +560,47 @@ return view.extend({
 				'role': 'tab', 'aria-selected': 'false',
 				'data-pane': key,
 				'click': () => showPane(key)
-			}, tr(key === 'settings' ? 'Prism Theme Settings' : 'Prism Dashboard'));
+			}, [
+				/* English only gets the short labels (Dashboard /
+				   Settings): the full English names pushed the gear
+				   onto a third toolbar row on phones. Chinese (and
+				   every other language) keeps the detailed full
+				   names — Prism 仪表盘 / Prism 主题 — on desktop
+				   and phones alike */
+				E('span', { 'class': 'cb-merged-seg-label' },
+					shortLabels
+						? (key === 'settings' ? tr('Settings') : tr('Dashboard'))
+						: (key === 'settings' ? tr('Prism Theme Settings') : tr('Prism Dashboard')))
+			]);
 			segBtns[key] = btn;
 			return btn;
 		})));
 		let segReady = false;
-		function positionSegThumb() {
+		function positionSegThumb(instant) {
 			const btn = segBtns[activePane];
 			if (!btn || !btn.offsetWidth) return;
 			const segRect = seg.getBoundingClientRect();
 			const btnRect = btn.getBoundingClientRect();
+			/* layout corrections (toolbar wrap / flex shrink settling
+			   after mount, e.g. the detailed Chinese labels on a
+			   phone) land instantly; only pane switches slide */
+			if (instant) segThumb.style.transition = 'none';
 			segThumb.style.width = btnRect.width + 'px';
 			segThumb.style.transform = 'translateX(' +
 				(btnRect.left - segRect.left - seg.clientLeft) + 'px)';
+			if (instant) {
+				void segThumb.offsetWidth;
+				segThumb.style.transition = '';
+			}
 			if (!segReady) {
 				/* first placement lands without sliding in from the edge */
 				segReady = true;
 				requestAnimationFrame(() => seg.classList.add('cb-merged-seg-ready'));
 			}
 		}
-		window.addEventListener('resize', positionSegThumb);
+		window.addEventListener('resize', () => positionSegThumb(true));
+		if (typeof ResizeObserver === 'function')
+			new ResizeObserver(() => positionSegThumb(true)).observe(seg);
 		(function mountSeg() {
 			const toolbar = document.querySelector('.cb-toolbar');
 			if (!toolbar) return;
@@ -597,7 +621,9 @@ return view.extend({
 			 * an early return would then refuse every later click.
 			 * Applying the pane state is idempotent, so always apply
 			 * it; only the slide animation is skipped when unchanged. */
-			const animate = paneInitialized && next !== activePane;
+			/* a language-switch reload never plays the pane entrance */
+			const animate = paneInitialized && next !== activePane &&
+				!document.documentElement.classList.contains('cb-lang-switching');
 			activePane = next;
 			paneInitialized = true;
 			/* Toggle every pane node that exists — the closure nodes

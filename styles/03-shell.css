@@ -587,10 +587,12 @@
 .cb-foot-action:focus-visible { outline: 2px solid var(--cb-text); outline-offset: 1px; }
 
 /* language switch in the toolbar (top-right, beside appearance) */
-.cb-lang { position: relative; flex: none; min-width: 0; justify-content: center; display: flex; align-items: center; gap: 6px; transition: opacity .2s; }
+.cb-lang { position: relative; flex: none; min-width: 0; justify-content: center; display: flex; align-items: center; gap: 6px; }
 .cb-toolbar .cb-lang-many { width: 160px; }
 .cb-lang .cb-seg-btn { font-size: 12px; font-weight: 600; }
-.cb-lang.busy { opacity: .55; pointer-events: none; }
+/* busy only blocks a second click while the thumb slides and the
+   reload lands — dimming the capsule made the slide look ghosted */
+.cb-lang.busy { pointer-events: none; }
 .cb-lang.err .cb-seg,
 .cb-lang.err .cb-lb,
 .cb-lang.err .cb-mini { box-shadow: 0 0 0 1.5px var(--cb-red); }
@@ -631,7 +633,8 @@
 	white-space: nowrap;
 	cursor: pointer; -webkit-appearance: none; appearance: none;
 	-webkit-tap-highlight-color: transparent;
-	transition: color .25s ease;
+	/* same clock as the thumb, so the label emphasis lands with it */
+	transition: color .38s cubic-bezier(.22, 1, .36, 1);
 }
 .cb-lang-flag-btn:hover { color: var(--cb-text); background: transparent; box-shadow: none; transform: none; }
 .cb-lang-flag-btn:active { background: transparent; box-shadow: none; transform: none; }
@@ -1019,7 +1022,7 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 	/* keep the phone toolbar's first row on one line (burger,
 	   breadcrumb, appearance, language, GitHub): same capsule
 	   height and icon size, narrower segments */
-	.cb-appearance .cb-seg-btn { min-width: 30px; padding: 0 6px; }
+	.cb-appearance .cb-seg-btn { min-width: 28px; padding: 0 5px; }
 }
 
 /* Prism panel settings gear: standalone round button after the
@@ -1104,6 +1107,14 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 	cursor: pointer;
 	transition: color var(--cb-merged-anim);
 }
+/* capsule labels: short in English only (Dashboard / Settings),
+   detailed full names in Chinese (Prism 仪表盘 / Prism 主题);
+   ellipsis guards narrow phone toolbars either way */
+.cb-merged-seg-label {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
 .cb-merged-seg-btn:hover { color: var(--cb-text); }
 .cb-merged-seg-btn-active {
 	color: var(--cb-text);
@@ -1146,6 +1157,16 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 .cb-nav-enter .cb-nav-item:nth-of-type(10) { animation-delay: .315s; }
 .cb-nav-enter .cb-nav-item:nth-of-type(11) { animation-delay: .35s; }
 .cb-nav-enter .cb-nav-item:nth-of-type(12) { animation-delay: .385s; }
+/* Language switching is not a page change: while cb-lang-switching
+   is set (thumb sliding, then the in-place reload landing), no
+   page, pane or sidebar entrance may play — only the language
+   capsule thumb moves. */
+html.cb-lang-switching .cb-page-enter,
+html.cb-lang-switching .cb-merged-pane-enter,
+html.cb-lang-switching .cb-nav-enter .cb-nav-item {
+	animation: none !important;
+	will-change: auto;
+}
 @media (prefers-reduced-motion: reduce) {
 	.cb-merged-seg-btn, .cb-merged-seg-thumb { transition: none; }
 	.cb-page-enter, .cb-merged-pane-enter,
@@ -1189,13 +1210,18 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 	.cb-toolbar { flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
 	.cb-toolbar::after { content: ''; flex-basis: 100%; height: 0; order: 4; }
 	.cb-toolbar > .cb-github { width: 28px; height: 28px; }
-	/* the title must not grow into the language/GitHub slots */
-	.cb-toolbar > .cb-title { flex: 0 1 auto; margin-right: auto; }
+	/* basis 0 so the breadcrumb shrinks (ellipsis) instead of
+	   wrapping GitHub onto its own row at 390px and below */
+	.cb-toolbar > .cb-title { flex: 1 1 0; min-width: 0; }
+	.cb-title .cb-crumb, .cb-title .cb-crumb-current { min-width: 0; }
 	.cb-toolbar > .cb-appearance { order: 1; }
 	.cb-toolbar > .cb-lang { order: 2; }
 	.cb-toolbar > .cb-github { order: 3; }
-	.cb-toolbar > .cb-merged-seg { order: 5; }
-	.cb-toolbar > #indicators { order: 6; margin-left: auto; }
+	/* the capsule takes the rest of row two and its segments may
+	   shrink, so refresh + gear never wrap to a third row */
+	.cb-toolbar > .cb-merged-seg { order: 5; flex: 1 1 0; min-width: 0; }
+	.cb-toolbar > .cb-merged-seg .cb-merged-seg-btn { flex: 1 1 auto; min-width: 0; }
+	.cb-toolbar > #indicators { order: 6; flex: none; }
 	.cb-toolbar > .cb-panel-settings-btn { order: 7; }
 	.cb-toolbar .cb-lang-flag, .cb-toolbar .cb-lang .cb-lb { display: none; }
 	.cb-toolbar .cb-lang-many { width: auto; }

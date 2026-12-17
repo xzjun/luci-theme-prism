@@ -108,6 +108,10 @@ msgstr "1 分钟平均"
 msgid "2 min ago"
 msgstr "2 分钟前"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "5 days"
+msgstr "未来 5 天"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "<1 min"
 msgstr "<1 分钟"
@@ -500,6 +504,10 @@ msgstr "自定义简洁菜单"
 msgid "Dark"
 msgstr "深色"
 
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Dashboard"
+msgstr "仪表盘"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Daylight & station details"
 msgstr "日照与气象站详情"
@@ -613,12 +621,12 @@ msgid "Drag to reorder"
 msgstr "拖动排序"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Early morning"
-msgstr "凌晨"
+msgid "E"
+msgstr "东风"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "East wind"
-msgstr "东风"
+msgid "Early morning"
+msgstr "凌晨"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
@@ -765,8 +773,12 @@ msgid "Host hint"
 msgstr "主机提示"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Hourly forecast"
+msgid "Hourly"
 msgstr "逐小时预报"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Humidity"
+msgstr "相对湿度"
 
 #: htdocs/luci-static/prism/topology.js
 msgid "Idle"
@@ -1076,8 +1088,16 @@ msgid "Multi-WAN"
 msgstr "多口监控"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "N"
+msgstr "北风"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "NAT type not tested"
 msgstr "未测试 NAT 类型"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "NE"
+msgstr "东北风"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Need more settings? Switch to"
@@ -1100,10 +1120,6 @@ msgstr "网络设备"
 #: htdocs/luci-static/prism/topology.js
 msgid "Network topology"
 msgstr "网络拓扑"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Next 5 days"
-msgstr "未来 5 天"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Night"
@@ -1193,18 +1209,6 @@ msgstr "未检测到无线网卡"
 msgid "Normal"
 msgstr "正常"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "North wind"
-msgstr "北风"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Northeast wind"
-msgstr "东北风"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Northwest wind"
-msgstr "西北风"
-
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Not checked"
 msgstr "尚未检查"
@@ -1234,6 +1238,10 @@ msgstr "未设置 — 上报已关闭"
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "现在"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "NW"
+msgstr "西北风"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1467,10 +1475,6 @@ msgstr "立即刷新"
 msgid "Refresh weather"
 msgstr "刷新实况天气"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Relative humidity"
-msgstr "相对湿度"
-
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "更新信息或包版本不匹配，未执行安装。"
@@ -1542,6 +1546,10 @@ msgid "Router overview"
 msgstr "路由器概览"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "S"
+msgstr "南风"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Sat"
 msgstr "周六"
 
@@ -1570,6 +1578,10 @@ msgid "Saving…"
 msgstr "正在保存…"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "SE"
+msgstr "东南风"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Search"
 msgstr "搜索"
 
@@ -1580,6 +1592,10 @@ msgstr "搜索客户端"
 #: htdocs/luci-static/prism/prism.js
 msgid "Search pages or plugins…"
 msgstr "搜索页面或插件…"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Settings"
+msgstr "设置"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Shanghai"
@@ -1651,18 +1667,6 @@ msgstr "社交云"
 msgid "Software"
 msgstr "软件包"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "South wind"
-msgstr "南风"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Southeast wind"
-msgstr "东南风"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Southwest wind"
-msgstr "西南风"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Speaker"
 msgstr "音箱"
@@ -1725,6 +1729,10 @@ msgstr "距日出 %dh %dm"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Sunset"
 msgstr "日落"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "SW"
+msgstr "西南风"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1995,6 +2003,10 @@ msgid "Visibility %d km"
 msgstr "能见度 %d km"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "W"
+msgstr "西风"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Waiting for next sample"
 msgstr "等待下一次采样"
@@ -2014,7 +2026,7 @@ msgstr "弱"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-msgid "Weather & environment"
+msgid "Weather"
 msgstr "天气与环境"
 
 #: htdocs/luci-static/prism/dashboard.js
@@ -2056,10 +2068,6 @@ msgstr "已同步 %s 实时气象（%d°）"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Wed"
 msgstr "周三"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "West wind"
-msgstr "西风"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."

@@ -108,6 +108,10 @@ msgstr "Trung bình 1 phút"
 msgid "2 min ago"
 msgstr "2 phút trước"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "5 days"
+msgstr "5 ngày tới"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "<1 min"
 msgstr "<1 phút"
@@ -500,6 +504,10 @@ msgstr "Tùy chỉnh menu đơn giản"
 msgid "Dark"
 msgstr "Tối"
 
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Dashboard"
+msgstr "Bảng điều khiển"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Daylight & station details"
 msgstr "Ánh sáng ban ngày & chi tiết trạm"
@@ -613,12 +621,12 @@ msgid "Drag to reorder"
 msgstr "Kéo để sắp xếp lại"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Early morning"
-msgstr "Rạng sáng"
+msgid "E"
+msgstr "Gió đông"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "East wind"
-msgstr "Gió đông"
+msgid "Early morning"
+msgstr "Rạng sáng"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
@@ -765,8 +773,12 @@ msgid "Host hint"
 msgstr "Gợi ý máy chủ"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Hourly forecast"
+msgid "Hourly"
 msgstr "Dự báo theo giờ"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Humidity"
+msgstr "Độ ẩm tương đối"
 
 #: htdocs/luci-static/prism/topology.js
 msgid "Idle"
@@ -1076,8 +1088,16 @@ msgid "Multi-WAN"
 msgstr "Đa WAN"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "N"
+msgstr "Gió bắc"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "NAT type not tested"
 msgstr "Chưa kiểm tra loại NAT"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "NE"
+msgstr "Gió đông bắc"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Need more settings? Switch to"
@@ -1100,10 +1120,6 @@ msgstr "Thiết bị mạng"
 #: htdocs/luci-static/prism/topology.js
 msgid "Network topology"
 msgstr "Sơ đồ mạng"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Next 5 days"
-msgstr "5 ngày tới"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Night"
@@ -1193,18 +1209,6 @@ msgstr "Không có Wi-Fi"
 msgid "Normal"
 msgstr "Bình thường"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "North wind"
-msgstr "Gió bắc"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Northeast wind"
-msgstr "Gió đông bắc"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Northwest wind"
-msgstr "Gió tây bắc"
-
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Not checked"
 msgstr "Chưa kiểm tra"
@@ -1234,6 +1238,10 @@ msgstr "Chưa đặt — báo cáo đã tắt"
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "Bây giờ"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "NW"
+msgstr "Gió tây bắc"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1467,10 +1475,6 @@ msgstr "Làm mới ngay"
 msgid "Refresh weather"
 msgstr "Làm mới thời tiết"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Relative humidity"
-msgstr "Độ ẩm tương đối"
-
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "Thông tin phát hành hoặc phiên bản gói không hợp lệ. Chưa cài gì."
@@ -1542,6 +1546,10 @@ msgid "Router overview"
 msgstr "Tổng quan router"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "S"
+msgstr "Gió nam"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Sat"
 msgstr "T7"
 
@@ -1570,6 +1578,10 @@ msgid "Saving…"
 msgstr "Đang lưu…"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "SE"
+msgstr "Gió đông nam"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Search"
 msgstr "Tìm kiếm"
 
@@ -1580,6 +1592,10 @@ msgstr "Tìm máy khách"
 #: htdocs/luci-static/prism/prism.js
 msgid "Search pages or plugins…"
 msgstr "Tìm trang hoặc plugin…"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Settings"
+msgstr "Cài đặt"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Shanghai"
@@ -1651,18 +1667,6 @@ msgstr "Mạng xã hội / đám mây"
 msgid "Software"
 msgstr "Phần mềm"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "South wind"
-msgstr "Gió nam"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Southeast wind"
-msgstr "Gió đông nam"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Southwest wind"
-msgstr "Gió tây nam"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Speaker"
 msgstr "Loa"
@@ -1725,6 +1729,10 @@ msgstr "Bình minh sau %dh %dm"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Sunset"
 msgstr "Hoàng hôn"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "SW"
+msgstr "Gió tây nam"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1995,6 +2003,10 @@ msgid "Visibility %d km"
 msgstr "Tầm nhìn %d km"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "W"
+msgstr "Gió tây"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Waiting for next sample"
 msgstr "Đang chờ lần lấy mẫu tiếp theo"
@@ -2014,7 +2026,7 @@ msgstr "Yếu"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-msgid "Weather & environment"
+msgid "Weather"
 msgstr "Thời tiết & môi trường"
 
 #: htdocs/luci-static/prism/dashboard.js
@@ -2056,10 +2068,6 @@ msgstr "Đã cập nhật thời tiết: %s %d°"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Wed"
 msgstr "T4"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "West wind"
-msgstr "Gió tây"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."

@@ -2626,8 +2626,8 @@
 		var weatherTabBtns = {}, weatherUnitBtns = {};
 		var weatherTools = h('div', { class: 'pd-weather-tools' });
 		var weatherForecastTabs = h('div', { class: 'pd-tabs', role: 'tablist',
-			'aria-label': t('Weather & environment') });
-		[['hourly', t('Hourly forecast')], ['daily', t('Next 5 days')]]
+			'aria-label': t('Weather') });
+		[['hourly', t('Hourly')], ['daily', t('5 days')]]
 			.forEach(function (pair) {
 				var btn = h('button', { class: 'pd-tab', type: 'button', role: 'tab',
 					text: pair[1] });
@@ -2662,7 +2662,7 @@
 		});
 		weatherTools.append(weatherForecastTabs, weatherUnitTabs, weatherRefreshBtn);
 		var weatherCard = card('pd-span-12 pd-weather-card',
-			t('Weather & environment'), weatherTools);
+			t('Weather'), weatherTools);
 		weatherCard.head.querySelector('.pd-card-title')
 			.prepend(icon('sun'));
 		weatherCard.head.querySelector('.pd-card-title')
@@ -3143,7 +3143,7 @@
 					h('div', { class: 'pd-weather-stat-head' }, [
 						h('span', { text: label }), h('span', { text: tag })
 					]),
-					h('div', { class: 'pd-weather-stat-val',
+					h('div', { class: 'pd-weather-stat-val', title: value,
 						style: color ? 'color:' + color : null, text: value }),
 					h('div', { class: 'pd-weather-stat-sub', text: sub })
 				]);
@@ -3153,7 +3153,7 @@
 					data.aqi == null ? '—' : data.aqi + ' · ' + data.aqiLabel,
 					data.pm25 == null ? t('No data')
 						: 'PM2.5 ' + data.pm25 + ' μg/m³'),
-				stat('humidity', t('Relative humidity'), 'RH',
+				stat('humidity', t('Humidity'), 'RH',
 					data.humidity == null ? '—' : data.humidity + '%',
 					t('Dew point %d°', +weatherTemp(data.dewC))),
 				stat('wind', t('Wind'), 'WIND', data.wind || '—',
@@ -3213,9 +3213,13 @@
 				: ms < 8 ? 4 : ms < 10.8 ? 5 : ms < 13.9 ? 6 : 7;
 		}
 		function weatherWindText(kmh, deg) {
-			var dirs = [t('North wind'), t('Northeast wind'), t('East wind'),
-				t('Southeast wind'), t('South wind'), t('Southwest wind'),
-				t('West wind'), t('Northwest wind')];
+			/* Compass abbreviations in English ("SE · force 3"): the
+			 * full "Southeast wind · force 3" wraps to two lines in
+			 * the narrow metric tile and stretches the whole weather
+			 * card taller than in Chinese. Translations keep their
+			 * full local names (东南风 etc.), which fit on one line. */
+			var dirs = [t('N'), t('NE'), t('E'), t('SE'),
+				t('S'), t('SW'), t('W'), t('NW')];
 			var dir = dirs[Math.round((((num(deg) || 0) % 360) + 360) % 360 / 45) % 8];
 			return t('%s · force %d', dir, weatherForce(kmh));
 		}
@@ -3828,7 +3832,7 @@
 		 * settings drawer: toolbar entry here, row in Theme Settings) ----- */
 		var MODULES = [
 			['hero', t('Router overview')],
-			['weather', t('Weather & environment')],
+			['weather', t('Weather')],
 			['internet', t('Internet information')],
 			['topology', t('Network topology') + ' (LAN / Wi-Fi)'],
 			['traffic', t('Live Traffic') + ' (WAN / LAN)'],

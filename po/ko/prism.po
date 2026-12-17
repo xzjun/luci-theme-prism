@@ -108,6 +108,10 @@ msgstr "1분 평균"
 msgid "2 min ago"
 msgstr "2분 전"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "5 days"
+msgstr "향후 5일"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "<1 min"
 msgstr "1분 미만"
@@ -500,6 +504,10 @@ msgstr "간편 메뉴 사용자 지정"
 msgid "Dark"
 msgstr "다크"
 
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Dashboard"
+msgstr "대시보드"
+
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Daylight & station details"
 msgstr "일조 및 관측소 세부 정보"
@@ -613,12 +621,12 @@ msgid "Drag to reorder"
 msgstr "드래그하여 순서 변경"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Early morning"
-msgstr "새벽"
+msgid "E"
+msgstr "동풍"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "East wind"
-msgstr "동풍"
+msgid "Early morning"
+msgstr "새벽"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
@@ -765,8 +773,12 @@ msgid "Host hint"
 msgstr "호스트 힌트"
 
 #: htdocs/luci-static/prism/dashboard.js
-msgid "Hourly forecast"
+msgid "Hourly"
 msgstr "시간별 예보"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Humidity"
+msgstr "상대 습도"
 
 #: htdocs/luci-static/prism/topology.js
 msgid "Idle"
@@ -1076,8 +1088,16 @@ msgid "Multi-WAN"
 msgstr "멀티 WAN"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "N"
+msgstr "북풍"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "NAT type not tested"
 msgstr "NAT 유형 미검사"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "NE"
+msgstr "북동풍"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Need more settings? Switch to"
@@ -1100,10 +1120,6 @@ msgstr "네트워크 장치"
 #: htdocs/luci-static/prism/topology.js
 msgid "Network topology"
 msgstr "네트워크 토폴로지"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Next 5 days"
-msgstr "향후 5일"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Night"
@@ -1193,18 +1209,6 @@ msgstr "무선 없음"
 msgid "Normal"
 msgstr "정상"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "North wind"
-msgstr "북풍"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Northeast wind"
-msgstr "북동풍"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Northwest wind"
-msgstr "북서풍"
-
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Not checked"
 msgstr "확인 안 함"
@@ -1234,6 +1238,10 @@ msgstr "설정 안 됨 — 보고 꺼짐"
 #: htdocs/luci-static/prism/prism.js
 msgid "Now"
 msgstr "지금"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "NW"
+msgstr "북서풍"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1467,10 +1475,6 @@ msgstr "지금 새로 고침"
 msgid "Refresh weather"
 msgstr "날씨 새로 고침"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Relative humidity"
-msgstr "상대 습도"
-
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
 msgstr "릴리스 정보 또는 패키지 버전이 올바르지 않습니다. 아무것도 설치하지 않았습니다."
@@ -1542,6 +1546,10 @@ msgid "Router overview"
 msgstr "라우터 개요"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "S"
+msgstr "남풍"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Sat"
 msgstr "토"
 
@@ -1570,6 +1578,10 @@ msgid "Saving…"
 msgstr "저장 중…"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "SE"
+msgstr "남동풍"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Search"
 msgstr "검색"
 
@@ -1580,6 +1592,10 @@ msgstr "클라이언트 검색"
 #: htdocs/luci-static/prism/prism.js
 msgid "Search pages or plugins…"
 msgstr "페이지 또는 플러그인 검색…"
+
+#: htdocs/luci-static/resources/view/prism/dashboard.js
+msgid "Settings"
+msgstr "설정"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Shanghai"
@@ -1651,18 +1667,6 @@ msgstr "소셜/클라우드"
 msgid "Software"
 msgstr "소프트웨어"
 
-#: htdocs/luci-static/prism/dashboard.js
-msgid "South wind"
-msgstr "남풍"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Southeast wind"
-msgstr "남동풍"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "Southwest wind"
-msgstr "남서풍"
-
 #: htdocs/luci-static/prism/prism.js
 msgid "Speaker"
 msgstr "스피커"
@@ -1725,6 +1729,10 @@ msgstr "일출까지 %dh %dm"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Sunset"
 msgstr "일몰"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "SW"
+msgstr "남서풍"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1995,6 +2003,10 @@ msgid "Visibility %d km"
 msgstr "가시거리 %d km"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "W"
+msgstr "서풍"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "Waiting for next sample"
 msgstr "다음 측정 대기 중"
@@ -2014,7 +2026,7 @@ msgstr "약함"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
-msgid "Weather & environment"
+msgid "Weather"
 msgstr "날씨 및 환경"
 
 #: htdocs/luci-static/prism/dashboard.js
@@ -2056,10 +2068,6 @@ msgstr "날씨 업데이트됨: %s %d°"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Wed"
 msgstr "수"
-
-#: htdocs/luci-static/prism/dashboard.js
-msgid "West wind"
-msgstr "서풍"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Where the login card sits on the login page. On narrow screens it always stays centered."
