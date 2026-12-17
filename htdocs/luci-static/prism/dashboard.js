@@ -3431,9 +3431,11 @@
 		netEmpty.hidden = true;
 		net.body.append(netGrid, netEmpty);
 		root.appendChild(net.el);
-		var copyValues = { wan4: null, gateway: null };
+		var copyValues = { wan4: null, gateway: null, dns: null, ip: null };
 		netTiles.wan4.el.appendChild(copyButton(function () { return copyValues.wan4; }, t('WAN IP')));
 		netTiles.gateway.el.appendChild(copyButton(function () { return copyValues.gateway; }, t('Default gateway')));
+		netTiles.dns.el.appendChild(copyButton(function () { return copyValues.dns; }, t('DNS servers')));
+		netTiles.wan6.el.appendChild(copyButton(function () { return copyValues.ip; }, 'IPv4 / IPv6'));
 
 		/* ----- topology ----- */
 		var topoCaps = {};
@@ -4016,7 +4018,7 @@
 					h('span', { class: 'pd-dot pd-dot-off', role: 'img',
 						'aria-label': t('Not connected'), title: t('Not connected') }),
 					document.createTextNode(t('Not connected')));
-				copyValues.wan4 = copyValues.gateway = null;
+				copyValues.wan4 = copyValues.gateway = copyValues.dns = copyValues.ip = null;
 				netTiles.gatewayLatency.value.textContent = '—';
 				netTiles.gatewayLatency.sub.textContent = t('No data source');
 				return;
@@ -4033,19 +4035,34 @@
 			netTiles.proto.sub.textContent = '';
 
 			var v4 = model.wanV4[0];
-			/* Show the public egress address the internet sees,
-			 * not the CGNAT/private address assigned to the WAN
-			 * interface. Until the router-side probe answers (or
-			 * if it cannot), fall back to the interface address;
-			 * the tooltip keeps the two apart. */
-			var displayV4 = model.egressIp || (v4 ? v4.address : null);
-			copyValues.wan4 = displayV4;
-			netTiles.wan4.value.textContent = displayV4 || '—';
-			netTiles.wan4.value.title = model.egressIp
-				? t('Outbound') + ' IP · ' + model.egressIp +
-					(v4 && v4.address !== model.egressIp
-						? ' · WAN ' + v4.address : '')
-				: (v4 ? 'WAN ' + v4.address : '');
+			/* WAN IPv4 tile: an internal (private/CGNAT) address
+			 * assigned to the WAN interface wins; with no internal
+			 * address it shows the public egress address instead.
+			 * The last tile always shows the egress IPv4 + IPv6.
+			 * Until the router-side probe answers (or if it
+			 * cannot), the egress side falls back to the interface
+			 * address; tooltips keep the two apart. */
+			var internalV4 = null;
+			for (var ai = 0; ai < model.wanV4.length; ai++) {
+				var cand = model.wanV4[ai] && model.wanV4[ai].address;
+				if (cand && parseIPv4(cand) && !isPublicIPv4(cand)) {
+					internalV4 = cand;
+					break;
+				}
+			}
+			var egressV4 = model.egressIp || (v4 ? v4.address : null);
+			var wanTileV4 = internalV4 || egressV4;
+			copyValues.wan4 = wanTileV4;
+			netTiles.wan4.value.textContent = wanTileV4 || '—';
+			netTiles.wan4.value.title = internalV4
+				? 'WAN ' + internalV4 +
+					(model.egressIp && model.egressIp !== internalV4
+						? ' · ' + t('Outbound') + ' IP · ' + model.egressIp : '')
+				: model.egressIp
+					? t('Outbound') + ' IP · ' + model.egressIp +
+						(v4 && v4.address !== model.egressIp
+							? ' · WAN ' + v4.address : '')
+					: (v4 ? 'WAN ' + v4.address : '');
 			/* no mask/CGNAT subline under the WAN IPv4 tile either */
 			netTiles.wan4.sub.textContent = '';
 
@@ -4055,6 +4072,7 @@
 				? 'IPv6 · ' + model.gateway6
 				: model.gateway ? '' : t('No default route');
 
+			copyValues.dns = model.dns.length ? model.dns.join('\n') : null;
 			if (sigChanged(netTiles.dns.value, model.dns.join(',')))
 			netTiles.dns.value.replaceChildren.apply(netTiles.dns.value,
 				model.dns.length ? model.dns.slice(0, 2).map(function (server) {
@@ -4075,8 +4093,9 @@
 			 * seen from the internet) + the IPv6 address together;
 			 * IPv4 alone when there is no IPv6 address. No
 			 * PD/dual-stack subline underneath. */
-			var ipLines = [displayV4, v6 ? v6.address : null]
+			var ipLines = [egressV4, v6 ? v6.address : null]
 				.filter(Boolean);
+			copyValues.ip = ipLines.length ? ipLines.join('\n') : null;
 			if (sigChanged(netTiles.wan6.value, ipLines.join('|') || 'none'))
 				netTiles.wan6.value.replaceChildren.apply(netTiles.wan6.value,
 					ipLines.length

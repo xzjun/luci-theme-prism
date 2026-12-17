@@ -1913,6 +1913,9 @@ async function styleSnapshot(url, width) {
 		/* Freeze transitions/animations: snapshots must compare settled
 		   styles, not mid-transition values that differ by timing. */
 		await page.addStyleTag({ content: '*{transition:none!important;animation:none!important}' });
+		/* Page-enter class is removed on a timer; comparing before it
+		   clears on one side only is a timing race, not a style diff. */
+		await page.waitForFunction(() => !document.querySelector('.cb-page-enter'), null, { timeout: 5000 }).catch(() => {});
 		await page.waitForTimeout(300);
 		const props = ['display', 'position', 'color', 'background-color', 'background-image', 'font-size', 'font-weight', 'line-height',
 			'padding-top', 'padding-left', 'margin-top', 'margin-left', 'border-top-width', 'border-top-color', 'border-top-left-radius',

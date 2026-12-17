@@ -1394,13 +1394,13 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 .cb-github:hover { color: var(--cb-accent); background: var(--cb-hover); text-decoration: none; }
 .cb-github:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
 
-/* top-right order: appearance, language capsule, Prism capsule,
+/* top-right order: Prism capsule, appearance, language capsule,
    the refresh indicator, the standalone panel-settings gear, then
    GitHub at the far right. No reboot/log-out up here. Flex order
    (not DOM order) so late mounting cannot shuffle the slots. */
-.cb-toolbar > .cb-appearance { order: 1; }
-.cb-toolbar > .cb-lang { order: 2; }
-.cb-toolbar > .cb-merged-seg { order: 3; }
+.cb-toolbar > .cb-merged-seg { order: 1; }
+.cb-toolbar > .cb-appearance { order: 2; }
+.cb-toolbar > .cb-lang { order: 3; }
 .cb-toolbar > #indicators { order: 4; }
 .cb-toolbar > .cb-panel-settings-btn { order: 5; }
 .cb-toolbar > .cb-github { order: 6; }
@@ -2865,37 +2865,41 @@ input[type="radio"]:focus-visible { outline: 0; box-shadow: 0 0 0 3.5px var(--cb
 input[type="checkbox"].cbi-input-invalid,
 input[type="radio"].cbi-input-invalid { border-color: var(--cb-red); }
 
-/* LuCI flag fields → iOS switch */
+/* LuCI flag fields → switch. One switch spec everywhere (client
+   block switch, panel-settings drawer, LuCI flags): 46x26 pill
+   track, 20px round knob, 3px inset, solid grey off fill in both
+   themes. Only the on colour carries meaning (accent here, green
+   in the panel drawer, red for block-internet). */
 .cbi-checkbox { display: inline-flex; align-items: center; gap: 8px; }
 .cbi-checkbox > label:empty { display: none; }
 .cbi-checkbox > input[type="checkbox"] {
-	width: 42px;
-	height: 24px;
+	width: 46px;
+	height: 26px;
 	margin: 0;
 	border: 0;
-	border-radius: 8px;
-	background: var(--cb-border-strong);
+	border-radius: 999px;
+	background: #c3cad6;
 	box-shadow: none;
-	transition: background-color .22s var(--cb-ease);
+	transition: background-color .25s var(--cb-ease);
 }
 /* Keep the dark off-state fill from overriding the checked accent. */
-:root[data-darkmode="true"] .cbi-checkbox > input[type="checkbox"]:not(:checked) { background: rgba(255, 255, 255, .16); }
+:root[data-darkmode="true"] .cbi-checkbox > input[type="checkbox"]:not(:checked) { background: #454e5e; }
 .cbi-checkbox > input[type="checkbox"]::after {
 	content: "";
 	position: absolute;
-	top: 2px;
-	left: 2px;
+	top: 3px;
+	left: 3px;
 	width: 20px;
 	height: 20px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 50%;
 	background: #fff;
-	box-shadow: 0 1px 3px rgba(15, 23, 42, .25);
+	box-shadow: 0 1px 4px rgba(15, 23, 42, .3);
 	transform: none;
-	transition: transform .22s var(--cb-ease);
+	transition: transform .25s var(--cb-ease);
 }
 .cbi-checkbox > input[type="checkbox"]:checked { background: var(--cb-accent); }
-.cbi-checkbox > input[type="checkbox"]:checked::after { transform: translateX(18px); }
+.cbi-checkbox > input[type="checkbox"]:checked::after { transform: translateX(20px); }
 
 .cbi-radio { display: inline-flex; align-items: center; margin-right: 14px; cursor: pointer; gap: 2px; }
 
@@ -7141,7 +7145,9 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 .pd-client-total { color: var(--cb-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pd-client-block-head { text-align: left; }
 
-/* block switch (small control, unified 0.25s) */
+/* block switch: the one switch spec shared with LuCI flags and the
+   panel-settings drawer (46x26 pill, 20px round knob, 3px inset,
+   solid grey off fill; on = red here because it means blocked) */
 .pd-block-cell { display: inline-flex; align-items: center; gap: 8px; }
 .pd-block-label { color: var(--cb-text-2); font-size: 11.5px; white-space: nowrap; }
 .pd-block-label.pd-blocked { color: var(--cb-text); font-weight: 700; }
@@ -7162,24 +7168,26 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 .pd-switch-track {
 	display: inline-flex;
 	align-items: center;
-	width: 42px;
-	height: 24px;
+	width: 46px;
+	height: 26px;
 	padding: 2px;
 	border-radius: 999px;
-	background: var(--cb-fill);
-	border: 1px solid var(--cb-border);
+	background: #c3cad6;
+	border: 1px solid transparent;
 	transition: background-color .25s ease, border-color .25s ease;
 }
+:root[data-darkmode="true"] .pd-switch-track { background: #454e5e; }
 .pd-switch-knob {
-	width: 18px;
-	height: 18px;
+	width: 20px;
+	height: 20px;
 	border-radius: 50%;
-	background: var(--cb-card-solid);
+	background: #fff;
 	box-shadow: 0 1px 4px rgba(15, 23, 42, .3);
 	transition: transform .25s ease;
 }
 .pd-switch-on .pd-switch-track { background: var(--cb-red); border-color: transparent; }
-.pd-switch-on .pd-switch-knob { transform: translateX(18px); }
+:root[data-darkmode="true"] .pd-switch-on .pd-switch-track { background: var(--cb-red); }
+.pd-switch-on .pd-switch-knob { transform: translateX(20px); }
 .pd-switch:disabled { cursor: not-allowed; opacity: .55; }
 .pd-switch-pending .pd-switch-track { opacity: .65; }
 .pd-client-list .pd-client-row { background: var(--pd-sub); border-color: var(--pd-sub-border); margin-bottom: 8px; }
@@ -7490,15 +7498,6 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 .pd-client-rate-value { font-size: 14px; }
 .pd-client-total { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-weight: 700; font-size: 13px; }
 .pd-block-cell { justify-content: flex-end; width: 100%; }
-/* switch semantics: off (normal) = solid grey track, knob left;
-   on (blocked) = red track, knob right. Solid fills in both themes —
-   the translucent --cb-fill track read as an empty outline. */
-.pd-switch-track { width: 46px; height: 26px; background: #c3cad6; border-color: transparent; }
-:root[data-darkmode="true"] .pd-switch-track { background: #454e5e; }
-.pd-switch-knob { width: 20px; height: 20px; background: #fff; }
-.pd-switch-on .pd-switch-track { background: var(--cb-red); }
-:root[data-darkmode="true"] .pd-switch-on .pd-switch-track { background: var(--cb-red); }
-.pd-switch-on .pd-switch-knob { transform: translateX(20px); }
 .pd-drawer { width: min(460px,94vw); padding: 0; }
 .pd-drawer-head { align-items: center; padding: 20px 22px 16px; margin: 0; border-bottom: 1px solid var(--cb-border); }
 .pd-drawer-icon { display:flex; align-items:center; justify-content:center; width:44px; height:44px; flex:none; border-radius:13px; background:var(--cb-fill-2); border:1px solid var(--cb-border); color:var(--cb-text); }
@@ -7662,6 +7661,41 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 .pd-tile-ip .pd-ip-line { display: block; color: var(--cb-text); overflow-wrap: anywhere; }
 .pd-tile-ip .pd-ip-line + .pd-ip-line { margin-top: 2px; }
 .pd-net-card .pd-tile { min-height: 82px; }
+/* internet tile values share one type spec: same size and weight,
+ * pure black in light mode, pure white in dark -- DNS addresses, the
+ * latency badge and the loss side text included */
+.pd-net-card .pd-tile-value,
+.pd-net-card .pd-tile:last-child .pd-tile-value {
+	color: var(--cb-text);
+	font-size: 15px;
+	font-weight: 750;
+	line-height: 1.35;
+}
+.pd-net-card .pd-tile .pd-chip,
+.pd-net-card .pd-lat-badge,
+.pd-net-card .pd-tile-side {
+	color: var(--cb-text);
+	font-family: inherit;
+	font-size: 15px;
+	font-weight: 750;
+	line-height: 1.35;
+}
+/* DNS addresses are plain tile values, not framed chips. They stay
+ * buttons so each address can still be copied on its own. */
+.pd-net-card .pd-tile .pd-chip {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+.pd-net-card .pd-tile .pd-chip:hover {
+	background: transparent;
+	border-color: transparent;
+	box-shadow: none;
+	transform: none;
+}
+.pd-net-card .pd-lat-none { color: var(--cb-text-3); }
 
 /* hero stats: one whole card with dividers, animation on the whole card */
 .pd-hero-stat { padding: 0; margin: 0; border: 0; border-radius: 0; }

@@ -109,10 +109,13 @@ known address with `error: "probe_failed"` and its original
 `checked_at`. With no known address, `available` is `false`,
 `ipv4` is `""` and `error` is one of `no_route` (no IPv4 default
 route), `dependency_missing` (no curl), `probe_failed` (every
-endpoint unreachable or invalid) or `busy`. The dashboard falls
+endpoint unreachable or invalid) or `busy`. Display: the WAN IPv4
+tile shows the internal (private/CGNAT) WAN-interface address when
+there is one, otherwise this egress address; the IPv4 / IPv6 tile
+shows the egress IPv4 with the IPv6 address. The egress side falls
 back to the WAN-interface address only until a probe succeeds; it
-never labels that fallback as the egress address (the tile tooltip
-shows both when they differ).
+never labels that fallback as the egress address (tile tooltips
+show both when they differ).
 
 ## `openclash_status` (read, no params)
 

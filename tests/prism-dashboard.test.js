@@ -124,8 +124,8 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'soft-glass thumb pill slides on the shared merged-switch clock');
 	assert.match(shellCss, /\.cb-toolbar > \.cb-github \{ order: 6; \}/,
 		'GitHub icon sits at the far right of the toolbar');
-	assert.match(shellCss, /\.cb-toolbar > \.cb-lang \{ order: 2; \}/,
-		'language capsule sits in the top-right toolbar beside appearance');
+	assert.match(shellCss, /\.cb-toolbar > \.cb-merged-seg \{ order: 1; \}[\s\S]{0,80}\.cb-toolbar > \.cb-appearance \{ order: 2; \}[\s\S]{0,80}\.cb-toolbar > \.cb-lang \{ order: 3; \}/,
+		'top-right capsules run Prism, appearance, then language');
 	assert.match(prismJs, /toolbar\.appendChild\(wrap\);[\s\S]{0,200}renderLanguage\(wrap, L10N, info\)/,
 		'shell mounts the language switch in the toolbar, not the sidebar footer');
 	assert.match(read('htdocs/luci-static/prism/prism.js'),
@@ -722,16 +722,30 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 		'IPv4 / IPv6 tile shows the addresses, not a dual-stack label');
 	assert.match(dashSource, /wan6: tile\('IPv4 \/ IPv6'\)/,
 		'last internet tile is labelled IPv4 / IPv6');
-	assert.match(dashSource, /var displayV4 = model\.egressIp \|\| \(v4 \? v4\.address : null\)/,
-		'IPv4 tiles show the public egress address, interface address only as fallback');
-	assert.match(dashSource, /var ipLines = \[displayV4, v6 \? v6\.address : null\]/,
-		'egress IPv4 and IPv6 addresses are shown together, IPv4 alone without IPv6');
+	assert.match(dashSource, /var egressV4 = model\.egressIp \|\| \(v4 \? v4\.address : null\)/,
+		'egress IPv4 is the public address, interface address only as fallback');
+	assert.match(dashSource, /parseIPv4\(cand\) && !isPublicIPv4\(cand\)/,
+		'internal WAN address means a valid private/CGNAT interface address');
+	assert.match(dashSource, /var wanTileV4 = internalV4 \|\| egressV4/,
+		'WAN IPv4 tile shows the internal address when there is one, else the public egress');
+	assert.match(dashSource, /var ipLines = \[egressV4, v6 \? v6\.address : null\]/,
+		'last tile shows egress IPv4 and IPv6 together, IPv4 alone without IPv6');
 	assert.match(dashSource, /function normalizeEgressIp[\s\S]{0,300}isPublicIPv4\(ip\)/,
 		'egress address is validated as public before display');
 	assert.match(dashSource, /o\[0\] === 100 && o\[1\] >= 64 && o\[1\] <= 127/,
 		'CGNAT addresses are never accepted as the egress address');
 	assert.match(dashSource, /class: 'pd-ip-line', text: addr/,
 		'each address gets its own line in the tile');
+	assert.match(dashSource, /netTiles\.wan6\.el\.appendChild\(copyButton\(function \(\) \{ return copyValues\.ip; \}, 'IPv4 \/ IPv6'\)\)/,
+		'IPv4 / IPv6 tile has a copy button');
+	assert.match(dashSource, /copyValues\.ip = ipLines\.length \? ipLines\.join\('\\n'\) : null/,
+		'copying the dual-stack tile copies egress IPv4 and IPv6, one per line');
+	assert.match(dashSource, /copyValues\.wan4 = wanTileV4/,
+		'WAN tile copy follows the displayed internal-or-egress address');
+	assert.match(dashSource, /netTiles\.dns\.el\.appendChild\(copyButton\(function \(\) \{ return copyValues\.dns; \}, t\('DNS servers'\)\)\)/,
+		'DNS tile has a copy button in its top-right corner');
+	assert.match(dashSource, /copyValues\.dns = model\.dns\.length \? model\.dns\.join\('\\n'\) : null/,
+		'copying the DNS tile copies every DNS server, one per line');
 	assert.match(dashSource, /data-topo-link/,
 		'topology links carry highlight ids');
 	assert.match(dashSource, /pointerover[\s\S]{0,200}setTopoHighlight/,
@@ -747,6 +761,14 @@ test('topology branches are LAN and Wi-Fi, split by real access kind', () => {
 	assert.match(dashSource, /--pd-link-brand-dark/,
 		'leaf links carry a dark-mode brand tone');
 	const topoCss = read('styles/20-prism-dashboard.css');
+	assert.match(topoCss, /\.pd-net-card \.pd-tile:last-child \.pd-tile-value \{[^}]*font-size: 15px;[^}]*font-weight: 750;/,
+		'IPv4 / IPv6 tile value uses the shared internet-tile type size');
+	assert.match(topoCss, /\.pd-net-card \.pd-tile \.pd-chip,\s*\.pd-net-card \.pd-lat-badge,\s*\.pd-net-card \.pd-tile-side \{[^}]*color: var\(--cb-text\);[^}]*font-size: 15px;[^}]*font-weight: 750;/,
+		'DNS addresses, latency badge and loss text share the tile value font, black in light and white in dark');
+	assert.match(topoCss, /\.pd-net-card \.pd-tile \.pd-chip \{[^}]*padding: 0;[^}]*border: 0;[^}]*background: transparent;[^}]*box-shadow: none;/,
+		'DNS addresses have no chip frame, fill or padding');
+	assert.match(topoCss, /\.pd-net-card \.pd-tile \.pd-chip:hover \{[^}]*background: transparent;[^}]*transform: none;/,
+		'hovering a DNS address does not restore a frame or lift it');
 	assert.match(topoCss, /\.pd-link-grad-to \{ stop-color: var\(--pd-link-color\); \}/,
 		'gradient lands on the brand colour');
 	assert.match(topoCss, /:root\[data-darkmode="true"\] \.pd-link-leaf \{[\s\S]{0,120}--pd-link-brand-dark/,
@@ -1302,6 +1324,26 @@ test('module switches/order: shared panel drawer, no settings-page entry', () =>
 	assert.match(read('styles/17-update-page.css'),
 		/\.cb-dashmod-row \.cbi-checkbox > input\[type="checkbox"\]:checked \{ background: var\(--cb-green\); \}/,
 		'drawer module switches are green when on');
+	/* one switch spec everywhere: LuCI flags / drawer (06-forms) and
+	 * the client block switch (20-prism-dashboard) share the 46x26
+	 * pill track, 20px round knob and solid grey off fill; only the
+	 * on colour differs by meaning (green drawer, red blocked) */
+	const formsCss = read('styles/06-forms.css');
+	assert.match(formsCss,
+		/\.cbi-checkbox > input\[type="checkbox"\] \{[^}]*width: 46px;[^}]*height: 26px;[^}]*border-radius: 999px;[^}]*background: #c3cad6;/,
+		'flag switch track matches the shared 46x26 pill spec');
+	assert.match(formsCss,
+		/\.cbi-checkbox > input\[type="checkbox"\]::after \{[^}]*top: 3px;[^}]*left: 3px;[^}]*width: 20px;[^}]*height: 20px;[^}]*border-radius: 50%;/,
+		'flag switch knob is the shared 20px round knob');
+	assert.match(formsCss,
+		/\.cbi-checkbox > input\[type="checkbox"\]:checked::after \{ transform: translateX\(20px\); \}/,
+		'flag switch knob travel matches the shared spec');
+	assert.match(css,
+		/\.pd-switch-track \{[^}]*width: 46px;[^}]*height: 26px;[^}]*border-radius: 999px;[^}]*background: #c3cad6;/,
+		'block switch track matches the shared 46x26 pill spec');
+	assert.match(css,
+		/\.pd-switch-knob \{[^}]*width: 20px;[^}]*height: 20px;[^}]*border-radius: 50%;/,
+		'block switch knob is the shared 20px round knob');
 	/* second level: System resources expands in the drawer, its
 	 * rings / memory bar / kv rows switch + drag like modules */
 	for (const key of ['cpu-ring', 'mem-ring', 'disk-ring', 'mem-bar',

@@ -1167,13 +1167,13 @@ html.cb-side-animating .cb-toolbar * { transition: none !important; }
 .cb-github:hover { color: var(--cb-accent); background: var(--cb-hover); text-decoration: none; }
 .cb-github:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; }
 
-/* top-right order: appearance, language capsule, Prism capsule,
+/* top-right order: Prism capsule, appearance, language capsule,
    the refresh indicator, the standalone panel-settings gear, then
    GitHub at the far right. No reboot/log-out up here. Flex order
    (not DOM order) so late mounting cannot shuffle the slots. */
-.cb-toolbar > .cb-appearance { order: 1; }
-.cb-toolbar > .cb-lang { order: 2; }
-.cb-toolbar > .cb-merged-seg { order: 3; }
+.cb-toolbar > .cb-merged-seg { order: 1; }
+.cb-toolbar > .cb-appearance { order: 2; }
+.cb-toolbar > .cb-lang { order: 3; }
 .cb-toolbar > #indicators { order: 4; }
 .cb-toolbar > .cb-panel-settings-btn { order: 5; }
 .cb-toolbar > .cb-github { order: 6; }

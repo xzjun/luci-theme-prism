@@ -740,7 +740,9 @@
 .pd-client-total { color: var(--cb-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pd-client-block-head { text-align: left; }
 
-/* block switch (small control, unified 0.25s) */
+/* block switch: the one switch spec shared with LuCI flags and the
+   panel-settings drawer (46x26 pill, 20px round knob, 3px inset,
+   solid grey off fill; on = red here because it means blocked) */
 .pd-block-cell { display: inline-flex; align-items: center; gap: 8px; }
 .pd-block-label { color: var(--cb-text-2); font-size: 11.5px; white-space: nowrap; }
 .pd-block-label.pd-blocked { color: var(--cb-text); font-weight: 700; }
@@ -761,24 +763,26 @@
 .pd-switch-track {
 	display: inline-flex;
 	align-items: center;
-	width: 42px;
-	height: 24px;
+	width: 46px;
+	height: 26px;
 	padding: 2px;
 	border-radius: 999px;
-	background: var(--cb-fill);
-	border: 1px solid var(--cb-border);
+	background: #c3cad6;
+	border: 1px solid transparent;
 	transition: background-color .25s ease, border-color .25s ease;
 }
+:root[data-darkmode="true"] .pd-switch-track { background: #454e5e; }
 .pd-switch-knob {
-	width: 18px;
-	height: 18px;
+	width: 20px;
+	height: 20px;
 	border-radius: 50%;
-	background: var(--cb-card-solid);
+	background: #fff;
 	box-shadow: 0 1px 4px rgba(15, 23, 42, .3);
 	transition: transform .25s ease;
 }
 .pd-switch-on .pd-switch-track { background: var(--cb-red); border-color: transparent; }
-.pd-switch-on .pd-switch-knob { transform: translateX(18px); }
+:root[data-darkmode="true"] .pd-switch-on .pd-switch-track { background: var(--cb-red); }
+.pd-switch-on .pd-switch-knob { transform: translateX(20px); }
 .pd-switch:disabled { cursor: not-allowed; opacity: .55; }
 .pd-switch-pending .pd-switch-track { opacity: .65; }
 .pd-client-list .pd-client-row { background: var(--pd-sub); border-color: var(--pd-sub-border); margin-bottom: 8px; }
@@ -1089,15 +1093,6 @@
 .pd-client-rate-value { font-size: 14px; }
 .pd-client-total { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-weight: 700; font-size: 13px; }
 .pd-block-cell { justify-content: flex-end; width: 100%; }
-/* switch semantics: off (normal) = solid grey track, knob left;
-   on (blocked) = red track, knob right. Solid fills in both themes —
-   the translucent --cb-fill track read as an empty outline. */
-.pd-switch-track { width: 46px; height: 26px; background: #c3cad6; border-color: transparent; }
-:root[data-darkmode="true"] .pd-switch-track { background: #454e5e; }
-.pd-switch-knob { width: 20px; height: 20px; background: #fff; }
-.pd-switch-on .pd-switch-track { background: var(--cb-red); }
-:root[data-darkmode="true"] .pd-switch-on .pd-switch-track { background: var(--cb-red); }
-.pd-switch-on .pd-switch-knob { transform: translateX(20px); }
 .pd-drawer { width: min(460px,94vw); padding: 0; }
 .pd-drawer-head { align-items: center; padding: 20px 22px 16px; margin: 0; border-bottom: 1px solid var(--cb-border); }
 .pd-drawer-icon { display:flex; align-items:center; justify-content:center; width:44px; height:44px; flex:none; border-radius:13px; background:var(--cb-fill-2); border:1px solid var(--cb-border); color:var(--cb-text); }
@@ -1261,6 +1256,41 @@
 .pd-tile-ip .pd-ip-line { display: block; color: var(--cb-text); overflow-wrap: anywhere; }
 .pd-tile-ip .pd-ip-line + .pd-ip-line { margin-top: 2px; }
 .pd-net-card .pd-tile { min-height: 82px; }
+/* internet tile values share one type spec: same size and weight,
+ * pure black in light mode, pure white in dark -- DNS addresses, the
+ * latency badge and the loss side text included */
+.pd-net-card .pd-tile-value,
+.pd-net-card .pd-tile:last-child .pd-tile-value {
+	color: var(--cb-text);
+	font-size: 15px;
+	font-weight: 750;
+	line-height: 1.35;
+}
+.pd-net-card .pd-tile .pd-chip,
+.pd-net-card .pd-lat-badge,
+.pd-net-card .pd-tile-side {
+	color: var(--cb-text);
+	font-family: inherit;
+	font-size: 15px;
+	font-weight: 750;
+	line-height: 1.35;
+}
+/* DNS addresses are plain tile values, not framed chips. They stay
+ * buttons so each address can still be copied on its own. */
+.pd-net-card .pd-tile .pd-chip {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+.pd-net-card .pd-tile .pd-chip:hover {
+	background: transparent;
+	border-color: transparent;
+	box-shadow: none;
+	transform: none;
+}
+.pd-net-card .pd-lat-none { color: var(--cb-text-3); }
 
 /* hero stats: one whole card with dividers, animation on the whole card */
 .pd-hero-stat { padding: 0; margin: 0; border: 0; border-radius: 0; }

@@ -152,37 +152,41 @@ input[type="radio"]:focus-visible { outline: 0; box-shadow: 0 0 0 3.5px var(--cb
 input[type="checkbox"].cbi-input-invalid,
 input[type="radio"].cbi-input-invalid { border-color: var(--cb-red); }
 
-/* LuCI flag fields → iOS switch */
+/* LuCI flag fields → switch. One switch spec everywhere (client
+   block switch, panel-settings drawer, LuCI flags): 46x26 pill
+   track, 20px round knob, 3px inset, solid grey off fill in both
+   themes. Only the on colour carries meaning (accent here, green
+   in the panel drawer, red for block-internet). */
 .cbi-checkbox { display: inline-flex; align-items: center; gap: 8px; }
 .cbi-checkbox > label:empty { display: none; }
 .cbi-checkbox > input[type="checkbox"] {
-	width: 42px;
-	height: 24px;
+	width: 46px;
+	height: 26px;
 	margin: 0;
 	border: 0;
-	border-radius: 8px;
-	background: var(--cb-border-strong);
+	border-radius: 999px;
+	background: #c3cad6;
 	box-shadow: none;
-	transition: background-color .22s var(--cb-ease);
+	transition: background-color .25s var(--cb-ease);
 }
 /* Keep the dark off-state fill from overriding the checked accent. */
-:root[data-darkmode="true"] .cbi-checkbox > input[type="checkbox"]:not(:checked) { background: rgba(255, 255, 255, .16); }
+:root[data-darkmode="true"] .cbi-checkbox > input[type="checkbox"]:not(:checked) { background: #454e5e; }
 .cbi-checkbox > input[type="checkbox"]::after {
 	content: "";
 	position: absolute;
-	top: 2px;
-	left: 2px;
+	top: 3px;
+	left: 3px;
 	width: 20px;
 	height: 20px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 50%;
 	background: #fff;
-	box-shadow: 0 1px 3px rgba(15, 23, 42, .25);
+	box-shadow: 0 1px 4px rgba(15, 23, 42, .3);
 	transform: none;
-	transition: transform .22s var(--cb-ease);
+	transition: transform .25s var(--cb-ease);
 }
 .cbi-checkbox > input[type="checkbox"]:checked { background: var(--cb-accent); }
-.cbi-checkbox > input[type="checkbox"]:checked::after { transform: translateX(18px); }
+.cbi-checkbox > input[type="checkbox"]:checked::after { transform: translateX(20px); }
 
 .cbi-radio { display: inline-flex; align-items: center; margin-right: 14px; cursor: pointer; gap: 2px; }
 
