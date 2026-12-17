@@ -846,8 +846,12 @@
 			   secure context the http LAN page does not have. */
 			const animate = prev !== null && prev !== next &&
 				!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+			/* data-appearance is the state marker (no CSS keys off
+			   it), so it lands synchronously; only the colours
+			   (data-darkmode) wait for the transition callback,
+			   which View Transitions runs a frame later. */
+			rootEl.setAttribute('data-appearance', v);
 			const flip = () => {
-				rootEl.setAttribute('data-appearance', v);
 				rootEl.setAttribute('data-darkmode', next);
 				const meta = document.querySelector('meta[name="theme-color"]');
 				if (meta) meta.setAttribute('content', dark ? '#000000' : '#f2f2f7');

@@ -431,6 +431,8 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 	   before data-darkmode flips, only on a real change after load */
 	assert.match(prismJs, /const animate = prev !== null && prev !== next &&[\s\S]{0,900}document\.startViewTransition\(flip\)[\s\S]{0,300}classList\.add\('cb-appearance-animating'\);\s*void rootEl\.offsetWidth;/,
 		'appearance fade arms before the mode flips, never on first paint');
+	assert.match(prismJs, /rootEl\.setAttribute\('data-appearance', v\);[\s\S]{0,400}document\.startViewTransition\(flip\)/,
+		'data-appearance lands synchronously, only colours wait for the transition');
 	assert.match(read('styles/02-base.css'),
 		/html\.cb-appearance-animating \*,[\s\S]{0,300}background-color \.5s ease[\s\S]{0,200}color \.5s ease/,
 		'day/night colours cross-fade over .5 s');
