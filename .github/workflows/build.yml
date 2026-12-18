@@ -81,7 +81,6 @@ jobs:
           name: installer
           path: |
             dist/prism-install.sh
-            dist/carbon-install.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -244,7 +243,7 @@ jobs:
         run: |
           mkdir -p assets
           cp artifacts/sdk-*/* assets/
-          cp keys/prism-apk.pem keys/carbon-apk.pem assets/
+          cp keys/prism-apk.pem assets/
           cp docs/apk-install.md assets/APK-INSTALL.md
           ls -la assets
 
@@ -282,7 +281,6 @@ jobs:
           sh scripts/build-installer.sh installer --apk "$apk" --ipk "$1" --index prism-empty.adb
           rm -f prism-empty.adb
           cp installer/prism-install.sh assets/prism-install.sh
-          cp installer/prism-install.sh assets/carbon-install.sh
           (cd assets && sha256sum ./* > SHA256SUMS)
 
       - name: Create GitHub release
