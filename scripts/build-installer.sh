@@ -92,7 +92,5 @@ sed "s/@VERSION@/$FULLVER/" "$ROOT/scripts/installer-head.sh" > "$TARGET"
 printf '__PRISM_PAYLOAD__\n' >> "$TARGET"
 cat "$WORK/payload.tar.gz" >> "$TARGET"
 chmod 0755 "$TARGET"
-# One-release alias under the pre-rename name.
-cp "$TARGET" "$OUT/carbon-install.sh"
 
 echo "Built $TARGET ($(du -k "$TARGET" | cut -f1) KB; ipk $ipk_version${APK:+, apk $apk_version})"
