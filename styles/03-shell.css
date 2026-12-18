@@ -1226,6 +1226,50 @@ html.cb-lang-switching .cb-nav-enter .cb-nav-item {
 .cb-toolbar > .cb-panel-settings-btn { order: 5; }
 .cb-toolbar > .cb-github { order: 6; }
 
+@media (min-width: 721px) and (max-width: 1240px) {
+	/* Tablet portrait (and narrow windows with the sidebar out):
+	 * burger + breadcrumb + the full control group need ~914px
+	 * at desktop spec, so on one row the breadcrumb — the only
+	 * shrinkable item — was crushed to a stub ("P."). Hsia's
+	 * fix, same as the phone toolbar: the language entry becomes
+	 * the small round 中/EN button instead of the wide flag
+	 * capsule, freeing ~140px so one row fits with the other
+	 * capsules near desktop spec (only mildly compacted). The
+	 * mini button already resolves its target at click time, so
+	 * it switches both ways without a reload. Labels stay full
+	 * (Chinese detailed, English Dashboard/Settings), the
+	 * breadcrumb hierarchy stays, and its current segment never
+	 * shrinks. Measured zh total ~716px: 768px portrait and the
+	 * 736px main column beside the expanded sidebar at 1024px
+	 * both fit; above 1240px the flag capsule returns. */
+	.cb-toolbar { gap: 8px; padding-left: 12px; padding-right: 16px; }
+	.cb-crumb-capsule { flex: none; }
+	.cb-title .cb-crumb-current { flex: none; }
+	.cb-merged-seg-btn { padding: 5px 12px; }
+	.cb-appearance .cb-seg-btn { min-width: 36px; padding: 0 8px; }
+	.cb-toolbar .cb-lang-flag, .cb-toolbar .cb-lang .cb-lb { display: none; }
+	.cb-toolbar .cb-lang-many { width: auto; }
+	.cb-toolbar .cb-lang .cb-mini {
+		position: static;
+		width: auto; height: 32px; padding: 0 12px;
+		border: 1px solid var(--cb-border); border-radius: 999px;
+		background: var(--cb-fill-2); color: var(--cb-text);
+		opacity: 1; visibility: visible; pointer-events: auto;
+		transform: none;
+	}
+}
+@media (min-width: 721px) and (max-width: 767px) {
+	/* narrowest tablet / split-view widths: one notch tighter so
+	 * the single row still fits at 721px */
+	.cb-toolbar { gap: 6px; }
+	.cb-crumb-capsule { padding: 3px; font-size: 12.5px; }
+	.cb-title .cb-crumb { padding-left: 8px; }
+	.cb-title .cb-crumb-current { padding: 4px 10px; }
+	.cb-merged-seg-btn { padding: 5px 10px; }
+	.cb-appearance .cb-seg-btn { min-width: 32px; padding: 0 6px; }
+	.cb-toolbar .cb-lang .cb-mini { padding: 0 10px; }
+}
+
 @media (max-width: 720px) {
 	/* Phone portrait cannot fit burger + breadcrumb + appearance +
 	 * language + Prism capsule + refresh + GitHub on one row (it

@@ -377,6 +377,23 @@ test('merged page: dashboard + theme settings switched by segmented capsule only
 		'phone capsule flexes so refresh and gear stay on row two');
 	assert.match(shellCss, /\.cb-toolbar > \.cb-title \{ flex: 1 1 0; min-width: 0; \}/,
 		'phone breadcrumb shrinks instead of wrapping GitHub');
+	/* tablet portrait: one compact row (Hsia rejected two rows) —
+	   tighter gaps/padding and narrower appearance/language
+	   segments so the breadcrumb is never crushed to a stub */
+	assert.doesNotMatch(shellCss, /@media \(min-width: 721px\) and \(max-width: 1240px\) \{[\s\S]{0,1600}flex-wrap: wrap/,
+		'tablet toolbar stays on one row, never wraps');
+	assert.match(shellCss, /@media \(min-width: 721px\) and \(max-width: 1240px\) \{[\s\S]{0,1400}\.cb-toolbar \{ gap: 8px; padding-left: 12px; padding-right: 16px; \}/,
+		'tablet toolbar compacts its gaps and padding mildly');
+	assert.match(shellCss, /@media \(min-width: 721px\) and \(max-width: 1240px\) \{[\s\S]{0,1800}\.cb-crumb-capsule \{ flex: none; \}[\s\S]{0,120}\.cb-title \.cb-crumb-current \{ flex: none; \}/,
+		'tablet breadcrumb capsule and current segment never shrink');
+	/* Hsia's phone-style fix: tablet language entry is the small
+	   round 中/EN button, not the wide flag capsule */
+	assert.match(shellCss, /@media \(min-width: 721px\) and \(max-width: 1240px\) \{[\s\S]{0,2400}\.cb-toolbar \.cb-lang-flag, \.cb-toolbar \.cb-lang \.cb-lb \{ display: none; \}[\s\S]{0,300}\.cb-toolbar \.cb-lang \.cb-mini \{/,
+		'tablet hides the flag capsule and shows the mini language button');
+	assert.match(shellCss, /@media \(min-width: 721px\) and \(max-width: 767px\) \{[\s\S]{0,700}\.cb-toolbar \{ gap: 6px; \}/,
+		'narrowest tablet widths compact one notch further');
+	assert.match(read('htdocs/luci-static/prism/prism.js'), /mini\.addEventListener\('click', \(\) => \{\s*\n\t			const target = ordered\.find\(\(o\) => o\.code !== currentValue\);/,
+		'mini language button resolves its target at click time (switches both ways)');
 	assert.match(read('htdocs/luci-static/prism/prism.js'),
 		/const ordered = options\.slice\(\)\.sort\([\s\S]{0,200}=== 'zh' \? 0 : 1/,
 		'flag capsule order is fixed: 中文 first, English second');
