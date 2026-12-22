@@ -8,9 +8,33 @@ msgid "%d / %d connected"
 msgstr "%d / %d 已連線"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "%d adjusted-workday quick check"
+msgstr "%d 調休速查"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%d cores"
 msgstr "%d 核心"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d days away"
+msgstr "%d天後"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d days in total"
+msgstr "共 %d 天"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d days off"
+msgstr "休 %d 天"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d days since the last holiday"
+msgstr "距上個假期已 %d 天"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d days total"
+msgstr "共 %d 天"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -52,6 +76,14 @@ msgid "%d s average"
 msgstr "近 %d 秒平均"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "%d weekend makeup workdays this year (click to view in the almanac)"
+msgstr "全年共 %d 個週末補班日（點擊可跳轉黃曆）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d: %d of %d groups passed"
+msgstr "%d 已過 %d/%d 組"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%dd %dh"
 msgstr "%d 天 %d 小時"
@@ -69,6 +101,26 @@ msgstr "剩餘光照 %dh %dm"
 msgid "%ds ago"
 msgstr "%d 秒前"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s %d · begins %s %s"
+msgstr "%s %d · 交節 %s %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s adjusted workday (%s) — view in the almanac"
+msgstr "%s調休上班（%s），點擊查看黃曆"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s animated scene (click to preview the next term)"
+msgstr "%s特色動態微景（點擊切換預覽下一個節氣）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s begins"
+msgstr "%s交節"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s day · %s (%s)"
+msgstr "%s日 · %s（%s）"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%s device"
 msgstr "%s 裝置"
@@ -79,8 +131,20 @@ msgid "%s left"
 msgstr "剩餘 %s"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "%s mansion (%s)"
+msgstr "%s（%s）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s · adjusted workday"
+msgstr "%s · 調休上班"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "%s · force %d"
 msgstr "%s %d 級"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s · public holiday"
+msgstr "%s · 法定休"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -99,6 +163,22 @@ msgstr "1 / 5 / 15 分鐘平均負載：%s · %s · %s"
 #: htdocs/luci-static/prism/prism.js
 msgid "1 / 5 / 15 min load: %s · %s · %s (%d cores)"
 msgstr "1 / 5 / 15 分鐘平均負載：%s · %s · %s（%d 核心 CPU）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "1 day away"
+msgstr "1天後"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "1 day in total"
+msgstr "共 1 天"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "1 day off"
+msgstr "休 1 天"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "1 day since the last holiday"
+msgstr "距上個假期已 1 天"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "1 min average"
@@ -149,6 +229,18 @@ msgid "Added"
 msgstr "已新增"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Adjusted workday"
+msgstr "調休"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Adjusted workday today · %s"
+msgstr "今日調休上班 · %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Adjusted workdays: %s"
+msgstr "需調休：%s"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "After sunset · %s of daylight"
 msgstr "已日落 · 日照 %s"
 
@@ -171,6 +263,14 @@ msgstr "全部"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "All clients"
 msgstr "全部用戶端"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Almanac do & avoid"
+msgstr "黃曆宜忌"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Almanac moved to %s (%s)"
+msgstr "已聯動黃曆至「%s」(%s)"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Another update operation is running."
@@ -211,8 +311,24 @@ msgid "Application traffic (DPI)"
 msgstr "應用層流量識別"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Approaching the first %d holiday"
+msgstr "臨近 %d 首場假期"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "apps"
 msgstr "應用"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "auspicious"
+msgstr "吉"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Auspicious directions"
+msgstr "吉神方位"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "auspicious Yellow Path"
+msgstr "黃道吉日"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Auto"
@@ -222,6 +338,10 @@ msgstr "自動"
 msgid "Automatic (by IP address)."
 msgstr "自動（依 IP 位址定位）。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Autumn"
+msgstr "秋"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Back"
 msgstr "返回"
@@ -230,13 +350,29 @@ msgstr "返回"
 msgid "Back to default city (Shenzhen)"
 msgstr "回到預設城市（深圳）"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Back to today (Beijing time)"
+msgstr "已回到今天（北京時間）"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Backup & Upgrade"
 msgstr "備份與升級"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Begins %s %s"
+msgstr "交節 %s %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "begins today"
+msgstr "交節"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Beijing"
 msgstr "北京市"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Beyond the %s official table"
+msgstr "超出 %s 放假表範圍"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Bing daily wallpaper"
@@ -249,6 +385,14 @@ msgstr "已啟用 Bing 每日桌布。"
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Bing wallpaper refreshed."
 msgstr "Bing 桌布已重新整理。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Black Path"
+msgstr "黑道"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Black Path day"
+msgstr "黑道日"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Block internet"
@@ -306,6 +450,10 @@ msgid "Checking for updates…"
 msgstr "正在檢查更新…"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "China (statutory)"
+msgstr "中國法定"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
 msgstr "輸入城市名稱（如：杭州 / Tokyo）"
 
@@ -321,6 +469,18 @@ msgstr "找不到該城市，請檢查名稱後重試；已保留原有天氣位
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "City shown in the login page weather bar. Leave empty to locate automatically by IP address; set a city if a proxy makes the automatic location wrong."
 msgstr "登入頁天氣列顯示的城市。留空則依 IP 位址自動定位；如果代理導致自動定位不準，請手動設定城市。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Clash & sha direction"
+msgstr "衝煞方位"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Clashes with %s"
+msgstr "衝%s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Clashes with %s (%s) · Sha to the %s"
+msgstr "衝%s(%s) · 煞%s"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Clear"
@@ -367,6 +527,18 @@ msgstr "收合側邊欄"
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse sub-items"
 msgstr "收起子項目"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Colours now follow the weather atmosphere"
+msgstr "已切換為全局同步天氣氛圍背景（三模組同色系）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Colours: follow weather"
+msgstr "配色：跟隨天氣氛圍"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Colours: seasonal / festive"
+msgstr "配色：四季 / 節慶主題"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Common"
@@ -443,6 +615,10 @@ msgstr "IP 定位失敗，已保留之前的天氣位置。"
 msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
 msgstr "城市查詢失敗，請檢查網路、DNS 和路由器時間；已保留原有天氣位置。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Counting from %s"
+msgstr "以 %s 計"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "CPU"
 msgstr "CPU"
@@ -454,6 +630,10 @@ msgstr "CPU 環"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Current city: %s (%s)"
 msgstr "目前城市：%s（%s）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Current hour"
+msgstr "當前時"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Current login background"
@@ -509,12 +689,48 @@ msgid "Dashboard"
 msgstr "儀表板"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Day %d of %d"
+msgstr "第 %d / %d 天"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "day of the holiday"
+msgstr "一天假期"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Day off"
+msgstr "休"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Day officer & star"
+msgstr "建除值神"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Day pillar"
+msgstr "日柱"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "day until the holiday"
+msgstr "天後放假"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Daylight & station details"
 msgstr "日照與氣象站詳情"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Daylight length"
 msgstr "白晝總時長"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "days to go"
+msgstr "天後"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "days until the holiday"
+msgstr "天後放假"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "days until work resumes"
+msgstr "天後收假"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/prism/settings.js
@@ -628,6 +844,14 @@ msgstr "東風"
 msgid "Early morning"
 msgstr "凌晨"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Ecliptic longitude %d° → %d°"
+msgstr "黃經 %d° → %d°"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Ended"
+msgstr "已結束"
+
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
 msgstr "請輸入 HTTPS 鏡像前綴，例如 https://mirror.example.com/（僅限字母、數字及 . _ ~ % + -）。"
@@ -678,6 +902,14 @@ msgid "Feels like %d°"
 msgstr "體感 %d°"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Fetal deity today"
+msgstr "今日胎神"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "First pentad"
+msgstr "一候"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Fog"
 msgstr "輕霧"
 
@@ -697,6 +929,10 @@ msgstr "可用"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Fri"
 msgstr "週五"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Full %d holiday table"
+msgstr "%d 年完整放假表"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Full width"
@@ -764,6 +1000,18 @@ msgstr "高負載"
 msgid "High %d° · Low %d°"
 msgstr "最高 %d° · 最低 %d°"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "holiday groups this year"
+msgstr "組全年假期"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Holiday overview"
+msgstr "節假日概覽"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Holiday progress: day %d of %d"
+msgstr "假期進度 %d/%d 天"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Home Wi-Fi"
 msgstr "家用無線"
@@ -771,6 +1019,10 @@ msgstr "家用無線"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Host hint"
 msgstr "主機提示"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "hour"
+msgstr "時"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Hourly"
@@ -784,6 +1036,14 @@ msgstr "相對濕度"
 msgid "Idle"
 msgstr "閒置"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "in %d days"
+msgstr "%d天後"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "in 1 day"
+msgstr "1天後"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "In Common"
 msgstr "已在「常用」中"
@@ -791,6 +1051,18 @@ msgstr "已在「常用」中"
 #: htdocs/luci-static/prism/prism.js
 msgid "In System"
 msgstr "已在「系統」中"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "inauspicious"
+msgstr "凶"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Incl. observed day"
+msgstr "含補假"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Independent theme colours (seasonal terms · festive holidays)"
+msgstr "已切換為獨立主題色（節氣四季漸變 · 節假日緋紅/青嵐）"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "inferred"
@@ -866,6 +1138,10 @@ msgstr "內容寬度設定無效。"
 msgid "Invalid dashboard layout."
 msgstr "儀表板版面設定無效。"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Invalid date"
+msgstr "日期無效"
+
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Invalid homepage setting."
 msgstr "首頁設定無效。"
@@ -912,12 +1188,20 @@ msgid "Language"
 msgstr "語言"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Last"
+msgstr "最後"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Late night"
 msgstr "深夜"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Latest stable version"
 msgstr "最新穩定版"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Leap %s"
+msgstr "閏%s"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Lease"
@@ -1015,6 +1299,14 @@ msgid "Loss"
 msgstr "遺失"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Lucky"
+msgstr "吉"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Lunar year %d"
+msgstr "農曆%d年"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "MAC address"
 msgstr "MAC 實體位址"
 
@@ -1064,12 +1356,20 @@ msgid "Midday"
 msgstr "中午"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Midday hour"
+msgstr "午時"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Moderate"
 msgstr "中等"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Mon"
 msgstr "週一"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Month pillar"
+msgstr "月柱"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Morning"
@@ -1122,8 +1422,36 @@ msgid "Network topology"
 msgstr "網路拓撲"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Next day"
+msgstr "後一天"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Next term: %s (%s %s)"
+msgstr "下個節氣：%s（%s %s）"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Next: %s · in %d days"
+msgstr "下一個：%s · %d天後"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Next: %s · in 1 day"
+msgstr "下一個：%s · 1天後"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Night"
 msgstr "夜間"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No %s holiday data for %d"
+msgstr "暫無 %s %d 年官方節假日數據"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No adjusted workday"
+msgstr "免調休"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No adjusted workday — uninterrupted break"
+msgstr "無需調休 · 連休無憂"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No application traffic source"
@@ -1185,6 +1513,14 @@ msgid "No matching pages."
 msgstr "沒有符合的頁面。"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "No official %s holiday data beyond %s; pick a date in %s for an exact countdown."
+msgstr "%s 官方節假日數據僅到 %s；選擇 %s 內的日期查看精確倒數計時。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No official holiday data for %d (%s). Available: %s."
+msgstr "無 %d 年（%s）官方節假日數據。可用範圍：%s。"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "No online devices in this group"
 msgstr "該分組暫無在線裝置"
 
@@ -1240,8 +1576,16 @@ msgid "Now"
 msgstr "現在"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "now"
+msgstr "當前"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "NW"
 msgstr "西北風"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Observed"
+msgstr "補"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1270,6 +1614,18 @@ msgstr "離線"
 #: htdocs/luci-static/prism/topology.js
 msgid "On"
 msgstr "已開啟"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "On holiday"
+msgstr "休假"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "On holiday now · day %d"
+msgstr "正在休假中 · 第 %d 天"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "On holiday: %s (day %d of %d)"
+msgstr "假期中：%s（第 %d/%d 天）"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1334,6 +1690,10 @@ msgid "Outbound"
 msgstr "出口"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Outside the %s data range"
+msgstr "超出 %s 數據範圍"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Overcast"
 msgstr "陰天多雲"
 
@@ -1362,6 +1722,10 @@ msgid "Peak"
 msgstr "峰值"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Pengzu's taboos"
+msgstr "彭祖百忌"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Per-application rate limit"
 msgstr "應用層速率限制"
 
@@ -1384,6 +1748,10 @@ msgid "Physical interfaces"
 msgstr "實體介面"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Pick any date"
+msgstr "點擊選擇任意日期"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Poor"
 msgstr "污染"
 
@@ -1396,6 +1764,14 @@ msgstr "PPPoE 撥號"
 #: htdocs/luci-static/prism/prism.js
 msgid "Preset"
 msgstr "版面預設"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Preview the next solar term"
+msgstr "點擊切換預覽下一個節氣"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Previous day"
+msgstr "前一天"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Printer"
@@ -1442,6 +1818,11 @@ msgid "Pro mode"
 msgstr "專業模式"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
+msgid "Public holidays & adjusted workdays"
+msgstr "法定節假日與調休"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "QoS is not connected yet"
 msgstr "QoS 尚未接入"
 
@@ -1476,6 +1857,10 @@ msgstr "立即重新整理"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Refresh weather"
 msgstr "重新整理實況天氣"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Regular day"
+msgstr "常規日"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
@@ -1595,6 +1980,14 @@ msgstr "搜尋用戶端"
 msgid "Search pages or plugins…"
 msgstr "搜尋頁面或外掛…"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Seasonal wellness"
+msgstr "物候養生"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Second pentad"
+msgstr "二候"
+
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Settings"
 msgstr "設定"
@@ -1606,6 +1999,10 @@ msgstr "上海市"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Shenzhen"
 msgstr "深圳市"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Show %s in the almanac above"
+msgstr "點擊跳轉上方黃曆至 %s"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Show all %d devices"
@@ -1649,6 +2046,14 @@ msgstr "開機以來"
 msgid "Singapore"
 msgstr "Singapore · 新加坡"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Singapore MOM %s"
+msgstr "新加坡人力部 MOM %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Singapore PH"
+msgstr "新加坡 PH"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Smart device"
 msgstr "智慧裝置"
@@ -1669,9 +2074,26 @@ msgstr "社交雲"
 msgid "Software"
 msgstr "套件"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Solar term preview: %s (%s · longitude %d°) · use Today to return"
+msgstr "節氣動畫預覽：%s（%s · 黃經 %d°）· 點右上角「今」返回今日"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
+msgid "Solar terms & Chinese almanac"
+msgstr "節氣與農曆黃曆"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Some observances: half day for International Women's Day / Youth Day / Army Day · 1 day for Children's Day"
+msgstr "部分公民紀念日：婦女節/青年節/建軍節半天 · 兒童節1天"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Speaker"
 msgstr "喇叭"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Spring"
+msgstr "春"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Standard"
@@ -1684,6 +2106,10 @@ msgstr "標準模式在各頁面維持一致的最大寬度（依螢幕尺寸為
 #: htdocs/luci-static/prism/prism.js
 msgid "Stat tiles"
 msgstr "指標磁貼"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "State Council General Office %s"
+msgstr "國務院辦公廳 %s"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1711,6 +2137,10 @@ msgstr "串流媒體"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Strong"
 msgstr "強"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Summer"
+msgstr "夏"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Sun"
@@ -1745,6 +2175,14 @@ msgstr "交換空間"
 msgid "Switch city or location mode"
 msgstr "點擊切換城市或定位模式"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Switched to China statutory holidays & adjusted workdays"
+msgstr "已切換為中國法定節假日與調休表"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Switched to Singapore public holidays (MOM)"
+msgstr "已切換為新加坡公共假期 (MOM)"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
 msgstr "系統"
@@ -1770,6 +2208,10 @@ msgstr "溫度單位"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Terminal details"
 msgstr "終端明細"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Terms of the year"
+msgstr "全年節氣"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Test NAT"
@@ -1820,6 +2262,10 @@ msgid "The uploaded file did not reach the router. Try again."
 msgstr "上傳的檔案沒有送達路由器，請再試一次。"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Third pentad"
+msgstr "三候"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "This router has no enabled Wi-Fi of its own: clients arriving over LAN may be wired or on a downstream AP, and the two cannot be told apart here."
 msgstr "本機未啟用自有 Wi-Fi：經 LAN 接入的設備可能是有線連接，也可能連在下級 AP 上，此處無法區分。"
 
@@ -1839,9 +2285,17 @@ msgstr "雷陣雨"
 msgid "Today"
 msgstr "今天"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "today"
+msgstr "今天"
+
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "今日 Bing 桌布：%s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Toggle colour scheme"
+msgstr "切換配色"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Token saved. Copy it into the AP script config."
@@ -1871,6 +2325,14 @@ msgstr "關閉"
 msgid "TV"
 msgstr "電視"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Twelve hours"
+msgstr "十二時辰"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Twenty-eight mansions"
+msgstr "二十八宿"
+
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Unable to access update state storage."
 msgstr "無法存取更新狀態目錄。"
@@ -1898,6 +2360,10 @@ msgid "Unknown device"
 msgstr "未知裝置"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Unlucky"
+msgstr "凶"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Unmanaged"
@@ -1910,6 +2376,10 @@ msgstr "不支援的檔案。請使用 PNG、JPEG、WebP 或 GIF 圖片。"
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image."
 msgstr "不支援的檔案。請使用 PNG、JPEG、WebP、GIF 或 SVG 圖片。"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Until the next holiday"
+msgstr "距下一個假期"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Update complete. Reload this page to use the new version."
@@ -1992,6 +2462,10 @@ msgstr "極強"
 msgid "Via %s"
 msgstr "經由 %s"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "View %s in the almanac"
+msgstr "聯動黃曆查看「%s」首日"
+
 #: htdocs/luci-static/prism/topology.js
 msgid "View devices"
 msgstr "查看裝置"
@@ -2025,6 +2499,10 @@ msgstr "外部 IPv6"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Weak"
 msgstr "弱"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Wealth %s · Joy %s · Fortune %s"
+msgstr "財神%s · 喜神%s · 福神%s"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -2085,6 +2563,10 @@ msgid "Wind"
 msgstr "風向風速"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Winter"
+msgstr "冬"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Wired"
 msgstr "有線"
@@ -2106,8 +2588,32 @@ msgid "Wireless clients"
 msgstr "無線終端"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Work"
+msgstr "班"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Work %s"
+msgstr "班 %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Working day today"
+msgstr "今日工作日"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Xiaomi smart home"
 msgstr "Xiaomi 智慧家庭"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "year"
+msgstr "年"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Year pillar"
+msgstr "年柱"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Yellow Path"
+msgstr "黃道"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "You are using the latest version."

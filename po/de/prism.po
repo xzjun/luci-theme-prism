@@ -8,9 +8,33 @@ msgid "%d / %d connected"
 msgstr "%d / %d verbunden"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "%d adjusted-workday quick check"
+msgstr "%d – Ausgleichsarbeit auf einen Blick"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%d cores"
 msgstr "%d Kerne"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d days away"
+msgstr "in %d Tagen"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d days in total"
+msgstr "insgesamt %d Tage"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d days off"
+msgstr "%d Tage frei"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d days since the last holiday"
+msgstr "%d Tage seit dem letzten Feiertag"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d days total"
+msgstr "insgesamt %d Tage"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
@@ -52,6 +76,14 @@ msgid "%d s average"
 msgstr "Durchschnitt über %d s"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "%d weekend makeup workdays this year (click to view in the almanac)"
+msgstr "%d Ausgleichsarbeitstage am Wochenende in diesem Jahr (klicken, um im Almanach anzusehen)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%d: %d of %d groups passed"
+msgstr "%d: %d von %d Blöcken vorbei"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 msgid "%dd %dh"
 msgstr "%d T. %d Std."
@@ -69,6 +101,26 @@ msgstr "Noch %dh %dm Tageslicht"
 msgid "%ds ago"
 msgstr "vor %d s"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s %d · begins %s %s"
+msgstr "%s %d · Beginn %s %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s adjusted workday (%s) — view in the almanac"
+msgstr "%s Ausgleichsarbeit (%s) — im Almanach ansehen"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s animated scene (click to preview the next term)"
+msgstr "Animierte Szene: %s (klicken für Vorschau des nächsten Solarterms)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s begins"
+msgstr "%s beginnt"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s day · %s (%s)"
+msgstr "%s-Tag · %s (%s)"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "%s device"
 msgstr "%s-Gerät"
@@ -79,8 +131,20 @@ msgid "%s left"
 msgstr "noch %s"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "%s mansion (%s)"
+msgstr "Mondhaus %s (%s)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s · adjusted workday"
+msgstr "%s · Ausgleichsarbeitstag"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "%s · force %d"
 msgstr "%s · Stärke %d"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "%s · public holiday"
+msgstr "%s · gesetzlicher Feiertag"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -99,6 +163,22 @@ msgstr "Last 1 / 5 / 15 Min.: %s · %s · %s"
 #: htdocs/luci-static/prism/prism.js
 msgid "1 / 5 / 15 min load: %s · %s · %s (%d cores)"
 msgstr "Last 1 / 5 / 15 Min.: %s · %s · %s (%d Kerne)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "1 day away"
+msgstr "in 1 Tag"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "1 day in total"
+msgstr "insgesamt 1 Tag"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "1 day off"
+msgstr "1 Tag frei"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "1 day since the last holiday"
+msgstr "1 Tag seit dem letzten Feiertag"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "1 min average"
@@ -149,6 +229,18 @@ msgid "Added"
 msgstr "Hinzugefügt"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Adjusted workday"
+msgstr "Ausgleichsarbeit"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Adjusted workday today · %s"
+msgstr "Heute Ausgleichsarbeitstag · %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Adjusted workdays: %s"
+msgstr "Ausgleichsarbeitstage: %s"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "After sunset · %s of daylight"
 msgstr "Nach Sonnenuntergang · %s Tageslicht"
 
@@ -171,6 +263,14 @@ msgstr "Alle"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "All clients"
 msgstr "Alle Clients"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Almanac do & avoid"
+msgstr "Almanach: Günstig & ungünstig"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Almanac moved to %s (%s)"
+msgstr "Almanach auf %s gestellt (%s)"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Another update operation is running."
@@ -211,8 +311,24 @@ msgid "Application traffic (DPI)"
 msgstr "Anwendungsverkehr (DPI)"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Approaching the first %d holiday"
+msgstr "Erster Feiertag %d naht"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "apps"
 msgstr "Apps"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "auspicious"
+msgstr "günstig"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Auspicious directions"
+msgstr "Günstige Richtungen"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "auspicious Yellow Path"
+msgstr "günstiger Huangdao (Gelber Weg)"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Auto"
@@ -222,6 +338,10 @@ msgstr "Automatisch"
 msgid "Automatic (by IP address)."
 msgstr "Automatisch (per IP-Adresse)."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Autumn"
+msgstr "Herbst"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Back"
 msgstr "Zurück"
@@ -230,13 +350,29 @@ msgstr "Zurück"
 msgid "Back to default city (Shenzhen)"
 msgstr "Zurück zur Standardstadt (Shenzhen)"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Back to today (Beijing time)"
+msgstr "Zurück zu heute (Pekinger Zeit)"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Backup & Upgrade"
 msgstr "Sicherung & Firmware"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Begins %s %s"
+msgstr "Beginn %s %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "begins today"
+msgstr "beginnt heute"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Beijing"
 msgstr "Peking"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Beyond the %s official table"
+msgstr "Über die offizielle Tabelle hinaus (%s)"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Bing daily wallpaper"
@@ -249,6 +385,14 @@ msgstr "Bing-Tageshintergrund aktiviert."
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Bing wallpaper refreshed."
 msgstr "Bing-Hintergrund aktualisiert."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Black Path"
+msgstr "Heidao (Schwarzer Weg)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Black Path day"
+msgstr "Heidao-Tag (Schwarzer Weg)"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Block internet"
@@ -306,6 +450,10 @@ msgid "Checking for updates…"
 msgstr "Suche nach Updates…"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "China (statutory)"
+msgstr "China (gesetzlich)"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "City name (e.g. Hangzhou / Tokyo)"
 msgstr "Stadtname (z. B. Hangzhou / Tokio)"
 
@@ -321,6 +469,18 @@ msgstr "Stadt nicht gefunden. Prüfen Sie den Namen und versuchen Sie es erneut;
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "City shown in the login page weather bar. Leave empty to locate automatically by IP address; set a city if a proxy makes the automatic location wrong."
 msgstr "Stadt in der Wetterleiste der Anmeldeseite. Leer lassen für automatische Ortung per IP-Adresse; eine Stadt eintragen, wenn ein Proxy die automatische Ortung verfälscht."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Clash & sha direction"
+msgstr "Konflikt & Sha-Richtung"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Clashes with %s"
+msgstr "Konflikt mit %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Clashes with %s (%s) · Sha to the %s"
+msgstr "Konflikt mit %s (%s) · Sha nach %s"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Clear"
@@ -367,6 +527,18 @@ msgstr "Seitenleiste einklappen"
 #: htdocs/luci-static/prism/prism.js
 msgid "Collapse sub-items"
 msgstr "Unterelemente einklappen"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Colours now follow the weather atmosphere"
+msgstr "Farben folgen jetzt der Wetterstimmung"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Colours: follow weather"
+msgstr "Farben: Wetter folgen"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Colours: seasonal / festive"
+msgstr "Farben: Jahreszeit / Fest"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Common"
@@ -443,6 +615,10 @@ msgstr "IP-Ortung fehlgeschlagen. Der bisherige Wetterstandort wurde behalten."
 msgid "Could not look up the city. Check internet access, DNS and router time; the previous weather location was kept."
 msgstr "Die Stadt konnte nicht nachgeschlagen werden. Prüfen Sie Internetzugang, DNS und Routerzeit; der bisherige Wetterstandort wurde behalten."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Counting from %s"
+msgstr "Ab %s gezählt"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "CPU"
 msgstr "CPU"
@@ -454,6 +630,10 @@ msgstr "CPU-Ring"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Current city: %s (%s)"
 msgstr "Aktuelle Stadt: %s (%s)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Current hour"
+msgstr "Aktuelle Stunde"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Current login background"
@@ -509,12 +689,48 @@ msgid "Dashboard"
 msgstr "Dashboard"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Day %d of %d"
+msgstr "Tag %d von %d"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "day of the holiday"
+msgstr "Urlaubstag"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Day off"
+msgstr "Frei"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Day officer & star"
+msgstr "Tagesbeamter & Stern (Jianchu)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Day pillar"
+msgstr "Tagessäule"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "day until the holiday"
+msgstr "Tag bis zum Feiertag"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Daylight & station details"
 msgstr "Tageslicht & Stationsdetails"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Daylight length"
 msgstr "Tageslichtdauer"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "days to go"
+msgstr "Tage noch"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "days until the holiday"
+msgstr "Tage bis zum Feiertag"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "days until work resumes"
+msgstr "Tage bis zur Arbeit"
 
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/resources/prism/settings.js
@@ -628,6 +844,14 @@ msgstr "Ostwind"
 msgid "Early morning"
 msgstr "Früher Morgen"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Ecliptic longitude %d° → %d°"
+msgstr "Ekliptikale Länge %d° → %d°"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Ended"
+msgstr "Beendet"
+
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Enter an HTTPS mirror prefix such as https://mirror.example.com/ (letters, digits and . _ ~ % + - only)."
 msgstr "Geben Sie ein HTTPS-Mirror-Präfix wie https://mirror.example.com/ ein (nur Buchstaben, Ziffern und . _ ~ % + -)."
@@ -678,6 +902,14 @@ msgid "Feels like %d°"
 msgstr "Gefühlt %d°"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Fetal deity today"
+msgstr "Fetusgottheit heute"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "First pentad"
+msgstr "1. Pentade"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Fog"
 msgstr "Nebel"
 
@@ -697,6 +929,10 @@ msgstr "Frei"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Fri"
 msgstr "Fr"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Full %d holiday table"
+msgstr "Feiertagstabelle %d"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Full width"
@@ -764,6 +1000,18 @@ msgstr "Hoch"
 msgid "High %d° · Low %d°"
 msgstr "Höchst %d° · Tiefst %d°"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "holiday groups this year"
+msgstr "Feiertagsblöcke in diesem Jahr"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Holiday overview"
+msgstr "Feiertagsübersicht"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Holiday progress: day %d of %d"
+msgstr "Feiertagsverlauf: Tag %d von %d"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Home Wi-Fi"
 msgstr "Heim-WLAN"
@@ -771,6 +1019,10 @@ msgstr "Heim-WLAN"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Host hint"
 msgstr "Host-Hinweis"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "hour"
+msgstr "Stunde"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Hourly"
@@ -784,6 +1036,14 @@ msgstr "Relative Luftfeuchtigkeit"
 msgid "Idle"
 msgstr "Inaktiv"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "in %d days"
+msgstr "in %d Tagen"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "in 1 day"
+msgstr "in 1 Tag"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "In Common"
 msgstr "In „Häufig“"
@@ -791,6 +1051,18 @@ msgstr "In „Häufig“"
 #: htdocs/luci-static/prism/prism.js
 msgid "In System"
 msgstr "In „System“"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "inauspicious"
+msgstr "ungünstig"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Incl. observed day"
+msgstr "Inkl. nachgeholtem Tag"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Independent theme colours (seasonal terms · festive holidays)"
+msgstr "Eigene Themenfarben (Solarterme · Feiertage)"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "inferred"
@@ -866,6 +1138,10 @@ msgstr "Ungültige Einstellung für die Inhaltsbreite."
 msgid "Invalid dashboard layout."
 msgstr "Ungültiges Dashboard-Layout."
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Invalid date"
+msgstr "Ungültiges Datum"
+
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Invalid homepage setting."
 msgstr "Ungültige Startseiteneinstellung."
@@ -912,12 +1188,20 @@ msgid "Language"
 msgstr "Sprache"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Last"
+msgstr "Letzter"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Late night"
 msgstr "Späte Nacht"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Latest stable version"
 msgstr "Neueste stabile Version"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Leap %s"
+msgstr "Schalt-%s"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Lease"
@@ -1015,6 +1299,14 @@ msgid "Loss"
 msgstr "Verlust"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Lucky"
+msgstr "Günstig"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Lunar year %d"
+msgstr "Mondjahr %d"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "MAC address"
 msgstr "MAC-Adresse"
 
@@ -1064,12 +1356,20 @@ msgid "Midday"
 msgstr "Mittag"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Midday hour"
+msgstr "Mittagsstunde"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Moderate"
 msgstr "Mäßig"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Mon"
 msgstr "Mo"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Month pillar"
+msgstr "Monatssäule"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Morning"
@@ -1122,8 +1422,36 @@ msgid "Network topology"
 msgstr "Netzwerktopologie"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Next day"
+msgstr "Nächster Tag"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Next term: %s (%s %s)"
+msgstr "Nächster Solarterm: %s (%s %s)"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Next: %s · in %d days"
+msgstr "Nächster: %s · in %d Tagen"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Next: %s · in 1 day"
+msgstr "Nächster: %s · in 1 Tag"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Night"
 msgstr "Nacht"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No %s holiday data for %d"
+msgstr "Keine Feiertagsdaten (%s) für %d"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No adjusted workday"
+msgstr "Keine Ausgleichsarbeit"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No adjusted workday — uninterrupted break"
+msgstr "Keine Ausgleichsarbeit — ununterbrochene Pause"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "No application traffic source"
@@ -1185,6 +1513,14 @@ msgid "No matching pages."
 msgstr "Keine passenden Seiten."
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "No official %s holiday data beyond %s; pick a date in %s for an exact countdown."
+msgstr "Keine offiziellen Feiertagsdaten (%s) über %s hinaus; wählen Sie ein Datum in %s für einen genauen Countdown."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "No official holiday data for %d (%s). Available: %s."
+msgstr "Keine offiziellen Feiertagsdaten für %d (%s). Verfügbar: %s."
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "No online devices in this group"
 msgstr "Keine Geräte in dieser Gruppe online"
 
@@ -1240,8 +1576,16 @@ msgid "Now"
 msgstr "Jetzt"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "now"
+msgstr "jetzt"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "NW"
 msgstr "Nordwestwind"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Observed"
+msgstr "Nachgeholt"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1270,6 +1614,18 @@ msgstr "Offline-Geräte"
 #: htdocs/luci-static/prism/topology.js
 msgid "On"
 msgstr "An"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "On holiday"
+msgstr "Feiertag"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "On holiday now · day %d"
+msgstr "Gerade Feiertag · Tag %d"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "On holiday: %s (day %d of %d)"
+msgstr "Feiertag läuft: %s (Tag %d von %d)"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1334,6 +1690,10 @@ msgid "Outbound"
 msgstr "Ausgang"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Outside the %s data range"
+msgstr "Außerhalb des Datenbereichs (%s)"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Overcast"
 msgstr "Bedeckt"
 
@@ -1362,6 +1722,10 @@ msgid "Peak"
 msgstr "Spitze"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Pengzu's taboos"
+msgstr "Tabus des Pengzu"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Per-application rate limit"
 msgstr "Ratenbegrenzung pro Anwendung"
 
@@ -1384,6 +1748,10 @@ msgid "Physical interfaces"
 msgstr "Physische Schnittstellen"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Pick any date"
+msgstr "Beliebiges Datum wählen"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Poor"
 msgstr "Schlecht"
 
@@ -1396,6 +1764,14 @@ msgstr "PPPoE"
 #: htdocs/luci-static/prism/prism.js
 msgid "Preset"
 msgstr "Vorlage"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Preview the next solar term"
+msgstr "Nächsten Solarterm vorschauen"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Previous day"
+msgstr "Vorheriger Tag"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Printer"
@@ -1442,6 +1818,11 @@ msgid "Pro mode"
 msgstr "Profi-Modus"
 
 #: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
+msgid "Public holidays & adjusted workdays"
+msgstr "Feiertage & Ausgleichsarbeitstage"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "QoS is not connected yet"
 msgstr "QoS ist noch nicht verbunden"
 
@@ -1476,6 +1857,10 @@ msgstr "Jetzt aktualisieren"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Refresh weather"
 msgstr "Wetter aktualisieren"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Regular day"
+msgstr "Normaler Tag"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Release metadata or package version is invalid. Nothing was installed."
@@ -1595,6 +1980,14 @@ msgstr "Clients suchen"
 msgid "Search pages or plugins…"
 msgstr "Seiten oder Plugins suchen…"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Seasonal wellness"
+msgstr "Saisonales Wohlbefinden"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Second pentad"
+msgstr "2. Pentade"
+
 #: htdocs/luci-static/resources/view/prism/dashboard.js
 msgid "Settings"
 msgstr "Einstellungen"
@@ -1606,6 +1999,10 @@ msgstr "Shanghai"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Shenzhen"
 msgstr "Shenzhen"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Show %s in the almanac above"
+msgstr "%s im Almanach oben zeigen"
 
 #: htdocs/luci-static/prism/prism.js
 msgid "Show all %d devices"
@@ -1649,6 +2046,14 @@ msgstr "Seit dem Start"
 msgid "Singapore"
 msgstr "Singapur"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Singapore MOM %s"
+msgstr "MOM Singapur %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Singapore PH"
+msgstr "Singapur-Feiertage"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Smart device"
 msgstr "Smart-Gerät"
@@ -1669,9 +2074,26 @@ msgstr "Sozial / Cloud"
 msgid "Software"
 msgstr "Software"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Solar term preview: %s (%s · longitude %d°) · use Today to return"
+msgstr "Solarterm-Vorschau: %s (%s · Länge %d°) · mit „Heute“ zurückkehren"
+
+#: htdocs/luci-static/prism/dashboard.js
+#: htdocs/luci-static/prism/prism.js
+msgid "Solar terms & Chinese almanac"
+msgstr "Solarterme & chinesischer Almanach"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Some observances: half day for International Women's Day / Youth Day / Army Day · 1 day for Children's Day"
+msgstr "Einige Gedenktage: halber Tag für Frauentag / Jugendtag / Tag der Armee · 1 Tag für Kindertag"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "Speaker"
 msgstr "Lautsprecher"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Spring"
+msgstr "Frühling"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Standard"
@@ -1684,6 +2106,10 @@ msgstr "Standard hält eine einheitliche maximale Breite über alle Seiten hinwe
 #: htdocs/luci-static/prism/prism.js
 msgid "Stat tiles"
 msgstr "Statuskacheln"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "State Council General Office %s"
+msgstr "Generalamt des Staatsrats %s"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -1711,6 +2137,10 @@ msgstr "Streaming-Medien"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Strong"
 msgstr "Stark"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Summer"
+msgstr "Sommer"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Sun"
@@ -1745,6 +2175,14 @@ msgstr "Swap"
 msgid "Switch city or location mode"
 msgstr "Stadt oder Ortungsmodus wechseln"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Switched to China statutory holidays & adjusted workdays"
+msgstr "Auf gesetzliche Feiertage & Ausgleichsarbeitstage Chinas umgestellt"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Switched to Singapore public holidays (MOM)"
+msgstr "Auf Feiertage Singapurs (MOM) umgestellt"
+
 #: htdocs/luci-static/prism/prism.js
 msgid "System"
 msgstr "System"
@@ -1770,6 +2208,10 @@ msgstr "Temperatureinheit"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Terminal details"
 msgstr "Terminaldetails"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Terms of the year"
+msgstr "Solarterme des Jahres"
 
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Test NAT"
@@ -1820,6 +2262,10 @@ msgid "The uploaded file did not reach the router. Try again."
 msgstr "Die hochgeladene Datei hat den Router nicht erreicht. Bitte erneut versuchen."
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Third pentad"
+msgstr "3. Pentade"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "This router has no enabled Wi-Fi of its own: clients arriving over LAN may be wired or on a downstream AP, and the two cannot be told apart here."
 msgstr "Dieser Router hat kein eigenes aktiviertes Wi-Fi: über LAN ankommende Clients können verkabelt oder an einem nachgelagerten AP sein; beides ist hier nicht unterscheidbar."
 
@@ -1839,9 +2285,17 @@ msgstr "Gewitter"
 msgid "Today"
 msgstr "Heute"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "today"
+msgstr "heute"
+
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Today's Bing wallpaper: %s"
 msgstr "Bing-Hintergrund von heute: %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Toggle colour scheme"
+msgstr "Farbschema wechseln"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Token saved. Copy it into the AP script config."
@@ -1871,6 +2325,14 @@ msgstr "Ausschalten"
 msgid "TV"
 msgstr "TV"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Twelve hours"
+msgstr "Zwölf Stunden"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Twenty-eight mansions"
+msgstr "28 Mondhäuser"
+
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Unable to access update state storage."
 msgstr "Auf den Update-Statusspeicher kann nicht zugegriffen werden."
@@ -1898,6 +2360,10 @@ msgid "Unknown device"
 msgstr "Unbekanntes Gerät"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Unlucky"
+msgstr "Ungünstig"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Unmanaged"
@@ -1910,6 +2376,10 @@ msgstr "Nicht unterstützte Datei. PNG-, JPEG-, WebP- oder GIF-Bild verwenden."
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Unsupported file. Use a PNG, JPEG, WebP, GIF or SVG image."
 msgstr "Nicht unterstützte Datei. Verwenden Sie ein PNG-, JPEG-, WebP-, GIF- oder SVG-Bild."
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Until the next holiday"
+msgstr "Bis zum nächsten Feiertag"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "Update complete. Reload this page to use the new version."
@@ -1992,6 +2462,10 @@ msgstr "Sehr stark"
 msgid "Via %s"
 msgstr "Über %s"
 
+#: htdocs/luci-static/prism/dashboard.js
+msgid "View %s in the almanac"
+msgstr "%s im Almanach ansehen"
+
 #: htdocs/luci-static/prism/topology.js
 msgid "View devices"
 msgstr "Geräte anzeigen"
@@ -2025,6 +2499,10 @@ msgstr "WAN-IPv6"
 #: htdocs/luci-static/prism/dashboard.js
 msgid "Weak"
 msgstr "Schwach"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Wealth %s · Joy %s · Fortune %s"
+msgstr "Reichtum %s · Freude %s · Glück %s"
 
 #: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/prism.js
@@ -2085,6 +2563,10 @@ msgid "Wind"
 msgstr "Wind"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Winter"
+msgstr "Winter"
+
+#: htdocs/luci-static/prism/dashboard.js
 #: htdocs/luci-static/prism/topology.js
 msgid "Wired"
 msgstr "Kabelgebunden"
@@ -2106,8 +2588,32 @@ msgid "Wireless clients"
 msgstr "WLAN-Clients"
 
 #: htdocs/luci-static/prism/dashboard.js
+msgid "Work"
+msgstr "Arbeit"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Work %s"
+msgstr "Arbeit %s"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Working day today"
+msgstr "Heute Arbeitstag"
+
+#: htdocs/luci-static/prism/dashboard.js
 msgid "Xiaomi smart home"
 msgstr "Xiaomi Smart Home"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "year"
+msgstr "Jahr"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Year pillar"
+msgstr "Jahressäule"
+
+#: htdocs/luci-static/prism/dashboard.js
+msgid "Yellow Path"
+msgstr "Huangdao (Gelber Weg)"
 
 #: htdocs/luci-static/resources/prism/settings.js
 msgid "You are using the latest version."

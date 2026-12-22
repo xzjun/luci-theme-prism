@@ -3638,6 +3638,8 @@
 		const modules = () => [
 			['hero', t('Router overview')],
 			['weather', t('Weather')],
+			['almanac', t('Solar terms & Chinese almanac')],
+			['holiday', t('Public holidays & adjusted workdays')],
 			['internet', t('Internet information')],
 			['topology', t('Network topology') + ' (LAN / Wi-Fi)'],
 			['traffic', t('Live Traffic') + ' (WAN / LAN)'],
@@ -3696,7 +3698,12 @@
 						out.push(entry(m.key, m.on !== false, m.items));
 					}
 				});
-				modules().forEach((m, idx) => { if (!seen[m[0]]) out.splice(Math.min(idx, out.length), 0, entry(m[0], true, null)); });
+				modules().forEach((m, idx) => {
+					if (seen[m[0]]) return;
+					const anchor = m[0] === 'almanac' ? 'weather' : m[0] === 'holiday' ? 'almanac' : null;
+					const at = anchor ? out.map(e => e.key).indexOf(anchor) : -1;
+					out.splice(at >= 0 ? at + 1 : Math.min(idx, out.length), 0, entry(m[0], true, null));
+				});
 				return out.some(m => m.on) ? out : defaults();
 			}
 			catch (e) { return defaults(); }

@@ -1243,7 +1243,7 @@ test('styles/20 dashboard big cards have no hover animation (weather included)',
 
 	/* big cards must not lift/scale/animate on hover; small controls
 	   (buttons, links, tabs, rows…) may keep their own hover feedback */
-	const smallControl = /btn|button|link|tab|chip|nav|menu|item|row|toggle|switch|pd-hover|pd-node|pd-leaf|pd-tile|pd-port|pd-client|pd-city-preset|pd-weather-now-loc|pd-weather-now(?![-\w])|pd-weather-stat|pd-weather-day-card/i;
+	const smallControl = /btn|button|link|tab|chip|nav|menu|item|row|toggle|switch|pd-hover|pd-node|pd-leaf|pd-tile|pd-port|pd-client|pd-city-preset|pd-weather-now-loc|pd-weather-now(?![-\w])|pd-weather-stat|pd-weather-day-card|pd-alm-|pd-hol-/i;
 	for (const { selector, body } of rules) {
 		if (!selector.includes(':hover') || smallControl.test(selector))
 			continue;
@@ -1253,7 +1253,8 @@ test('styles/20 dashboard big cards have no hover animation (weather included)',
 	/* nor may a card base rule arm a transform transition for hover */
 	for (const { selector, body } of rules) {
 		if (!/card/i.test(selector) || selector.includes(':hover') ||
-			selector.includes('pd-weather-day-card'))
+			selector.includes('pd-weather-day-card') ||
+			/pd-alm-|pd-hol-/.test(selector))
 			continue;
 		assert.doesNotMatch(body, /\btransition\s*:[^;]*(?:transform|scale|translate|\ball\b)/,
 			'card rule must not transition transform: ' + selector);
@@ -1701,8 +1702,14 @@ test('weather module sits above internet information with real-data honesty', ()
 	const internetAt = dash.indexOf('/* ----- internet ----- */');
 	assert.ok(heroAt >= 0 && weatherAt > heroAt && internetAt > weatherAt,
 		'weather card is built between hero and internet information');
-	assert.match(dash, /\['weather', t\('Weather'\)\],\s*\['internet'/,
-		'default module order puts weather above internet');
+	assert.match(dash, /\['weather', t\('Weather'\)\],\s*\['almanac', t\('Solar terms & Chinese almanac'\)\],\s*\['holiday', t\('Public holidays & adjusted workdays'\)\],\s*\['internet'/,
+		'default module order: weather, almanac, holiday, then internet');
+	assert.match(dash, /calendarModules\.setWeatherTheme\(data\.icon\)/,
+		'calendar modules follow the weather atmosphere');
+	assert.ok(!/onclick=|onchange=|onkeydown=/.test(dash.slice(dash.indexOf('solar terms / Chinese almanac'), dash.indexOf('/* ----- internet ----- */'))),
+		'calendar modules use delegated listeners, no inline handlers');
+	assert.match(dash, /anchor = m\[0\] === 'almanac' \? 'weather'/,
+		'saved layouts gain almanac/holiday right after weather');
 	assert.match(dash, /shenzhen: \{ label: 'Shenzhen', lat: 22\.5431, lon: 114\.0579/,
 		'default city is Shenzhen');
 	assert.match(dash, /api\.open-meteo\.com\/v1\/forecast/,

@@ -19,8 +19,8 @@ LUCI_TITLE:=Prism Theme (Apple-style, beginner friendly)
 LUCI_DEPENDS:=+luci-base +curl +ca-bundle +flock +jsonfilter
 LUCI_PKGARCH:=all
 
-PKG_VERSION:=1.5.0
-PKG_RELEASE:=3
+PKG_VERSION:=1.5.1
+PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 
 # Keep modern CSS/JS intact (csstidy/jsmin do not understand

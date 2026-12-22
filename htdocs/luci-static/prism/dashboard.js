@@ -2680,6 +2680,2552 @@
 		var weatherBody = h('div', { class: 'pd-weather-body' });
 		weatherCard.body.appendChild(weatherBody);
 		root.appendChild(weatherCard.el);
+		/* ----- solar terms / Chinese almanac + public holidays -----
+		 * Paste inside mount(), after the weather card (uses the mount
+		 * scope helpers h/card/badge/icon/t/setChildren and toast).
+		 * No globals are created and no inline handlers are used:
+		 * every control carries data-action and the two card elements
+		 * delegate click/change/keydown.
+		 *
+		 * Usage:
+		 *   var calendarModules = buildCalendarModules();
+		 *   root.appendChild(calendarModules.almanacEl);
+		 *   root.appendChild(calendarModules.holidayEl);
+		 *   // from paintWeather(), when the weather theme changes:
+		 *   calendarModules.setWeatherTheme(theme);
+		 *   // language switch is handled internally via the
+		 *   // prism:languagechange event; repaint() is also exposed
+		 *   // for manual refresh. The 2s poll must NOT call repaint().
+		 *   // calendarModules.getDayStatus(y, m, d) mirrors the
+		 *   // reference holiday lookup for forecast badges.
+		 * buildAlmanacCard()/buildHolidayCard() are convenience
+		 * wrappers over one shared buildCalendarModules() instance.
+		 *
+		 * State (selectedYmd, activeTab, region, year, themeMode,
+		 * weatherTheme) lives in this closure; repaint() only rebuilds
+		 * the card bodies and header badges, so state survives it.
+		 * Only themeMode ('sync' follow weather / 'independent') is
+		 * persisted, in localStorage prism.dashboard.calendar.v1.
+		 * All rendered strings are local constants or algorithm
+		 * output (no user input is interpolated into HTML); the one
+		 * innerHTML use is the solar-term SVG artwork built from the
+		 * fixed scene table plus validated numbers. The date input
+		 * value is strictly validated (shape, 1950-2099 range and a
+		 * JDN round-trip) before it can move the selected date. */
+		var calModulesShared = null;
+		var calModuleSeq = 0;
+
+		function buildCalendarModules() {
+			calModuleSeq += 1;
+			var calSeq = calModuleSeq;
+			var calToast = (typeof toast === 'function') ? toast : function () {};
+			var CAL_PREFS_KEY = 'prism.dashboard.calendar.v1';
+			var CAL_WEATHER_THEMES = ['sunny', 'partly-cloudy', 'cloudy',
+				'fog', 'rain', 'thunder', 'snow', 'night'];
+			var state = {
+				selectedYmd: null, activeTab: 'yiji',
+				region: 'CN', year: null, userPinnedYear: false,
+				themeMode: 'sync', weatherTheme: 'partly-cloudy',
+				termCache: {}, destroyed: false
+			};
+			(function loadCalPrefs() {
+				try {
+					var raw = window.localStorage &&
+						window.localStorage.getItem(CAL_PREFS_KEY);
+					var p = raw ? JSON.parse(raw) : null;
+					if (p && (p.themeMode === 'sync' ||
+							p.themeMode === 'independent'))
+						state.themeMode = p.themeMode;
+				} catch (e) { /* private mode: default stands */ }
+			})();
+			function saveCalPrefs() {
+				try {
+					if (window.localStorage)
+						window.localStorage.setItem(CAL_PREFS_KEY,
+							JSON.stringify({ themeMode: state.themeMode }));
+				} catch (e) { /* ignore */ }
+			}
+			/* Chinese proper nouns in a Chinese UI; pinyin/English in
+			 * any other UI. Carbon.lang is 'zh' or 'en'; with no
+			 * Carbon (preview) the Chinese terms stand, matching the
+			 * reference screenshots. */
+			function calIsZh() {
+				var lang = window.Carbon && window.Carbon.lang;
+				return !lang || String(lang).indexOf('zh') === 0;
+			}
+			function calPad2(n) { return (n < 10 ? '0' : '') + n; }
+			function calYmdStr(ymd) {
+				return ymd.y + '-' + calPad2(ymd.m) + '-' + calPad2(ymd.d);
+			}
+
+			/* ===== almanac data (verbatim from the reference) ===== */
+			var CAL_STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+			var CAL_BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+			var CAL_ZODIACS = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
+			var CAL_WEEK_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+			var CAL_WEEK_FULL = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+			var CAL_NAYIN = [
+				'海中金', '炉中火', '大林木', '路旁土', '剑锋金', '山头火',
+				'涧下水', '城头土', '白蜡金', '杨柳木', '泉中水', '屋上土',
+				'霹雳火', '松柏木', '长流水', '沙中金', '山下火', '平地木',
+				'壁上土', '金箔金', '覆灯火', '天河水', '大驿土', '钗钏金',
+				'桑柘木', '大溪水', '沙中土', '天上火', '石榴木', '大海水'
+			];
+			var CAL_JIANCHU = ['建', '除', '满', '平', '定', '执', '破', '危', '成', '收', '开', '闭'];
+			var CAL_TWELVE_STARS = [
+				{ name: '青龙', good: true }, { name: '明堂', good: true },
+				{ name: '天刑', good: false }, { name: '朱雀', good: false },
+				{ name: '金匮', good: true }, { name: '天德', good: true },
+				{ name: '白虎', good: false }, { name: '玉堂', good: true },
+				{ name: '天牢', good: false }, { name: '玄武', good: false },
+				{ name: '司命', good: true }, { name: '勾陈', good: false }
+			];
+			var CAL_MANSIONS = [
+				{ n: '角木蛟', j: 1 }, { n: '亢金龙', j: 0 }, { n: '氐土貉', j: 0 }, { n: '房日兔', j: 1 },
+				{ n: '心月狐', j: 0 }, { n: '尾火虎', j: 1 }, { n: '箕水豹', j: 1 }, { n: '斗木獬', j: 1 },
+				{ n: '牛金牛', j: 0 }, { n: '女土蝠', j: 0 }, { n: '虚日鼠', j: 0 }, { n: '危月燕', j: 0 },
+				{ n: '室火猪', j: 1 }, { n: '壁水獝', j: 1 }, { n: '奎木狼', j: 0 }, { n: '娄金狗', j: 1 },
+				{ n: '胃土雉', j: 1 }, { n: '昴日鸡', j: 0 }, { n: '毕月乌', j: 1 }, { n: '觜火猴', j: 0 },
+				{ n: '参水猿', j: 1 }, { n: '井木犴', j: 1 }, { n: '鬼金羊', j: 0 }, { n: '柳土獐', j: 0 },
+				{ n: '星日马', j: 0 }, { n: '张月鹿', j: 1 }, { n: '翼火蛇', j: 0 }, { n: '轸水蚓', j: 1 }
+			];
+			var CAL_TAISHEN = [
+				'占门碓 外东南', '碓磨厕 外东南', '厨灶炉 外正南', '仓库门 外正南', '房床栖 外正南', '占门床 外正南',
+				'占碓磨 外正南', '厨灶厕 外西南', '仓库炉 外西南', '房床门 外西南', '占门栖 外西南', '碓磨床 外西南',
+				'厨灶碓 外西南', '仓库厕 外正西', '房床炉 外正西', '占门门 外正西', '碓磨栖 外正西', '厨灶床 外正西',
+				'仓库碓 外西北', '房床厕 外西北', '占门炉 外西北', '碓磨门 外西北', '厨灶栖 外西北', '仓库床 外西北',
+				'房床碓 外正北', '占门厕 外正北', '碓磨炉 外正北', '厨灶门 外正北', '仓库栖 外正北', '房床床 房内北',
+				'占门碓 房内北', '碓磨厕 房内北', '厨灶炉 房内北', '仓库门 房内北', '房床栖 房内中', '占门床 房内中',
+				'占碓磨 房内南', '厨灶厕 房内南', '仓库炉 房内南', '房床门 房内南', '占门栖 房内南', '碓磨床 房内南',
+				'厨灶碓 房内东', '仓库厕 房内东', '房床炉 房内东', '占门门 房内东', '碓磨栖 房内东', '厨灶床 房内东',
+				'仓库碓 房内东', '房床厕 房内东', '占门炉 房内中', '碓磨门 外东北', '厨灶栖 外东北', '仓库床 外东北',
+				'房床碓 外东北', '占门厕 外东北', '碓磨炉 外东北', '厨灶门 外东北', '仓库栖 外东北', '房床床 外东北'
+			];
+			var CAL_PENGZU_STEM = [
+				'甲不开仓财物耗散', '乙不栽植千株不长', '丙不修灶必见灾殃', '丁不剃头头必生疮', '戊不受田田主不祥',
+				'己不破券二比并亡', '庚不经络织机虚张', '辛不合酱主人不尝', '壬不泱水更难提防', '癸不词讼理弱敌强'
+			];
+			var CAL_PENGZU_BRANCH = [
+				'子不问卜自惹祸殃', '丑不冠带主不还乡', '寅不祭祀神鬼不尝', '卯不穿井水泉不香', '辰不哭泣必主重丧', '巳不远行财物伏藏',
+				'午不苫盖屋主更张', '未不服药毒气入肠', '申不安床鬼祟入房', '酉不会客醉坐颠狂', '戌不吃犬作怪上床', '亥不嫁娶不利新郎'
+			];
+			var CAL_DIR_MAP = [
+				{ xi: '东北', fu: '正北', cai: '东北' }, { xi: '西北', fu: '西南', cai: '正东' },
+				{ xi: '西南', fu: '西北', cai: '西南' }, { xi: '正南', fu: '正西', cai: '正南' },
+				{ xi: '东南', fu: '东北', cai: '正北' }, { xi: '东北', fu: '正北', cai: '正北' },
+				{ xi: '西北', fu: '西南', cai: '正东' }, { xi: '西南', fu: '西北', cai: '正西' },
+				{ xi: '正南', fu: '东南', cai: '正南' }, { xi: '东南', fu: '正北', cai: '正北' }
+			];
+			var CAL_YIJI_MAP = {
+				'建': { yi: ['祭祀', '祈福', '求嗣', '斋醮', '纳采', '订盟', '裁衣', '冠笄', '赴任', '出行'], ji: ['动土', '开仓', '掘井', '嫁娶', '破土', '安葬'] },
+				'除': { yi: ['祭祀', '祈福', '解除', '沐浴', '扫舍', '治病', '求医', '坏垣', '修饰垣墙'], ji: ['嫁娶', '开市', '交易', '立券', '出行', '赴任', '移徙'] },
+				'满': { yi: ['纳采', '订盟', '开市', '交易', '立券', '出行', '会亲友', '安机械', '竖柱', '上梁', '安床', '安门', '解除', '安葬'], ji: ['嫁娶', '动土', '破土', '祈福', '出火', '入宅'] },
+				'平': { yi: ['祭祀', '修饰垣墙', '平治道涂', '扫舍', '沐浴', '结网', '塞穴'], ji: ['嫁娶', '移徙', '入宅', '开市', '交易', '破土', '安葬', '出行'] },
+				'定': { yi: ['祭祀', '祈福', '纳采', '订盟', '嫁娶', '冠笄', '入学', '裁衣', '会亲友', '移徙', '入宅', '交易', '立券'], ji: ['词讼', '出行', '动土', '破土', '栽种', '掘井'] },
+				'执': { yi: ['祭祀', '祈福', '求嗣', '捕捉', '畋猎', '结网', '纳采', '订盟', '解除', '立券'], ji: ['开市', '交易', '移徙', '入宅', '出行', '开仓', '出货财'] },
+				'破': { yi: ['破屋', '坏垣', '治病', '求医', '解除', '扫舍'], ji: ['嫁娶', '开市', '交易', '移徙', '入宅', '祈福', '出行', '动土', '诸事不宜'] },
+				'危': { yi: ['祭祀', '祈福', '安床', '解除', '纳采', '订盟', '修造', '竖柱', '上梁'], ji: ['登高', '乘船', '出行', '嫁娶', '破土', '掘井', '栽种'] },
+				'成': { yi: ['祭祀', '祈福', '纳采', '订盟', '嫁娶', '开市', '交易', '立券', '移徙', '入宅', '出行', '赴任', '入学', '修造', '安床', '安葬'], ji: ['词讼', '争执'] },
+				'收': { yi: ['纳财', '纳畜', '开市', '交易', '立券', '祭祀', '祈福', '捕捉', '栽种', '塞穴'], ji: ['安葬', '破土', '启钻', '开仓', '出火', '嫁娶', '出行'] },
+				'开': { yi: ['祭祀', '祈福', '求嗣', '纳采', '订盟', '嫁娶', '开市', '交易', '立券', '移徙', '入宅', '出行', '赴任', '修造', '动土', '栽种'], ji: ['安葬', '破土', '启钻', '伐木', '针灸'] },
+				'闭': { yi: ['祭祀', '补垣', '塞穴', '结网', '筑堤', '扫舍', '沐浴'], ji: ['开市', '交易', '嫁娶', '出行', '移徙', '入宅', '破土', '针灸'] }
+			};
+			var CAL_HOUR_RANGES = [
+				'23-01', '01-03', '03-05', '05-07', '07-09', '09-11',
+				'11-13', '13-15', '15-17', '17-19', '19-21', '21-23'
+			];
+			var CAL_SOLAR_TERMS = [
+				{ name: '小寒', lon: 285, m: 1, d: 5, season: 'winter', sLabel: '冬', pentads: ['雁北乡', '鹊始巢', '雉始雊'], tip: '防风御寒护头足，宜食温热药膳粥品' },
+				{ name: '大寒', lon: 300, m: 1, d: 20, season: 'winter', sLabel: '冬', pentads: ['鸡始乳', '征鸟厉疾', '水泽腹坚'], tip: '岁末极寒时节，早睡晚起养藏精气' },
+				{ name: '立春', lon: 315, m: 2, d: 4, season: 'spring', sLabel: '春', pentads: ['东风解冻', '蛰虫始振', '鱼陟负冰'], tip: '阳气初升宜春捂，少酸多甘疏肝气' },
+				{ name: '雨水', lon: 330, m: 2, d: 19, season: 'spring', sLabel: '春', pentads: ['獭祭鱼', '鸿雁来', '草木萌动'], tip: '春雨渐润重祛湿，清淡饮食护脾胃' },
+				{ name: '惊蛰', lon: 345, m: 3, d: 5, season: 'spring', sLabel: '春', pentads: ['桃始华', '仓庚鸣', '鹰化为鸠'], tip: '春雷启蛰多伸展，宜吃梨润肺防春燥' },
+				{ name: '春分', lon: 0, m: 3, d: 20, season: 'spring', sLabel: '春', pentads: ['玄鸟至', '雷乃发声', '始电'], tip: '昼夜均分重平衡，起居调和莫过劳' },
+				{ name: '清明', lon: 15, m: 4, d: 5, season: 'spring', sLabel: '春', pentads: ['桐始华', '田鼠化为鴽', '虹始见'], tip: '踏青舒怀畅情志，少发补虚调肝阳' },
+				{ name: '谷雨', lon: 30, m: 4, d: 20, season: 'spring', sLabel: '春', pentads: ['萍始生', '鸣鸠拂其羽', '戴胜降于桑'], tip: '暮春湿重宜健脾，适量饮茶助清泄' },
+				{ name: '立夏', lon: 45, m: 5, d: 5, season: 'summer', sLabel: '夏', pentads: ['蝼蝈鸣', '蚯蚓出', '王瓜生'], tip: '万物繁秀宜养心，午间小憩补精神' },
+				{ name: '小满', lon: 60, m: 5, d: 21, season: 'summer', sLabel: '夏', pentads: ['苦菜秀', '靡草死', '麦秋至'], tip: '湿热初显忌生冷，多食苦味清心火' },
+				{ name: '芒种', lon: 75, m: 6, d: 6, season: 'summer', sLabel: '夏', pentads: ['螳螂生', '鵙始鸣', '反舌无声'], tip: '暑湿渐盛勤补水，晚睡早起适度出汗' },
+				{ name: '夏至', lon: 90, m: 6, d: 21, season: 'summer', sLabel: '夏', pentads: ['鹿角解', '蜩始鸣', '半夏生'], tip: '白昼最长阳极盛，清淡饮食避暑气' },
+				{ name: '小暑', lon: 105, m: 7, d: 7, season: 'summer', sLabel: '夏', pentads: ['温风至', '蟋蟀居宇', '鹰始挚'], tip: '伏天将至护脾胃，莫贪冷饮护阳气' },
+				{ name: '大暑', lon: 120, m: 7, d: 23, season: 'summer', sLabel: '夏', pentads: ['腐草为萤', '土润溽暑', '大雨时行'], tip: '暑湿交蒸重防暑，静心养神多饮汤' },
+				{ name: '立秋', lon: 135, m: 8, d: 7, season: 'autumn', sLabel: '秋', pentads: ['凉风至', '白露生', '寒蝉鸣'], tip: '早晚转凉仍防燥，收敛神气早入眠' },
+				{ name: '处暑', lon: 150, m: 8, d: 23, season: 'autumn', sLabel: '秋', pentads: ['鹰乃祭鸟', '天地始肃', '禾乃登'], tip: '暑退秋爽防秋乏，滋阴润肺多食果蔬' },
+				{ name: '白露', lon: 165, m: 9, d: 7, season: 'autumn', sLabel: '秋', pentads: ['鸿雁来', '玄鸟归', '群鸟养羞'], tip: '露凝寒生护脐腹，增酸减辛防秋凉' },
+				{ name: '秋分', lon: 180, m: 9, d: 23, season: 'autumn', sLabel: '秋', pentads: ['雷始收声', '蛰虫坯户', '水始涸'], tip: '阴阳相半宜温润，常备银耳百合润燥' },
+				{ name: '寒露', lon: 195, m: 10, d: 8, season: 'autumn', sLabel: '秋', pentads: ['鸿雁来宾', '雀入大水为蛤', '菊有黄华'], tip: '寒露脚不露，温水泡脚助安眠' },
+				{ name: '霜降', lon: 210, m: 10, d: 23, season: 'autumn', sLabel: '秋', pentads: ['豺乃祭兽', '草木黄落', '蛰虫咸俯'], tip: '深秋平补护脾胃，防风保暖备冬衣' },
+				{ name: '立冬', lon: 225, m: 11, d: 7, season: 'winter', sLabel: '冬', pentads: ['水始冰', '地始冻', '雉入大水为蜃'], tip: '万物潜藏宜静养，温补益肾避风寒' },
+				{ name: '小雪', lon: 240, m: 11, d: 22, season: 'winter', sLabel: '冬', pentads: ['虹藏不见', '天气上升', '闭塞而成冬'], tip: '气温骤降护颈背，适度晒背补阳气' },
+				{ name: '大雪', lon: 255, m: 12, d: 7, season: 'winter', sLabel: '冬', pentads: ['鹖鴠不鸣', '虎始交', '荔挺出'], tip: '仲冬进补正当时，温补助阳防寒护足' },
+				{ name: '冬至', lon: 270, m: 12, d: 21, season: 'winter', sLabel: '冬', pentads: ['蚯蚓结', '麋角解', '水泉动'], tip: '一阳来复入数九，固本培元慎避大寒' }
+			];
+
+			/* English proper-noun tables, index-aligned with the
+			 * Chinese tables above. Yi/ji chips show English only
+			 * (Chinese kept in the title attribute) so the tag rows
+			 * do not overflow; solar terms use the full English name
+			 * in headlines/badges and the short form in the 24-term
+			 * grid. */
+			var CAL_STEM_PY = ['Jia', 'Yi', 'Bing', 'Ding', 'Wu', 'Ji',
+				'Geng', 'Xin', 'Ren', 'Gui'];
+			var CAL_BRANCH_PY = ['Zi', 'Chou', 'Yin', 'Mao', 'Chen', 'Si',
+				'Wu', 'Wei', 'Shen', 'You', 'Xu', 'Hai'];
+			var CAL_ZODIAC_EN = ['Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon',
+				'Snake', 'Horse', 'Goat', 'Monkey', 'Rooster', 'Dog', 'Pig'];
+			var CAL_MONTH_EN = ['January', 'February', 'March', 'April',
+				'May', 'June', 'July', 'August', 'September', 'October',
+				'November', 'December'];
+			var CAL_WEEK_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday',
+				'Thursday', 'Friday', 'Saturday'];
+			var CAL_WEEK_EN_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu',
+				'Fri', 'Sat'];
+			var CAL_SIGN_EN = ['Capricorn', 'Aquarius', 'Pisces', 'Aries',
+				'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra',
+				'Scorpio', 'Sagittarius', 'Capricorn'];
+			var CAL_NAYIN_EN = [
+				'Metal in the Sea', 'Fire in the Furnace',
+				'Wood of the Great Forest', 'Earth by the Roadside',
+				"Metal of the Sword's Edge", 'Fire atop the Mountain',
+				'Water in the Stream', 'Earth atop the City Wall',
+				'White Wax Metal', 'Willow Wood', 'Water in the Spring',
+				'Earth on the Roof', 'Thunderbolt Fire',
+				'Pine and Cypress Wood', 'Long-flowing Water',
+				'Metal in the Sand', 'Fire at the Foot of the Mountain',
+				'Wood on the Plain', 'Earth on the Wall',
+				'Gold Foil Metal', 'Fire of the Covered Lamp',
+				'Water of the Milky Way',
+				'Earth of the Great Post Road',
+				'Hairpin and Bracelet Metal', 'Mulberry Wood',
+				'Water of the Great Stream', 'Earth in the Sand',
+				'Fire in the Sky', 'Pomegranate Wood',
+				'Water of the Great Sea'];
+			var CAL_JIANCHU_PY = ['Jian', 'Chu', 'Man', 'Ping', 'Ding',
+				'Zhi', 'Po', 'Wei', 'Cheng', 'Shou', 'Kai', 'Bi'];
+			var CAL_STAR_PY = ['Qinglong', 'Mingtang', 'Tianxing',
+				'Zhuque', 'Jinkui', 'Tiande', 'Baihu', 'Yutang',
+				'Tianlao', 'Xuanwu', 'Siming', 'Gouchen'];
+			var CAL_MANSION_PY = [
+				'Jiao Mu Jiao', 'Kang Jin Long', 'Di Tu He', 'Fang Ri Tu',
+				'Xin Yue Hu', 'Wei Huo Hu', 'Ji Shui Bao', 'Dou Mu Xie',
+				'Niu Jin Niu', 'Nu Tu Fu', 'Xu Ri Shu', 'Wei Yue Yan',
+				'Shi Huo Zhu', 'Bi Shui Yu', 'Kui Mu Lang', 'Lou Jin Gou',
+				'Wei Tu Zhi', 'Mao Ri Ji', 'Bi Yue Wu', 'Zi Huo Hou',
+				'Shen Shui Yuan', 'Jing Mu An', 'Gui Jin Yang',
+				'Liu Tu Zhang', 'Xing Ri Ma', 'Zhang Yue Lu',
+				'Yi Huo She', 'Zhen Shui Yin'];
+			var CAL_TERM_EN = [
+				'Minor Cold', 'Major Cold', 'Beginning of Spring',
+				'Rain Water', 'Awakening of Insects', 'Spring Equinox',
+				'Clear and Bright', 'Grain Rain', 'Beginning of Summer',
+				'Grain Buds', 'Grain in Ear', 'Summer Solstice',
+				'Minor Heat', 'Major Heat', 'Beginning of Autumn',
+				'End of Heat', 'White Dew', 'Autumn Equinox',
+				'Cold Dew', 'Frost Descent', 'Beginning of Winter',
+				'Minor Snow', 'Major Snow', 'Winter Solstice'];
+			var CAL_TERM_EN_SHORT = [
+				'Minor Cold', 'Major Cold', 'Spring Begins', 'Rain Water',
+				'Insects Awaken', 'Spring Equinox', 'Clear & Bright',
+				'Grain Rain', 'Summer Begins', 'Grain Buds',
+				'Grain in Ear', 'Summer Solstice', 'Minor Heat',
+				'Major Heat', 'Autumn Begins', 'End of Heat', 'White Dew',
+				'Autumn Equinox', 'Cold Dew', 'Frost Descent',
+				'Winter Begins', 'Minor Snow', 'Major Snow',
+				'Winter Solstice'];
+			var CAL_PENTAD_EN = [
+				['Wild geese head north', 'Magpies start nesting', 'Pheasants begin to call'],
+				['Hens start laying', 'Birds of prey hunt fiercely', 'Waters freeze solid'],
+				['East wind thaws the ice', 'Hibernating insects stir', 'Fish rise under the ice'],
+				['Otters offer fish', 'Wild geese arrive', 'Plants begin to sprout'],
+				['Peach trees blossom', 'Orioles sing', 'Hawks turn into doves'],
+				['Swallows arrive', 'Thunder begins', 'Lightning begins'],
+				['Paulownia blossoms', 'Field mice turn into quails', 'Rainbows appear'],
+				['Duckweed appears', 'Doves preen their feathers', 'Hoopoes alight on mulberry trees'],
+				['Mole crickets chirp', 'Earthworms emerge', 'Snake gourds sprout'],
+				['Bitter herbs flourish', 'Delicate grasses wither', 'Wheat ripens'],
+				['Mantises hatch', 'Shrikes begin to sing', 'Mockingbirds fall silent'],
+				['Deer shed their antlers', 'Cicadas begin to sing', 'Pinellia sprouts'],
+				['Warm winds arrive', 'Crickets move indoors', 'Young hawks learn to hunt'],
+				['Fireflies glow in rotting grass', 'Earth is damp and steamy', 'Heavy rains fall'],
+				['Cool winds arrive', 'White dew forms', 'Autumn cicadas sing'],
+				['Hawks offer their prey', 'Heaven and earth turn stern', 'Grain ripens'],
+				['Wild geese arrive', 'Swallows depart', 'Birds store food'],
+				['Thunder subsides', 'Insects seal their burrows', 'Waters begin to dry'],
+				['Wild geese come as guests', 'Sparrows enter the sea as clams', 'Chrysanthemums bloom yellow'],
+				['Jackals offer their prey', 'Plants yellow and fall', 'Insects all lie dormant'],
+				['Water begins to freeze', 'Earth begins to freeze', 'Pheasants enter the sea as clams'],
+				['Rainbows hide away', 'Qi ascends', 'Cold seals in winter'],
+				['Winter birds fall silent', 'Tigers begin to mate', 'Iris shoots emerge'],
+				['Earthworms knot together', 'Elk shed their antlers', 'Springs begin to stir']];
+			var CAL_TIP_EN = [
+				'Guard head and feet against wind and cold; warm soups and congee suit the season.',
+				'Deep cold at year end: sleep early, rise late, and store energy.',
+				'Yang qi first rises: dress warmly (spring chill lingers), favour sweet over sour to soothe the liver.',
+				'Spring rain brings damp: eat lightly to protect spleen and stomach.',
+				'Spring thunder wakes life: stretch often and eat pears to moisten the lungs.',
+				'Day and night are equal: keep balance in rest and routine.',
+				'Go out into the green to lift the spirits; nourish without stirring liver yang.',
+				'Late-spring damp calls for spleen care; tea in moderation helps clear it.',
+				'All things flourish: nourish the heart and nap at midday.',
+				'Damp heat first appears: avoid raw and cold food; bitter flavours clear heart fire.',
+				'Heat and damp grow: hydrate, sleep late and rise early, sweat moderately.',
+				'Longest day, yang at its peak: eat lightly and avoid summer heat.',
+				'Dog days approach: protect the spleen, go easy on cold drinks.',
+				'Heat and damp steam together: guard against heatstroke, rest the mind, drink soups.',
+				'Mornings and evenings cool: still guard against dryness, settle the spirit and sleep early.',
+				'Heat recedes into autumn clarity: ward off autumn fatigue, moisten with fruit and vegetables.',
+				'Dew condenses and cold is born: cover the navel, add sour and reduce pungent.',
+				'Yin and yang are equal: warm and moisten, keep white fungus and lily at hand.',
+				'Cold dew: keep feet covered and soak them warm before sleep.',
+				'Late autumn: gentle tonics for the spleen, windproof layers ready for winter.',
+				'All things hide away: keep quiet, warm-tonify the kidneys, avoid wind and cold.',
+				'Temperatures drop sharply: protect neck and back, sun your back to replenish yang.',
+				'Midwinter tonics are timely: warm and support yang, guard the feet from cold.',
+				'Yang returns and the coldest count begins: consolidate the root and shun severe cold.'];
+			var CAL_YIJI_EN = {
+				'祭祀': 'Sacrifice', '祈福': 'Pray for blessings',
+				'求嗣': 'Pray for a child', '斋醮': 'Taoist rite',
+				'纳采': 'Betrothal gifts', '订盟': 'Engagement',
+				'裁衣': 'Cut clothes', '冠笄': 'Coming-of-age rite',
+				'赴任': 'Take up a post', '出行': 'Travel',
+				'动土': 'Break ground', '开仓': 'Open the granary',
+				'掘井': 'Dig a well', '嫁娶': 'Marriage',
+				'破土': 'Break earth for burial', '安葬': 'Burial',
+				'解除': 'Remove ill luck', '沐浴': 'Bathe',
+				'扫舍': 'Clean house', '治病': 'Treat illness',
+				'求医': 'See a doctor', '坏垣': 'Demolish walls',
+				'修饰垣墙': 'Repair walls', '开市': 'Open for business',
+				'交易': 'Trade', '立券': 'Sign contracts',
+				'移徙': 'Move house', '会亲友': 'Meet family & friends',
+				'安机械': 'Install machinery', '竖柱': 'Raise pillars',
+				'上梁': 'Raise the roof beam', '安床': 'Set up a bed',
+				'安门': 'Install a door', '出火': 'Move the stove',
+				'入宅': 'Move into a new home', '平治道涂': 'Repair roads',
+				'结网': 'Weave nets', '塞穴': 'Plug holes',
+				'入学': 'Start school', '词讼': 'Litigation',
+				'栽种': 'Planting', '捕捉': 'Catching',
+				'畋猎': 'Hunting', '出货财': 'Ship out goods',
+				'破屋': 'Demolish a house',
+				'诸事不宜': 'Nothing advisable', '登高': 'Climb heights',
+				'乘船': 'Boat travel', '争执': 'Disputes',
+				'纳财': 'Receive wealth', '纳畜': 'Take in livestock',
+				'启钻': 'Open a grave', '伐木': 'Fell timber',
+				'针灸': 'Acupuncture', '补垣': 'Mend walls',
+				'筑堤': 'Build dikes'
+			};
+			var CAL_PENGZU_STEM_EN = [
+				'Jia: do not open the granary, lest wealth scatter',
+				'Yi: do not plant, lest seedlings fail to grow',
+				'Bing: do not repair the stove, lest disaster follow',
+				'Ding: do not shave the head, lest sores form',
+				'Wu: do not accept fields, lest the owner meet ill luck',
+				'Ji: do not void contracts, lest both parties lose',
+				'Geng: do not warp the loom, lest weaving come to nothing',
+				'Xin: do not make sauce, lest the host not taste it',
+				'Ren: do not dam water, lest it be hard to guard against',
+				'Gui: do not litigate, lest your case be weak'];
+			var CAL_PENGZU_BRANCH_EN = [
+				'Zi: do not consult divination, lest trouble follow',
+				'Chou: do not don cap and sash, lest one not return home',
+				'Yin: do not offer sacrifice, lest spirits not partake',
+				'Mao: do not dig a well, lest the water be foul',
+				'Chen: do not weep, lest bereavement double',
+				'Si: do not travel far, lest wealth be hidden away',
+				'Wu: do not thatch the roof, lest the house be redone',
+				'Wei: do not take medicine, lest toxins enter',
+				'Shen: do not set up a bed, lest spirits enter the room',
+				'You: do not entertain guests, lest drunken folly follow',
+				'Xu: do not eat dog meat, lest strangeness come to bed',
+				'Hai: do not marry, lest it harm the groom'];
+			var CAL_DIR_EN = {
+				'正东': 'due east', '正南': 'due south',
+				'正西': 'due west', '正北': 'due north',
+				'东北': 'northeast', '东南': 'southeast',
+				'西南': 'southwest', '西北': 'northwest',
+				'东': 'east', '南': 'south', '西': 'west', '北': 'north',
+				'中': 'centre'
+			};
+			var CAL_FESTIVAL_EN = {
+				'元旦': "New Year's Day", '劳动节': 'Labour Day',
+				'国庆节': 'National Day', '圣诞节': 'Christmas Day',
+				'春节': 'Spring Festival', '元宵节': 'Lantern Festival',
+				'龙抬头': 'Dragon Head-raising Day',
+				'端午节': 'Dragon Boat Festival', '七夕节': 'Qixi Festival',
+				'中元节': 'Ghost Festival', '中秋节': 'Mid-Autumn Festival',
+				'重阳节': 'Double Ninth Festival', '腊八节': 'Laba Festival',
+				'北方小年': 'Northern Little New Year',
+				'南方小年': 'Southern Little New Year',
+				'除夕': "New Year's Eve"
+			};
+			var CAL_LUNAR_MONTH_PY = ['Zhengyue', 'Eryue', 'Sanyue',
+				'Siyue', 'Wuyue', 'Liuyue', 'Qiyue', 'Bayue', 'Jiuyue',
+				'Shiyue', 'Dongyue', 'Layue'];
+
+			/* ===== almanac algorithms (reference logic, ES5) ===== */
+			/* Current Beijing time (UTC+8) components. */
+			function almNowUtc8() {
+				var d = new Date(Date.now() + 8 * 3600000);
+				return {
+					y: d.getUTCFullYear(), m: d.getUTCMonth() + 1,
+					d: d.getUTCDate(), h: d.getUTCHours(),
+					min: d.getUTCMinutes()
+				};
+			}
+			/* Julian day number for a Gregorian date. */
+			function almToJdn(y, m, d) {
+				var a = Math.floor((14 - m) / 12);
+				var yy = y + 4800 - a;
+				var mm = m + 12 * a - 3;
+				return d + Math.floor((153 * mm + 2) / 5) + 365 * yy +
+					Math.floor(yy / 4) - Math.floor(yy / 100) +
+					Math.floor(yy / 400) - 32045;
+			}
+			/* Gregorian date back from a Julian day number. */
+			function almFromJdn(jdn) {
+				var l = jdn + 68569;
+				var n = Math.floor((4 * l) / 146097);
+				var l2 = l - Math.floor((146097 * n + 3) / 4);
+				var i = Math.floor((4000 * (l2 + 1)) / 1461001);
+				var l3 = l2 - Math.floor((1461 * i) / 4) + 31;
+				var j = Math.floor((80 * l3) / 2447);
+				var d = l3 - Math.floor((2447 * j) / 80);
+				var l4 = Math.floor(j / 11);
+				var m = j + 2 - 12 * l4;
+				var y = 100 * (n - 49) + i + l4;
+				return { y: y, m: m, d: d };
+			}
+			/* Meeus apparent solar longitude + VSOP87D main
+			 * perturbation terms (planets/Moon, 19 terms) + nutation
+			 * (four terms) + aberration. jd is TT; checked against
+			 * the Hong Kong Observatory 2026-2027 term table to the
+			 * minute in the reference. */
+			function almSunLon(jd) {
+				var DEG = Math.PI / 180;
+				var T = (jd - 2451545.0) / 36525.0;
+				var tau = T / 10;
+				var L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+				var M = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
+				var e = 0.016708634 - 0.000042037 * T - 0.0000001267 * T * T;
+				var C = (1.914602 - 0.004817 * T - 0.000014 * T * T) *
+						Math.sin(M * DEG) +
+					(0.019993 - 0.000101 * T) * Math.sin(2 * M * DEG) +
+					0.000289 * Math.sin(3 * M * DEG);
+				/* VSOP87D Earth heliocentric longitude L0 main terms
+				 * [A(1e-8 rad), B(rad), C(rad/millennium)]; the
+				 * geocentric solar longitude takes the same delta. */
+				var VSOP_L0 = [
+					[3497, 2.7441, 5753.3849], [3418, 2.8289, 3.5231],
+					[3136, 3.6277, 77713.7715], [2676, 4.4181, 7860.4194],
+					[2343, 6.1352, 3930.2097], [1324, 0.7425, 11506.7698],
+					[1273, 2.0371, 529.6910], [1199, 1.1096, 1577.3435],
+					[990, 5.233, 5884.927], [902, 2.045, 26.298],
+					[857, 3.508, 398.149], [780, 1.179, 5223.694],
+					[753, 2.533, 5507.553], [492, 4.205, 775.523],
+					[357, 2.920, 0.067], [317, 5.849, 11790.629],
+					[284, 1.899, 796.298], [271, 0.315, 10977.079],
+					[243, 0.345, 5486.778]
+				];
+				var pert = 0, i;
+				for (i = 0; i < VSOP_L0.length; i++)
+					pert += VSOP_L0[i][0] * 1e-8 *
+						Math.cos(VSOP_L0[i][1] + VSOP_L0[i][2] * tau);
+				pert /= DEG;
+				/* Sun-Earth distance for aberration (VSOP87D R0). */
+				var VSOP_R0 = [
+					[3084, 5.1985, 77713.7715], [1628, 1.1739, 5753.3849],
+					[1576, 2.8469, 7860.4194], [925, 5.453, 11506.770],
+					[542, 4.564, 3930.210], [472, 3.661, 5884.927],
+					[346, 0.964, 5507.553], [329, 5.900, 5223.694],
+					[307, 0.299, 5573.143]
+				];
+				var r = 1.000001018 * (1 - e * e) /
+					(1 + e * Math.cos((M + C) * DEG));
+				for (i = 0; i < VSOP_R0.length; i++)
+					r += VSOP_R0[i][0] * 1e-8 *
+						Math.cos(VSOP_R0[i][1] + VSOP_R0[i][2] * tau);
+				/* Nutation in longitude (Meeus four terms). */
+				var omega = (125.04452 - 1934.136261 * T) * DEG;
+				var ls = (280.4665 + 36000.7698 * T) * DEG;
+				var lm = (218.3165 + 481267.8813 * T) * DEG;
+				var dpsi = (-17.20 * Math.sin(omega) -
+					1.32 * Math.sin(2 * ls) - 0.23 * Math.sin(2 * lm) +
+					0.21 * Math.sin(2 * omega)) / 3600;
+				var appLon = L0 + C + pert + dpsi - (20.4898 / 3600) / r;
+				return ((appLon % 360) + 360) % 360;
+			}
+			/* Delta T = TT - UTC in seconds: leap-second table +
+			 * 32.184 after 1972, coarse polynomial before. */
+			function almDeltaT(year) {
+				var leap = [[1972, 10], [1973, 11], [1974, 12],
+					[1975, 13], [1976, 14], [1977, 15], [1978, 16],
+					[1979, 17], [1980, 18], [1981, 19], [1982, 20],
+					[1983, 21], [1985, 22], [1988, 23], [1990, 24],
+					[1991, 25], [1992, 26], [1993, 27], [1994, 28],
+					[1996, 29], [1997, 30], [1999, 31], [2006, 32],
+					[2009, 33], [2012, 34], [2015, 35], [2017, 37]];
+				var i, s, tt;
+				if (year >= 1972) {
+					s = 10;
+					for (i = 0; i < leap.length; i++)
+						if (year >= leap[i][0]) s = leap[i][1];
+					return s + 32.184;
+				}
+				tt = year - 1950;
+				return 29.07 + 0.407 * tt - tt * tt / 233 +
+					tt * tt * tt / 2547;
+			}
+			/* Newton-solve one solar term instant for a year (UTC ms,
+			 * displayed in Beijing time, rounded to the minute). */
+			function almTermInstant(year, termDef) {
+				var jd = almToJdn(year, termDef.m, termDef.d) - 0.5;
+				var i, lon, diff;
+				for (i = 0; i < 6; i++) {
+					lon = almSunLon(jd);
+					diff = ((lon - termDef.lon + 540) % 360) - 180;
+					jd -= diff / 0.98564736;
+					if (Math.abs(diff) < 0.0001) break;
+				}
+				var utcMs = (jd - 2440587.5) * 86400000 -
+					almDeltaT(year) * 1000;
+				var cst = new Date(utcMs + 8 * 3600000 + 30000);
+				var y = cst.getUTCFullYear();
+				var m = cst.getUTCMonth() + 1;
+				var d = cst.getUTCDate();
+				var out = {}, k;
+				for (k in termDef)
+					if (Object.prototype.hasOwnProperty.call(termDef, k))
+						out[k] = termDef[k];
+				out.year = y; out.m = m; out.d = d;
+				out.jdn = almToJdn(y, m, d);
+				out.utcMs = utcMs;
+				out.dateStr = calPad2(m) + '/' + calPad2(d);
+				out.timeStr = calPad2(cst.getUTCHours()) + ':' +
+					calPad2(cst.getUTCMinutes());
+				return out;
+			}
+			function almYearTerms(year) {
+				if (!state.termCache[year]) {
+					state.termCache[year] = CAL_SOLAR_TERMS.map(
+						function (def, idx) {
+							var term = almTermInstant(year, def);
+							term.idx = idx;
+							return term;
+						});
+				}
+				return state.termCache[year];
+			}
+			function almSignIdx(m, d) {
+				var bounds = [20, 19, 21, 20, 21, 22, 23, 23, 23, 24,
+					23, 22];
+				return d < bounds[m - 1] ? m - 1 : m;
+			}
+			function almLunarInfo(y, m, d) {
+				var noonUtc = new Date(Date.UTC(y, m - 1, d, 4, 0, 0));
+				try {
+					var fmt = new Intl.DateTimeFormat(
+						'zh-Hans-u-ca-chinese',
+						{ year: 'numeric', month: 'long', day: 'numeric' });
+					var parts = fmt.formatToParts(noonUtc);
+					var rawMonth = '', rawDay = '', i;
+					for (i = 0; i < parts.length; i++) {
+						if (parts[i].type === 'month')
+							rawMonth = String(parts[i].value).trim();
+						if (parts[i].type === 'day')
+							rawDay = String(parts[i].value).trim();
+					}
+					var isLeap = rawMonth.indexOf('闰') >= 0;
+					var mClean = rawMonth.replace('闰', '');
+					var monthMap = {
+						'一月': '正月', '1月': '正月', '二月': '二月',
+						'2月': '二月', '三月': '三月', '3月': '三月',
+						'四月': '四月', '4月': '四月', '五月': '五月',
+						'5月': '五月', '六月': '六月', '6月': '六月',
+						'七月': '七月', '7月': '七月', '八月': '八月',
+						'8月': '八月', '九月': '九月', '9月': '九月',
+						'十月': '十月', '10月': '十月', '十一月': '冬月',
+						'11月': '冬月', '十二月': '腊月', '12月': '腊月'
+					};
+					var monthStr = (isLeap ? '闰' : '') +
+						(monthMap[mClean] || mClean);
+					var dayNum = parseInt(rawDay, 10);
+					var cnDays = ['', '初一', '初二', '初三', '初四',
+						'初五', '初六', '初七', '初八', '初九', '初十',
+						'十一', '十二', '十三', '十四', '十五', '十六',
+						'十七', '十八', '十九', '二十', '廿一', '廿二',
+						'廿三', '廿四', '廿五', '廿六', '廿七', '廿八',
+						'廿九', '三十'];
+					var dayStr = (!isNaN(dayNum) && cnDays[dayNum]) ?
+						cnDays[dayNum] : rawDay;
+					var monthNumMap = { '正月': 1, '二月': 2, '三月': 3,
+						'四月': 4, '五月': 5, '六月': 6, '七月': 7,
+						'八月': 8, '九月': 9, '十月': 10, '冬月': 11,
+						'腊月': 12 };
+					var baseM = monthMap[mClean] || mClean;
+					return {
+						monthStr: monthStr, dayStr: dayStr,
+						monthNum: monthNumMap[baseM] || 1,
+						dayNum: isNaN(dayNum) ? 1 : dayNum,
+						isLeap: isLeap
+					};
+				} catch (e) {
+					return { monthStr: '', dayStr: '', monthNum: 1,
+						dayNum: 1, isLeap: false };
+				}
+			}
+			function almFindGzIdx(stem, branch) {
+				var i;
+				for (i = 0; i < 60; i++)
+					if (i % 10 === stem && i % 12 === branch) return i;
+				return 0;
+			}
+			/* Everything the almanac card shows for one date.
+			 * Index fields (yearStem, mansionIdx, etc.) are added on
+			 * top of the reference result so the English rendering
+			 * can use the pinyin/English tables; the computation
+			 * itself is unchanged. */
+			function almComputeDay(y, m, d) {
+				var jdn = almToJdn(y, m, d);
+				var dow = (jdn + 1) % 7; /* 0 = Sunday */
+				var lunar = almLunarInfo(y, m, d);
+				var pool = almYearTerms(y - 1).concat(almYearTerms(y),
+					almYearTerms(y + 1));
+				pool.sort(function (a, b) { return a.utcMs - b.utcMs; });
+				var curIdx = 0, i;
+				for (i = 0; i < pool.length; i++) {
+					if (pool[i].jdn <= jdn) curIdx = i;
+					else break;
+				}
+				var curTerm = pool[curIdx];
+				var nextTerm = pool[curIdx + 1] || pool[curIdx];
+				var isTermToday = curTerm.jdn === jdn;
+				var termTotalDays = Math.max(1, nextTerm.jdn - curTerm.jdn);
+				var termDayNum = jdn - curTerm.jdn + 1;
+				var daysToNext = Math.max(0, nextTerm.jdn - jdn);
+				var pentadIdx = Math.min(2,
+					Math.floor((termDayNum - 1) / 5));
+				/* Year pillar turns at Lichun (Beginning of Spring). */
+				var liChun = null, yearTerms = almYearTerms(y);
+				for (i = 0; i < yearTerms.length; i++)
+					if (yearTerms[i].name === '立春') liChun = yearTerms[i];
+				var baziYear = jdn >= liChun.jdn ? y : y - 1;
+				var yearGzIdx = ((baziYear - 4) % 60 + 60) % 60;
+				var yearStem = yearGzIdx % 10;
+				var yearBranch = yearGzIdx % 12;
+				/* Month pillar turns at the latest jie term
+				 * (ecliptic longitude % 30 === 15). */
+				var jieTerm = curTerm;
+				for (i = curIdx; i >= 0; i--) {
+					if (pool[i].lon % 30 === 15) { jieTerm = pool[i]; break; }
+				}
+				var mOrder = Math.floor(
+					((jieTerm.lon - 315 + 360) % 360) / 30);
+				var monthStem = ((yearStem % 5) * 2 + 2 + mOrder) % 10;
+				var monthBranch = (2 + mOrder) % 12;
+				var monthGzIdx = almFindGzIdx(monthStem, monthBranch);
+				/* Day pillar from the Julian day number. */
+				var dayGzIdx = ((jdn + 49) % 60 + 60) % 60;
+				var dayStem = dayGzIdx % 10;
+				var dayBranch = dayGzIdx % 12;
+				/* Hour pillars (five-rat rule); midday preview when
+				 * the selected date is not today. */
+				var nowU = almNowUtc8();
+				var isToday = (y === nowU.y && m === nowU.m && d === nowU.d);
+				var activeHourBranch = isToday ?
+					Math.floor(((nowU.h + 1) % 24) / 2) : 6;
+				var hourStemBase = (dayStem % 5) * 2;
+				var hourItems = [];
+				for (i = 0; i < 12; i++) {
+					var hStem = (hourStemBase + i) % 10;
+					var startStarBranch = (8 + 2 * (dayBranch % 6)) % 12;
+					var starIdx = (i - startStarBranch + 12) % 12;
+					var star = CAL_TWELVE_STARS[starIdx];
+					var clashB = (i + 6) % 12;
+					hourItems.push({
+						branchIdx: i, stemIdx: hStem, starIdx: starIdx,
+						clashBranchIdx: clashB,
+						gz: CAL_STEMS[hStem] + CAL_BRANCHES[i],
+						range: CAL_HOUR_RANGES[i],
+						starName: star.name, good: star.good,
+						clash: '冲' + CAL_ZODIACS[clashB],
+						isNow: isToday && i === activeHourBranch
+					});
+				}
+				/* Jianchu officer, day star, clash/sha, mansion. */
+				var jianChuIdx = (dayBranch - monthBranch + 12) % 12;
+				var jianChu = CAL_JIANCHU[jianChuIdx];
+				var dayStarStart = (8 + 2 * (monthBranch % 6)) % 12;
+				var dayStarIdx = (dayBranch - dayStarStart + 12) % 12;
+				var dayStar = CAL_TWELVE_STARS[dayStarIdx];
+				var clashGzStem = dayStem < 6 ? dayStem + 4 : dayStem - 4;
+				var clashBranch = (dayBranch + 6) % 12;
+				var shaMap = ['南', '东', '北', '西'];
+				var shaDir = shaMap[dayBranch % 4];
+				var mansionIdx = ((jdn + 11) % 28 + 28) % 28;
+				var mansion = CAL_MANSIONS[mansionIdx];
+				var sunLon = almSunLon(jdn + 0.0);
+				/* Shujiu (coldest-nine) / sanfu (dog days) tag. */
+				var specialTag = '', specialTagEn = '';
+				var prevDz = null, prevXz = null;
+				for (i = curIdx; i >= 0; i--) {
+					if (!prevDz && pool[i].name === '冬至') prevDz = pool[i];
+					if (!prevXz && pool[i].name === '夏至') prevXz = pool[i];
+					if (prevDz && prevXz) break;
+				}
+				if (prevDz && jdn - prevDz.jdn >= 0 &&
+						jdn - prevDz.jdn < 81) {
+					var dj = jdn - prevDz.jdn;
+					var jiuNames = ['一', '二', '三', '四', '五', '六',
+						'七', '八', '九'];
+					specialTag = jiuNames[Math.floor(dj / 9)] + '九第' +
+						((dj % 9) + 1) + '天';
+					specialTagEn = 'Shujiu period ' +
+						(Math.floor(dj / 9) + 1) + ', day ' +
+						((dj % 9) + 1);
+				} else {
+					var liQiuAfterXz = null;
+					if (prevXz) {
+						for (i = 0; i < pool.length; i++) {
+							if (pool[i].name === '立秋' &&
+									pool[i].jdn > prevXz.jdn) {
+								liQiuAfterXz = pool[i];
+								break;
+							}
+						}
+					}
+					if (prevXz && liQiuAfterXz && jdn >= prevXz.jdn &&
+							jdn <= liQiuAfterXz.jdn + 25) {
+						var g = 0, chuFu = 0, zhongFu = 0, moFu = 0, k;
+						for (k = prevXz.jdn; k <= liQiuAfterXz.jdn + 10; k++) {
+							if (((k + 49) % 10 + 10) % 10 === 6) {
+								g++;
+								if (g === 3) chuFu = k;
+								if (g === 4) zhongFu = k;
+							}
+							if (!moFu && k >= liQiuAfterXz.jdn &&
+									((k + 49) % 10 + 10) % 10 === 6)
+								moFu = k;
+						}
+						if (jdn >= chuFu && jdn < zhongFu) {
+							specialTag = '初伏第' + (jdn - chuFu + 1) + '天';
+							specialTagEn = 'First fu period, day ' +
+								(jdn - chuFu + 1);
+						} else if (jdn >= zhongFu && jdn < moFu) {
+							specialTag = '中伏第' + (jdn - zhongFu + 1) + '天';
+							specialTagEn = 'Middle fu period, day ' +
+								(jdn - zhongFu + 1);
+						} else if (jdn >= moFu && jdn < moFu + 10) {
+							specialTag = '末伏第' + (jdn - moFu + 1) + '天';
+							specialTagEn = 'Last fu period, day ' +
+								(jdn - moFu + 1);
+						}
+					}
+				}
+				/* Common Gregorian and lunar festivals. */
+				var festivals = [];
+				var solarFest = { '1-1': '元旦', '5-1': '劳动节',
+					'10-1': '国庆节', '12-25': '圣诞节' };
+				if (solarFest[m + '-' + d]) festivals.push(solarFest[m + '-' + d]);
+				if (!lunar.isLeap) {
+					var lunarFest = {
+						'1-1': '春节', '1-15': '元宵节', '2-2': '龙抬头',
+						'5-5': '端午节', '7-7': '七夕节', '7-15': '中元节',
+						'8-15': '中秋节', '9-9': '重阳节', '12-8': '腊八节',
+						'12-23': '北方小年', '12-24': '南方小年'
+					};
+					if (lunarFest[lunar.monthNum + '-' + lunar.dayNum])
+						festivals.push(
+							lunarFest[lunar.monthNum + '-' + lunar.dayNum]);
+					var tmr = almFromJdn(jdn + 1);
+					var tomorrowLunar = almLunarInfo(tmr.y, tmr.m, tmr.d);
+					if (tomorrowLunar.monthNum === 1 &&
+							tomorrowLunar.dayNum === 1 &&
+							!tomorrowLunar.isLeap)
+						festivals.push('除夕');
+				}
+				if (isTermToday) festivals.unshift(curTerm.name + '交节');
+				var yiji = CAL_YIJI_MAP[jianChu] || CAL_YIJI_MAP['成'];
+				var signIdx = almSignIdx(m, d);
+				var signsZh = ['摩羯座', '水瓶座', '双鱼座', '白羊座',
+					'金牛座', '双子座', '巨蟹座', '狮子座', '处女座',
+					'天秤座', '天蝎座', '射手座', '摩羯座'];
+				return {
+					y: y, m: m, d: d, jdn: jdn, isToday: isToday, dow: dow,
+					weekShort: CAL_WEEK_CN[dow], weekFull: CAL_WEEK_FULL[dow],
+					zodiacSign: signsZh[signIdx], signIdx: signIdx,
+					lunar: lunar, baziYear: baziYear,
+					yearStem: yearStem, yearBranch: yearBranch,
+					monthStem: monthStem, monthBranch: monthBranch,
+					dayStem: dayStem, dayBranch: dayBranch,
+					yearGz: CAL_STEMS[yearStem] + CAL_BRANCHES[yearBranch],
+					yearZodiac: CAL_ZODIACS[yearBranch],
+					yearNaYin: CAL_NAYIN[Math.floor(yearGzIdx / 2)],
+					yearNaYinIdx: Math.floor(yearGzIdx / 2),
+					monthGz: CAL_STEMS[monthStem] + CAL_BRANCHES[monthBranch],
+					monthNaYin: CAL_NAYIN[Math.floor(monthGzIdx / 2)],
+					monthNaYinIdx: Math.floor(monthGzIdx / 2),
+					dayGz: CAL_STEMS[dayStem] + CAL_BRANCHES[dayBranch],
+					dayNaYin: CAL_NAYIN[Math.floor(dayGzIdx / 2)],
+					dayNaYinIdx: Math.floor(dayGzIdx / 2),
+					curHour: hourItems[activeHourBranch],
+					curHourNaYin: CAL_NAYIN[Math.floor(almFindGzIdx(
+						(hourStemBase + activeHourBranch) % 10,
+						activeHourBranch) / 2)],
+					curHourNaYinIdx: Math.floor(almFindGzIdx(
+						(hourStemBase + activeHourBranch) % 10,
+						activeHourBranch) / 2),
+					hourItems: hourItems,
+					jianChu: jianChu, jianChuIdx: jianChuIdx,
+					dayStar: dayStar, dayStarIdx: dayStarIdx,
+					clashText: '冲' + CAL_ZODIACS[clashBranch] + '(' +
+						CAL_STEMS[clashGzStem] + CAL_BRANCHES[clashBranch] +
+						') · 煞' + shaDir,
+					clashStemIdx: clashGzStem, clashBranchIdx: clashBranch,
+					shaDir: shaDir,
+					mansion: mansion, mansionIdx: mansionIdx,
+					taishen: CAL_TAISHEN[dayGzIdx],
+					pengzu1: CAL_PENGZU_STEM[dayStem],
+					pengzu2: CAL_PENGZU_BRANCH[dayBranch],
+					dirs: CAL_DIR_MAP[dayStem], yiji: yiji,
+					curTerm: curTerm, nextTerm: nextTerm,
+					isTermToday: isTermToday, termDayNum: termDayNum,
+					termTotalDays: termTotalDays, daysToNext: daysToNext,
+					pentadIdx: pentadIdx, sunLon: sunLon,
+					specialTag: specialTag, specialTagEn: specialTagEn,
+					festivals: festivals, yearTerms: yearTerms
+				};
+			}
+			/* Per-term animated vector scene (100x100 viewport,
+			 * clipped into the round medallion). Scene table is the
+			 * reference artwork; only the gradient id gains the
+			 * instance suffix so duplicate ids cannot drop paint. */
+			function almTermArt(name) {
+				function sky(c1, c2, c3, angle) {
+					if (!angle)
+						angle = 'x1="0" y1="0" x2="0" y2="1"';
+					return '<defs><linearGradient id="almTermBg' + calSeq +
+						'" ' + angle + '>' +
+						'<stop offset="0%" stop-color="' + c1 + '"/>' +
+						'<stop offset="56%" stop-color="' + c2 + '"/>' +
+						'<stop offset="100%" stop-color="' + c3 + '"/>' +
+						'</linearGradient></defs>' +
+						'<rect width="100" height="100" fill="url(#almTermBg' +
+						calSeq + ')"/>';
+				}
+				function flakes(count, fast) {
+					var out = '', i, cx, cy, r, dur, delay;
+					for (i = 0; i < count; i++) {
+						cx = 8 + ((i * 19 + (i % 3) * 7) % 84);
+						cy = -4 - (i % 5) * 8;
+						r = 1.2 + (i % 3) * 0.9;
+						dur = (fast ? 1.15 + (i % 4) * 0.2 :
+							2.6 + (i % 5) * 0.48).toFixed(2);
+						delay = ((i * 0.37) % 3.2).toFixed(2);
+						out += '<circle class="' +
+							(fast ? 'alm-anim-snow-fast' : 'alm-anim-snow') +
+							'" cx="' + cx + '" cy="' + cy + '" r="' + r +
+							'" fill="#fff" opacity="' +
+							(0.65 + (i % 3) * 0.14).toFixed(2) +
+							'" style="animation-duration:' + dur +
+							's;animation-delay:-' + delay + 's;"/>';
+					}
+					return out;
+				}
+				function rains(count, color) {
+					if (!color) color = '#e0f2fe';
+					var out = '', i, x, y, dur, delay;
+					for (i = 0; i < count; i++) {
+						x = 14 + ((i * 13) % 76);
+						y = 18 + (i % 3) * 6;
+						dur = (0.78 + (i % 4) * 0.14).toFixed(2);
+						delay = ((i * 0.21) % 1.2).toFixed(2);
+						out += '<line class="alm-anim-rain" x1="' + x +
+							'" y1="' + y + '" x2="' + (x - 4) + '" y2="' +
+							(y + 12) + '" stroke="' + color +
+							'" stroke-width="1.6" stroke-linecap="round" ' +
+							'style="animation-duration:' + dur +
+							's;animation-delay:-' + delay + 's;"/>';
+					}
+					return out;
+				}
+				var scenes = {
+					'立春': ((sky('#0e7490', '#10b981', '#d1fae5')) +
+					'\n' +
+					'<circle class="alm-anim-box alm-anim-breathe" cx="72" cy="30" r="14" fill="#fef08a" opacity=".75"/>\n' +
+					'<path class="alm-anim-drift" d="M8 28 Q30 22 52 28 T94 26" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2" stroke-linecap="round"/>\n' +
+					'<path d="M0 78 Q34 62 66 76 T100 68 V100 H0 Z" fill="#047857" opacity=".75"/>\n' +
+					'<g class="alm-anim-bottom alm-anim-sway">\n' +
+					'<path d="M18 92 Q34 66 54 48" fill="none" stroke="#5c4033" stroke-width="3.2" stroke-linecap="round"/>\n' +
+					'<path d="M36 67 Q28 54 36 46 Q45 55 36 67 Z" fill="#86efac"/>\n' +
+					'<path d="M47 56 Q56 44 66 47 Q59 58 47 56 Z" fill="#4ade80"/>\n' +
+					'<circle cx="55" cy="46" r="3" fill="#fbcfe8"/>\n' +
+					'</g>'),
+					'雨水': ((sky('#2c4f67', '#4a85a3', '#a6d4e6')) +
+					'\n' +
+					'<path class="alm-anim-drift" d="M22 28h54a12 12 0 0 0 1-24 16 16 0 0 0-30-3 11 11 0 0 0-25 10 9 9 0 0 0 0 17Z" fill="rgba(241,245,249,.88)"/>\n' +
+					'						' +
+					(rains(7)) +
+					'\n' +
+					'<rect x="0" y="74" width="100" height="26" fill="#0369a1" opacity=".55"/>\n' +
+					'<ellipse class="alm-anim-box alm-anim-ripple" cx="38" cy="82" rx="10" ry="3.2" fill="none" stroke="#e0f2fe" stroke-width="1.3"/>\n' +
+					'<ellipse class="alm-anim-box alm-anim-ripple" cx="64" cy="86" rx="9" ry="2.8" fill="none" stroke="#bae6fd" stroke-width="1.2" style="animation-delay:-1.1s;"/>'),
+					'惊蛰': ((sky('#0f172a', '#115e59', '#0284c7')) +
+					'\n' +
+					'<path class="alm-anim-drift" d="M18 30h62a13 13 0 0 0 2-26 17 17 0 0 0-33-2 12 12 0 0 0-31 11 10 10 0 0 0 0 17Z" fill="#334155"/>\n' +
+					'<polygon class="alm-anim-lightning" points="52,24 38,52 49,52 41,78 65,44 53,44" fill="#fde047"/>\n' +
+					'<path d="M0 84 Q50 72 100 84 V100 H0 Z" fill="#065f46"/>\n' +
+					'<g class="alm-anim-bottom alm-anim-sway">\n' +
+					'<path d="M30 88 Q24 72 18 68" fill="none" stroke="#86efac" stroke-width="2.4" stroke-linecap="round"/>\n' +
+					'<path d="M30 88 Q36 72 42 70" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round"/>\n' +
+					'<circle cx="70" cy="78" r="4" fill="#fda4af"/>\n' +
+					'</g>'),
+					'春分': ('<defs>\n' +
+					'<linearGradient id="almSpL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#fef08a"/></linearGradient>\n' +
+					'<linearGradient id="almSpR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#3730a3"/></linearGradient>\n' +
+					'</defs>\n' +
+					'<rect width="50" height="100" fill="url(#almSpL)"/>\n' +
+					'<rect x="50" width="50" height="100" fill="url(#almSpR)"/>\n' +
+					'<path d="M50 0 C68 25 32 75 50 100 V100 H100 V0 Z" fill="url(#almSpR)" opacity=".45"/>\n' +
+					'<circle class="alm-anim-box alm-anim-breathe" cx="26" cy="34" r="11" fill="#fef08a"/>\n' +
+					'<path d="M74 22a10 10 0 1 0 10 12 8 8 0 0 1-10-12Z" fill="#e0e7ff"/>\n' +
+					'<circle class="alm-anim-box alm-anim-twinkle" cx="82" cy="54" r="1.8" fill="#fff"/>\n' +
+					'<g class="alm-anim-float">\n' +
+					'<path d="M30 56 Q44 44 52 54 Q62 42 74 52 Q61 54 53 60 Q45 55 30 56 Z" fill="#0f172a"/>\n' +
+					'<path d="M46 56 L50 70 L55 58 Z" fill="#f8fafc"/>\n' +
+					'</g>\n' +
+					'<path d="M0 80 Q50 72 100 80 V100 H0 Z" fill="rgba(16,185,129,.72)"/>'),
+					'清明': ((sky('#0284c7', '#38bdf8', '#bbf7d0')) +
+					'\n' +
+					'<path d="M0 78 Q28 60 58 75 T100 66 V100 H0 Z" fill="#15803d" opacity=".82"/>\n' +
+					'<g class="alm-anim-top alm-anim-sway-top">\n' +
+					'<path d="M18 -2 Q24 28 16 54 M28 -2 Q35 24 29 48 M8 -2 Q12 24 7 44" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/>\n' +
+					'<ellipse cx="18" cy="24" rx="2.5" ry="5" fill="#4ade80"/>\n' +
+					'<ellipse cx="29" cy="32" rx="2.5" ry="5" fill="#86efac"/>\n' +
+					'</g>\n' +
+					'<g class="alm-anim-float">\n' +
+					'<path d="M68 42 Q62 56 54 78" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="1"/>\n' +
+					'<polygon points="68,20 79,31 68,42 57,31" fill="#f43f5e" stroke="#fef08a" stroke-width="1.2"/>\n' +
+					'<path d="M68 42 Q74 48 68 54 T70 62" fill="none" stroke="#fde047" stroke-width="1.6" stroke-linecap="round"/>\n' +
+					'</g>\n' +
+					'<circle class="alm-anim-leaf" cx="46" cy="18" r="2.6" fill="#fbcfe8"/>'),
+					'谷雨': ((sky('#0f766e', '#2dd4bf', '#e0f2fe')) +
+					'\n' +
+					'						' +
+					(rains(6, '#f0f9ff')) +
+					'\n' +
+					'<g class="alm-anim-bottom alm-anim-breathe">\n' +
+					'<ellipse cx="32" cy="78" rx="14" ry="7" transform="rotate(-24 32 78)" fill="#15803d"/>\n' +
+					'<ellipse cx="68" cy="78" rx="14" ry="7" transform="rotate(24 68 78)" fill="#166534"/>\n' +
+					'<circle cx="50" cy="64" r="17" fill="#f472b6"/>\n' +
+					'<circle cx="42" cy="56" r="9" fill="#fbcfe8"/>\n' +
+					'<circle cx="58" cy="56" r="9" fill="#fbcfe8"/>\n' +
+					'<circle cx="50" cy="52" r="9" fill="#fce7f3"/>\n' +
+					'<circle cx="50" cy="62" r="5" fill="#fde047"/>\n' +
+					'</g>'),
+					'立夏': ((sky('#0369a1', '#14b8a6', '#fde68a')) +
+					'\n' +
+					'<g class="alm-anim-box alm-anim-spin" opacity=".45">\n' +
+					'<line x1="68" y1="6" x2="68" y2="54" stroke="#fef08a" stroke-width="2.4"/>\n' +
+					'<line x1="44" y1="30" x2="92" y2="30" stroke="#fef08a" stroke-width="2.4"/>\n' +
+					'<line x1="51" y1="13" x2="85" y2="47" stroke="#fef08a" stroke-width="2"/>\n' +
+					'<line x1="85" y1="13" x2="51" y2="47" stroke="#fef08a" stroke-width="2"/>\n' +
+					'</g>\n' +
+					'<circle cx="68" cy="30" r="12" fill="#fde047"/>\n' +
+					'<path d="M0 72 Q26 52 54 68 T100 58 V100 H0 Z" fill="#15803d"/>\n' +
+					'<path d="M0 84 Q34 70 72 82 T100 76 V100 H0 Z" fill="#22c55e"/>\n' +
+					'<circle class="alm-anim-firefly" cx="28" cy="56" r="2.2" fill="#fef08a"/>\n' +
+					'<circle class="alm-anim-firefly" cx="46" cy="48" r="1.8" fill="#fef9c3" style="animation-delay:-1.2s;"/>'),
+					'小满': ((sky('#0284c7', '#84cc16', '#fef08a')) +
+					'\n' +
+					'<circle class="alm-anim-box alm-anim-breathe" cx="50" cy="44" r="18" fill="#fef08a" opacity=".55"/>\n' +
+					'<g class="alm-anim-bottom alm-anim-sway">\n' +
+					'<path d="M26 98 Q24 62 34 32" fill="none" stroke="#ca8a04" stroke-width="2.4"/>\n' +
+					'<ellipse cx="30" cy="40" rx="4" ry="8" transform="rotate(-18 30 40)" fill="#facc15"/>\n' +
+					'<ellipse cx="35" cy="48" rx="4" ry="8" transform="rotate(20 35 48)" fill="#fde047"/>\n' +
+					'<path d="M52 98 Q50 56 60 22" fill="none" stroke="#a16207" stroke-width="2.6"/>\n' +
+					'<ellipse cx="56" cy="32" rx="4.4" ry="9" transform="rotate(-16 56 32)" fill="#eab308"/>\n' +
+					'<ellipse cx="62" cy="42" rx="4.4" ry="9" transform="rotate(18 62 42)" fill="#fde047"/>\n' +
+					'<path d="M76 98 Q78 64 70 36" fill="none" stroke="#ca8a04" stroke-width="2.3"/>\n' +
+					'<ellipse cx="73" cy="44" rx="4" ry="8" transform="rotate(-14 73 44)" fill="#facc15"/>\n' +
+					'</g>'),
+					'芒种': ((sky('#0f766e', '#d97706', '#fde047')) +
+					'\n' +
+					'<path d="M0 72 Q50 56 100 72 V100 H0 Z" fill="#92400e" opacity=".45"/>\n' +
+					'<g class="alm-anim-bottom alm-anim-sway">\n' +
+					'<path d="M24 98 Q26 60 40 30 M50 98 Q52 54 64 24 M74 98 Q70 60 80 34" fill="none" stroke="#fef08a" stroke-width="2.2"/>\n' +
+					'<path d="M38 30 L32 16 M40 30 L42 14 M62 24 L56 10 M64 24 L68 10 M79 34 L76 20 M80 34 L86 22" stroke="#fef9c3" stroke-width="1.1" stroke-linecap="round"/>\n' +
+					'<ellipse cx="38" cy="40" rx="4.2" ry="9" transform="rotate(14 38 40)" fill="#f59e0b"/>\n' +
+					'<ellipse cx="61" cy="36" rx="4.5" ry="10" transform="rotate(12 61 36)" fill="#fbbf24"/>\n' +
+					'<ellipse cx="78" cy="46" rx="4" ry="9" transform="rotate(10 78 46)" fill="#f59e0b"/>\n' +
+					'</g>\n' +
+					'<circle class="alm-anim-box alm-anim-twinkle" cx="28" cy="32" r="2" fill="#fff"/>\n' +
+					'<circle class="alm-anim-box alm-anim-twinkle" cx="76" cy="24" r="1.8" fill="#fef08a" style="animation-delay:-1s;"/>'),
+					'夏至': ((sky('#0c4a6e', '#0284c7', '#fb923c')) +
+					'\n' +
+					'<g class="alm-anim-box alm-anim-spin">\n' +
+					'<path d="M50 4V14 M50 44V54 M25 29H35 M65 29H75 M32 11L39 18 M61 40L68 47 M68 11L61 18 M39 40L32 47" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>\n' +
+					'</g>\n' +
+					'<circle cx="50" cy="29" r="12" fill="#fef08a"/>\n' +
+					'<rect x="0" y="68" width="100" height="32" fill="#0369a1"/>\n' +
+					'<line class="alm-anim-box alm-anim-shimmer" x1="28" y1="88" x2="72" y2="88" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>\n' +
+					'<ellipse cx="50" cy="74" rx="22" ry="6" fill="#15803d"/>\n' +
+					'<path d="M50 56 Q40 64 42 73 Q50 75 58 73 Q60 64 50 56 Z" fill="#f9a8d4"/>\n' +
+					'<path d="M50 59 Q34 65 36 74 L50 74 Z" fill="#f472b6"/>\n' +
+					'<path d="M50 59 Q66 65 64 74 L50 74 Z" fill="#fbcfe8"/>'),
+					'小暑': ((sky('#0f2942', '#115e59', '#0f766e')) +
+					'\n' +
+					'<path d="M0 78 Q50 68 100 78 V100 H0 Z" fill="#042f2e"/>\n' +
+					'<path d="M22 98 Q18 68 28 52 M48 98 Q54 66 44 48 M78 98 Q74 72 86 58" fill="none" stroke="#14b8a6" stroke-width="2.2" stroke-linecap="round"/>\n' +
+					'<circle class="alm-anim-firefly" cx="26" cy="40" r="2.6" fill="#fde047"/>\n' +
+					'<circle class="alm-anim-firefly" cx="62" cy="30" r="3" fill="#fef08a" style="animation-delay:-1.1s;"/>\n' +
+					'<circle class="alm-anim-firefly" cx="44" cy="54" r="2.2" fill="#d9f99d" style="animation-delay:-1.9s;"/>\n' +
+					'<circle class="alm-anim-firefly" cx="76" cy="46" r="2.5" fill="#fde047" style="animation-delay:-.6s;"/>'),
+					'大暑': ((sky('#7c2d12', '#ea580c', '#fde047')) +
+					'\n' +
+					'<circle class="alm-anim-box alm-anim-breathe" cx="50" cy="46" r="22" fill="#fef08a"/>\n' +
+					'<circle class="alm-anim-box alm-anim-breathe" cx="50" cy="46" r="29" fill="none" stroke="#fde68a" stroke-width="2" opacity=".45"/>\n' +
+					'<path class="alm-anim-heat" d="M22 68 Q34 58 46 68 T78 68" fill="none" stroke="#fff7ed" stroke-width="2" stroke-linecap="round"/>\n' +
+					'<path class="alm-anim-heat" d="M16 80 Q32 70 48 80 T84 80" fill="none" stroke="#ffedd5" stroke-width="2" stroke-linecap="round" style="animation-delay:-1.2s;"/>\n' +
+					'<path d="M0 84 Q50 74 100 84 V100 H0 Z" fill="#9a3412"/>'),
+					'立秋': ((sky('#1d4ed8', '#38bdf8', '#fed7aa')) +
+					'\n' +
+					'<path class="alm-anim-drift" d="M6 34 Q36 26 62 34 T98 28" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-linecap="round"/>\n' +
+					'<path d="M0 78 Q34 62 66 76 T100 70 V100 H0 Z" fill="#b45309" opacity=".82"/>\n' +
+					'<g class="alm-anim-leaf">\n' +
+					'<path d="M52 24 C64 20 68 34 56 44 C44 38 40 28 52 24 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="1"/>\n' +
+					'<path d="M52 24 L56 44" stroke="#78350f" stroke-width="1"/>\n' +
+					'</g>'),
+					'处暑': ((sky('#1e40af', '#0284c7', '#dbeafe')) +
+					'\n' +
+					'<circle cx="28" cy="30" r="10" fill="#fef08a" opacity=".9"/>\n' +
+					'<path class="alm-anim-drift" d="M12 42h38a8 8 0 0 0 0-16 10 10 0 0 0-19-1 8 8 0 0 0-19 7 5 5 0 0 0 0 10Z" fill="rgba(255,255,255,.84)"/>\n' +
+					'<g class="alm-anim-float" stroke="#0f172a" stroke-width="2" fill="none" stroke-linecap="round">\n' +
+					'<path d="M46 56 Q52 50 56 56 Q60 50 66 56"/>\n' +
+					'<path d="M58 44 Q62 40 66 44 Q70 40 74 44"/>\n' +
+					'<path d="M34 66 Q38 62 42 66 Q46 62 50 66"/>\n' +
+					'</g>\n' +
+					'<path d="M0 82 Q50 74 100 82 V100 H0 Z" fill="#64748b" opacity=".55"/>'),
+					'白露': ((sky('#1e293b', '#334155', '#94a3b8')) +
+					'\n' +
+					'<circle cx="72" cy="26" r="9" fill="#f1f5f9" opacity=".88"/>\n' +
+					'<g class="alm-anim-bottom alm-anim-sway">\n' +
+					'<path d="M18 98 Q36 58 76 42" fill="none" stroke="#86efac" stroke-width="2.4" stroke-linecap="round"/>\n' +
+					'<path d="M12 96 Q32 70 68 62" fill="none" stroke="#4ade80" stroke-width="2.1" stroke-linecap="round"/>\n' +
+					'<circle class="alm-anim-box alm-anim-twinkle" cx="46" cy="54" r="5" fill="#e0f2fe" stroke="#fff" stroke-width="1"/>\n' +
+					'<circle class="alm-anim-box alm-anim-twinkle" cx="62" cy="48" r="4" fill="#bae6fd" stroke="#fff" stroke-width="1" style="animation-delay:-.8s;"/>\n' +
+					'<circle class="alm-anim-box alm-anim-twinkle" cx="50" cy="68" r="3.4" fill="#fff" style="animation-delay:-1.5s;"/>\n' +
+					'</g>'),
+					'秋分': ('<defs>\n' +
+					'<linearGradient id="almAuL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c2410c"/><stop offset="100%" stop-color="#fde68a"/></linearGradient>\n' +
+					'<linearGradient id="almAuR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#312e81"/></linearGradient>\n' +
+					'</defs>\n' +
+					'<rect width="50" height="100" fill="url(#almAuL)"/>\n' +
+					'<rect x="50" width="50" height="100" fill="url(#almAuR)"/>\n' +
+					'<circle class="alm-anim-box alm-anim-breathe" cx="50" cy="42" r="16" fill="#fef08a"/>\n' +
+					'<rect x="0" y="68" width="100" height="32" fill="rgba(15,23,42,.38)"/>\n' +
+					'<line class="alm-anim-box alm-anim-shimmer" x1="26" y1="78" x2="74" y2="78" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>\n' +
+					'<circle class="alm-anim-snow" cx="24" cy="18" r="2.2" fill="#facc15"/>\n' +
+					'<circle class="alm-anim-snow" cx="76" cy="10" r="2.2" fill="#fde047" style="animation-delay:-1.4s;"/>\n' +
+					'<circle class="alm-anim-snow" cx="62" cy="24" r="1.8" fill="#fef08a" style="animation-delay:-2.3s;"/>'),
+					'寒露': ((sky('#1e1b4b', '#4338ca', '#b45309')) +
+					'\n' +
+					'<circle cx="72" cy="24" r="8" fill="#e0e7ff"/>\n' +
+					'<g class="alm-anim-bottom alm-anim-breathe">\n' +
+					'<ellipse cx="50" cy="64" rx="16" ry="5" fill="#fbbf24"/>\n' +
+					'<ellipse cx="50" cy="64" rx="16" ry="5" transform="rotate(35 50 64)" fill="#f59e0b"/>\n' +
+					'<ellipse cx="50" cy="64" rx="16" ry="5" transform="rotate(70 50 64)" fill="#fde047"/>\n' +
+					'<ellipse cx="50" cy="64" rx="16" ry="5" transform="rotate(105 50 64)" fill="#fbbf24"/>\n' +
+					'<ellipse cx="50" cy="64" rx="16" ry="5" transform="rotate(140 50 64)" fill="#f59e0b"/>\n' +
+					'<circle cx="50" cy="64" r="6" fill="#fef08a"/>\n' +
+					'</g>\n' +
+					'<circle class="alm-anim-snow" cx="24" cy="16" r="1.8" fill="#e0e7ff"/>\n' +
+					'<circle class="alm-anim-snow" cx="76" cy="18" r="1.8" fill="#bae6fd" style="animation-delay:-1.7s;"/>'),
+					'霜降': ((sky('#312e81', '#9a3412', '#fb923c')) +
+					'\n' +
+					'<g class="alm-anim-bottom alm-anim-sway">\n' +
+					'<path d="M50 86 V62" stroke="#451a03" stroke-width="2.6" stroke-linecap="round"/>\n' +
+					'<path d="M50 22 L56 42 L76 34 L63 52 L72 64 L54 58 L50 72 L46 58 L28 64 L37 52 L24 34 L44 42 Z" fill="#ef4444" stroke="#fed7aa" stroke-width="1"/>\n' +
+					'</g>\n' +
+					'<path class="alm-anim-box alm-anim-twinkle" d="M24 26v8M20 30h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>\n' +
+					'<path class="alm-anim-box alm-anim-twinkle" d="M78 24v8M74 28h8" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round" style="animation-delay:-1s;"/>\n' +
+					'<path d="M0 84 Q50 76 100 84 V100 H0 Z" fill="rgba(241,245,249,.62)"/>'),
+					'立冬': ((sky('#0f172a', '#1e3a8a', '#60a5fa')) +
+					'\n' +
+					'<path d="M0 64 Q30 50 58 64 T100 58 V100 H0 Z" fill="#1e293b"/>\n' +
+					'<rect x="0" y="68" width="100" height="32" fill="#38bdf8" opacity=".48"/>\n' +
+					'<path d="M16 74 L44 82 L68 72 L86 88" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>\n' +
+					'<line class="alm-anim-box alm-anim-shimmer" x1="22" y1="86" x2="78" y2="86" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round"/>\n' +
+					'						' +
+					(flakes(5))),
+					'小雪': ((sky('#1e293b', '#334155', '#94a3b8')) +
+					'\n' +
+					'<path d="M0 76 Q26 56 54 72 T100 62 V100 H0 Z" fill="#475569"/>\n' +
+					'<path d="M0 76 Q26 56 54 72 T100 62" fill="none" stroke="#f8fafc" stroke-width="2.4"/>\n' +
+					'<path d="M10 92 Q28 74 44 66" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>\n' +
+					'						' +
+					(flakes(9))),
+					'大雪': ((sky('#0b192e', '#1d416e', '#60a5fa')) +
+					'\n' +
+					'<g class="alm-anim-box alm-anim-spin" transform="translate(0,0)" opacity=".92">\n' +
+					'<g stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round" transform="translate(34 34)">\n' +
+					'<line x1="0" y1="-13" x2="0" y2="13"/>\n' +
+					'<line x1="-11.3" y1="-6.5" x2="11.3" y2="6.5"/>\n' +
+					'<line x1="-11.3" y1="6.5" x2="11.3" y2="-6.5"/>\n' +
+					'<path d="M-3 -9L0 -6L3 -9 M-3 9L0 6L3 9"/>\n' +
+					'</g>\n' +
+					'</g>\n' +
+					'<path d="M0 78 Q30 62 60 76 T100 66 V100 H0 Z" fill="#dbeafe"/>\n' +
+					'<path d="M0 84 Q42 74 82 86 T100 82 V100 H0 Z" fill="#ffffff"/>\n' +
+					'<polygon points="74,48 64,68 84,68" fill="#0f2942"/>\n' +
+					'<polygon points="74,40 66,56 82,56" fill="#1e3a5f"/>\n' +
+					'<path d="M68 55 L74 40 L80 55" fill="none" stroke="#f8fafc" stroke-width="2.2" stroke-linejoin="round"/>\n' +
+					'<circle class="alm-anim-box alm-anim-breathe" cx="56" cy="70" r="3.4" fill="#fb7185"/>\n' +
+					'<circle cx="56" cy="70" r="1.4" fill="#fef08a"/>\n' +
+					'						' +
+					(flakes(14))),
+					'冬至': ((sky('#020617', '#0f172a', '#1e3a8a')) +
+					'\n' +
+					'<circle class="alm-anim-box alm-anim-twinkle" cx="26" cy="24" r="1.8" fill="#fff"/>\n' +
+					'<circle class="alm-anim-box alm-anim-twinkle" cx="52" cy="18" r="2.2" fill="#e0f2fe" style="animation-delay:-.8s;"/>\n' +
+					'<circle class="alm-anim-box alm-anim-twinkle" cx="76" cy="28" r="1.7" fill="#fff" style="animation-delay:-1.5s;"/>\n' +
+					'<circle class="alm-anim-box alm-anim-breathe" cx="50" cy="72" r="24" fill="#f59e0b" opacity=".32"/>\n' +
+					'<circle class="alm-anim-box alm-anim-breathe" cx="50" cy="72" r="15" fill="#fde047"/>\n' +
+					'<path d="M0 72 Q50 58 100 72 V100 H0 Z" fill="#e2e8f0"/>\n' +
+					'<circle class="alm-anim-firefly" cx="42" cy="52" r="2" fill="#fef08a"/>\n' +
+					'<circle class="alm-anim-firefly" cx="60" cy="48" r="1.8" fill="#fde047" style="animation-delay:-1.1s;"/>'),
+					'小寒': ((sky('#0c4a6e', '#1d4ed8', '#bae6fd')) +
+					'\n' +
+					'<path d="M0 80 Q44 46 86 24" fill="none" stroke="#3b2f2f" stroke-width="4" stroke-linecap="round"/>\n' +
+					'<path d="M36 58 Q30 42 22 34 M56 44 Q64 56 76 58" fill="none" stroke="#3b2f2f" stroke-width="2.4" stroke-linecap="round"/>\n' +
+					'<circle cx="24" cy="36" r="6" fill="#fb7185"/>\n' +
+					'<circle cx="24" cy="36" r="2" fill="#fde047"/>\n' +
+					'<circle cx="52" cy="48" r="7" fill="#f43f5e"/>\n' +
+					'<circle cx="52" cy="48" r="2.2" fill="#fde047"/>\n' +
+					'<circle cx="72" cy="56" r="5" fill="#fda4af"/>\n' +
+					'<circle cx="72" cy="56" r="1.8" fill="#fef08a"/>\n' +
+					'<circle cx="76" cy="28" r="5.5" fill="#fb7185"/>\n' +
+					'						' +
+					(flakes(7))),
+					'大寒': ((sky('#082f49', '#0369a1', '#e0f2fe')) +
+					'\n' +
+					'<g class="alm-anim-box alm-anim-twinkle" fill="rgba(224,242,254,.92)">\n' +
+					'<polygon points="14,0 24,0 19,28"/>\n' +
+					'<polygon points="30,0 44,0 37,38"/>\n' +
+					'<polygon points="52,0 64,0 58,24"/>\n' +
+					'<polygon points="72,0 84,0 78,34"/>\n' +
+					'</g>\n' +
+					'						' +
+					(flakes(12, true)) +
+					'\n' +
+					'<path d="M0 80 Q50 68 100 80 V100 H0 Z" fill="#f0f9ff"/>\n' +
+					'<circle class="alm-anim-box alm-anim-breathe" cx="50" cy="78" r="4" fill="#fb7185" opacity=".9"/>')
+				};
+				return scenes[name] || scenes['立春'];
+			}
+
+			/* ===== public holidays (CN State Council / SG MOM) ===== */
+			var CAL_HOL_DATA = {
+				CN: {
+					source: '国务院办公厅 2026–2027',
+					years: {
+						2026: [
+							{ id: 'cn-26-ny', name: '元旦', start: '2026-01-01', end: '2026-01-03', days: 3, note: '周四至周六', makeup: ['2026-01-04'] },
+							{ id: 'cn-26-cny', name: '春节', start: '2026-02-15', end: '2026-02-23', days: 9, note: '腊月廿八至初七', makeup: ['2026-02-14', '2026-02-28'] },
+							{ id: 'cn-26-qm', name: '清明节', start: '2026-04-04', end: '2026-04-06', days: 3, note: '周六至周一', makeup: [] },
+							{ id: 'cn-26-ld', name: '劳动节', start: '2026-05-01', end: '2026-05-05', days: 5, note: '周五至周二', makeup: ['2026-05-09'] },
+							{ id: 'cn-26-dw', name: '端午节', start: '2026-06-19', end: '2026-06-21', days: 3, note: '周五至周日', makeup: [] },
+							{ id: 'cn-26-ma', name: '中秋节', start: '2026-09-25', end: '2026-09-27', days: 3, note: '周五至周日', makeup: [] },
+							{ id: 'cn-26-nd', name: '国庆节', start: '2026-10-01', end: '2026-10-07', days: 7, note: '周四至周三', makeup: ['2026-09-20', '2026-10-10'] }
+						],
+						2027: [
+							{ id: 'cn-27-ny', name: '元旦', start: '2027-01-01', end: '2027-01-03', days: 3, note: '周五至周日', makeup: [] },
+							{ id: 'cn-27-cny', name: '春节', start: '2027-02-05', end: '2027-02-13', days: 9, note: '除夕至初八', makeup: ['2027-01-31', '2027-02-14'] },
+							{ id: 'cn-27-qm', name: '清明节', start: '2027-04-03', end: '2027-04-05', days: 3, note: '周六至周一', makeup: [] },
+							{ id: 'cn-27-ld', name: '劳动节', start: '2027-05-01', end: '2027-05-05', days: 5, note: '周六至周三', makeup: ['2027-05-08'] },
+							{ id: 'cn-27-dw', name: '端午节', start: '2027-06-09', end: '2027-06-09', days: 1, note: '周三单日', makeup: [] },
+							{ id: 'cn-27-ma', name: '中秋节', start: '2027-09-15', end: '2027-09-15', days: 1, note: '周三单日', makeup: [] },
+							{ id: 'cn-27-nd', name: '国庆节', start: '2027-10-01', end: '2027-10-07', days: 7, note: '周五至周四', makeup: ['2027-09-26', '2027-10-09'] }
+						]
+					}
+				},
+				SG: {
+					source: '新加坡人力部 MOM 2026–2027',
+					years: {
+						2026: [
+							{ id: 'sg-26-ny', name: '元旦', en: "New Year's Day", start: '2026-01-01', end: '2026-01-01', days: 1, note: '周四', makeup: [] },
+							{ id: 'sg-26-cny', name: '农历新年', en: 'Chinese New Year', start: '2026-02-17', end: '2026-02-18', days: 2, note: '周二至周三', makeup: [] },
+							{ id: 'sg-26-hrp', name: '开斋节', en: 'Hari Raya Puasa', start: '2026-03-21', end: '2026-03-21', days: 1, note: '周六', makeup: [] },
+							{ id: 'sg-26-gf', name: '耶稣受难日', en: 'Good Friday', start: '2026-04-03', end: '2026-04-03', days: 1, note: '周五 · 长周末', makeup: [] },
+							{ id: 'sg-26-ld', name: '劳动节', en: 'Labour Day', start: '2026-05-01', end: '2026-05-01', days: 1, note: '周五 · 长周末', makeup: [] },
+							{ id: 'sg-26-hrh', name: '哈芝节', en: 'Hari Raya Haji', start: '2026-05-27', end: '2026-05-27', days: 1, note: '周三', makeup: [] },
+							{ id: 'sg-26-vd', name: '卫塞节', en: 'Vesak Day', start: '2026-05-31', end: '2026-06-01', days: 2, note: '周日 · 周一补假', observed: '2026-06-01', makeup: [] },
+							{ id: 'sg-26-nd', name: '国庆日', en: 'National Day', start: '2026-08-09', end: '2026-08-10', days: 2, note: '周日 · 周一补假', observed: '2026-08-10', makeup: [] },
+							{ id: 'sg-26-dp', name: '屠妖节', en: 'Deepavali', start: '2026-11-08', end: '2026-11-09', days: 2, note: '周日 · 周一补假', observed: '2026-11-09', makeup: [] },
+							{ id: 'sg-26-xm', name: '圣诞节', en: 'Christmas Day', start: '2026-12-25', end: '2026-12-25', days: 1, note: '周五 · 长周末', makeup: [] }
+						],
+						2027: [
+							{ id: 'sg-27-ny', name: '元旦', en: "New Year's Day", start: '2027-01-01', end: '2027-01-01', days: 1, note: '周五 · 长周末', makeup: [] },
+							{ id: 'sg-27-cny', name: '农历新年', en: 'Chinese New Year', start: '2027-02-06', end: '2027-02-08', days: 3, note: '周六日 · 周一补假', observed: '2027-02-08', makeup: [] },
+							{ id: 'sg-27-hrp', name: '开斋节', en: 'Hari Raya Puasa', start: '2027-03-10', end: '2027-03-10', days: 1, note: '周三', makeup: [] },
+							{ id: 'sg-27-gf', name: '耶稣受难日', en: 'Good Friday', start: '2027-03-26', end: '2027-03-26', days: 1, note: '周五 · 长周末', makeup: [] },
+							{ id: 'sg-27-ld', name: '劳动节', en: 'Labour Day', start: '2027-05-01', end: '2027-05-01', days: 1, note: '周六', makeup: [] },
+							{ id: 'sg-27-hrh', name: '哈芝节', en: 'Hari Raya Haji', start: '2027-05-17', end: '2027-05-17', days: 1, note: '周一 · 长周末', makeup: [] },
+							{ id: 'sg-27-vd', name: '卫塞节', en: 'Vesak Day', start: '2027-05-20', end: '2027-05-20', days: 1, note: '周四', makeup: [] },
+							{ id: 'sg-27-nd', name: '国庆日', en: 'National Day', start: '2027-08-09', end: '2027-08-09', days: 1, note: '周一 · 长周末', makeup: [] },
+							{ id: 'sg-27-dp', name: '屠妖节', en: 'Deepavali', start: '2027-10-28', end: '2027-10-28', days: 1, note: '周四', makeup: [] },
+							{ id: 'sg-27-xm', name: '圣诞节', en: 'Christmas Day', start: '2027-12-25', end: '2027-12-25', days: 1, note: '周六', makeup: [] }
+						]
+					}
+				}
+			};
+			var CAL_HOL_NAME_EN = {
+				'元旦': "New Year's Day", '春节': 'Spring Festival',
+				'清明节': 'Qingming Festival', '劳动节': 'Labour Day',
+				'端午节': 'Dragon Boat Festival',
+				'中秋节': 'Mid-Autumn Festival', '国庆节': 'National Day',
+				'农历新年': 'Chinese New Year', '开斋节': 'Hari Raya Puasa',
+				'耶稣受难日': 'Good Friday', '哈芝节': 'Hari Raya Haji',
+				'卫塞节': 'Vesak Day', '国庆日': 'National Day',
+				'屠妖节': 'Deepavali', '圣诞节': 'Christmas Day'
+			};
+			var CAL_HOL_NOTE_EN = {
+				'周四至周六': 'Thu to Sat', '腊月廿八至初七': '28th of Layue to 7th of Zhengyue',
+				'周六至周一': 'Sat to Mon', '周五至周二': 'Fri to Tue',
+				'周五至周日': 'Fri to Sun', '周四至周三': 'Thu to Wed',
+				'除夕至初八': "New Year's Eve to 8th of Zhengyue",
+				'周六至周三': 'Sat to Wed', '周三单日': 'Wednesday only',
+				'周五至周四': 'Fri to Thu', '周四': 'Thursday',
+				'周二至周三': 'Tue to Wed', '周六': 'Saturday',
+				'周五 · 长周末': 'Friday · long weekend', '周五': 'Friday',
+				'周三': 'Wednesday', '周日 · 周一补假': 'Sunday · Monday observed',
+				'周六日 · 周一补假': 'Sat-Sun · Monday observed',
+				'周一 · 长周末': 'Monday · long weekend', '周四 · 长周末': 'Thursday · long weekend'
+			};
+			function holYears(region) {
+				return Object.keys(CAL_HOL_DATA[region].years)
+					.map(function (k) { return Number(k); })
+					.sort(function (a, b) { return a - b; });
+			}
+			function holYearRangeText(region) {
+				var ys = holYears(region);
+				return ys[0] + '–' + ys[ys.length - 1];
+			}
+			function holParseYmd(str) {
+				var p = String(str).split('-');
+				return { y: Number(p[0]), m: Number(p[1]), d: Number(p[2]) };
+			}
+			function holToJdnStr(str) {
+				var p = holParseYmd(str);
+				return almToJdn(p.y, p.m, p.d);
+			}
+			function holFmtMd(str) { return str.slice(5).replace('-', '/'); }
+			function holFmtDow(str) {
+				var dow = (holToJdnStr(str) + 1) % 7;
+				return calIsZh() ? CAL_WEEK_CN[dow] :
+					CAL_WEEK_EN_SHORT[dow];
+			}
+			function holClone(h, year) {
+				var out = {}, k;
+				for (k in h)
+					if (Object.prototype.hasOwnProperty.call(h, k))
+						out[k] = h[k];
+				if (year != null) out.year = year;
+				out.startJdn = holToJdnStr(h.start);
+				out.endJdn = holToJdnStr(h.end);
+				return out;
+			}
+			/* All holidays of a region across the table years,
+			 * sorted by start date. */
+			function holPool(region) {
+				var yearsObj = CAL_HOL_DATA[region].years;
+				var list = [];
+				Object.keys(yearsObj).sort().forEach(function (yr) {
+					yearsObj[yr].forEach(function (h) {
+						list.push(holClone(h, Number(yr)));
+					});
+				});
+				return list.sort(function (a, b) {
+					return a.startJdn - b.startJdn;
+				});
+			}
+			/* Day status for the almanac badge / forecast lookup.
+			 * Years outside the official table return null: no data
+			 * is invented for them. */
+			function holDayStatus(y, m, d) {
+				var ymd = calYmdStr({ y: y, m: m, d: d });
+				var regionData = CAL_HOL_DATA[state.region];
+				var yearList = regionData && regionData.years[y];
+				if (!yearList) return null;
+				var targetJdn = almToJdn(y, m, d), i, h;
+				for (i = 0; i < yearList.length; i++) {
+					h = yearList[i];
+					if (targetJdn >= holToJdnStr(h.start) &&
+							targetJdn <= holToJdnStr(h.end)) {
+						var isObs = h.observed === ymd;
+						return {
+							type: 'holiday', observed: isObs,
+							shortLabel: isObs ? '补' : '休',
+							name: h.name, en: h.en || CAL_HOL_NAME_EN[h.name],
+							title: isObs ? h.name + ' · 补假' :
+								h.name + ' · 法定休'
+						};
+					}
+					if ((h.makeup || []).indexOf(ymd) >= 0) {
+						return {
+							type: 'makeup', observed: false,
+							shortLabel: '班', name: h.name + '调休',
+							en: (h.en || CAL_HOL_NAME_EN[h.name] || h.name) +
+								' makeup workday',
+							baseName: h.name,
+							baseEn: h.en || CAL_HOL_NAME_EN[h.name],
+							title: h.name + ' · 调休上班'
+						};
+					}
+				}
+				return null;
+			}
+			function holContext(refYmd) {
+				var refJdn = almToJdn(refYmd.y, refYmd.m, refYmd.d);
+				var pool = holPool(state.region);
+				var active = null, prev = null, next = null, i, h;
+				for (i = 0; i < pool.length; i++) {
+					h = pool[i];
+					if (refJdn >= h.startJdn && refJdn <= h.endJdn)
+						active = h;
+					else if (h.endJdn < refJdn) prev = h;
+					else if (!next && h.startJdn > refJdn) next = h;
+				}
+				return { refJdn: refJdn, pool: pool, active: active,
+					prev: prev, next: next };
+			}
+			/* Default display year: the active/next holiday's year
+			 * (mid-December 2026 already shows the 2027 table). */
+			function holPickYear(refYmd) {
+				var ctx = holContext(refYmd);
+				var ys = holYears(state.region);
+				if (ctx.active) return ctx.active.year;
+				if (ctx.next) return ctx.next.year;
+				return CAL_HOL_DATA[state.region].years[refYmd.y] ?
+					refYmd.y : ys[ys.length - 1];
+			}
+			function holName(h) {
+				if (!h) return '';
+				return calIsZh() ? h.name :
+					(h.en || CAL_HOL_NAME_EN[h.name] || h.name);
+			}
+			function holNote(h) {
+				return calIsZh() ? h.note :
+					(CAL_HOL_NOTE_EN[h.note] || h.note);
+			}
+			function holSourceText() {
+				return state.region === 'CN' ?
+					t('State Council General Office %s',
+						holYearRangeText('CN')) :
+					t('Singapore MOM %s', holYearRangeText('SG'));
+			}
+
+			/* ===== localisation helpers for proper nouns ===== */
+			function gzText(stemIdx, branchIdx) {
+				return calIsZh() ?
+					CAL_STEMS[stemIdx] + CAL_BRANCHES[branchIdx] :
+					CAL_STEM_PY[stemIdx] + '-' + CAL_BRANCH_PY[branchIdx];
+			}
+			function termName(term) {
+				return calIsZh() ? term.name : CAL_TERM_EN[term.idx];
+			}
+			function seasonName(season) {
+				if (season === 'spring') return t('Spring');
+				if (season === 'summer') return t('Summer');
+				if (season === 'autumn') return t('Autumn');
+				return t('Winter');
+			}
+			function nayinText(idx) {
+				return calIsZh() ? CAL_NAYIN[idx] : CAL_NAYIN_EN[idx];
+			}
+			function festivalText(name, info) {
+				if (calIsZh()) return name;
+				if (CAL_FESTIVAL_EN[name]) return CAL_FESTIVAL_EN[name];
+				/* term-start chip, e.g. the Winter Solstice one */
+				if (name === info.curTerm.name + '交节')
+					return t('%s begins', CAL_TERM_EN[info.curTerm.idx]);
+				return name;
+			}
+			function taishenText(zh) {
+				if (calIsZh()) return zh;
+				var parts = String(zh).split(' ');
+				var chars = {
+					'占': 'occupies', '门': 'door', '碓': 'mortar',
+					'磨': 'millstone', '厕': 'toilet', '厨': 'kitchen',
+					'灶': 'stove', '炉': 'furnace', '仓': 'granary',
+					'库': 'storehouse', '房': 'bedroom', '床': 'bed',
+					'栖': 'perch'
+				};
+				var words = [], i, loc = parts[1] || '', locEn;
+				for (i = 0; i < parts[0].length; i++)
+					words.push(chars[parts[0].charAt(i)] ||
+						parts[0].charAt(i));
+				if (loc.indexOf('外') === 0)
+					locEn = 'outside, to the ' +
+						(CAL_DIR_EN[loc.slice(1)] || loc.slice(1));
+				else if (loc.indexOf('房内') === 0)
+					locEn = 'inside the room, ' +
+						(CAL_DIR_EN[loc.slice(2)] || loc.slice(2));
+				else locEn = CAL_DIR_EN[loc] || loc;
+				if (words[0] === 'occupies')
+					return 'Occupies: ' + words.slice(1).join(' · ') +
+						' — ' + locEn;
+				return words.join(' · ') + ' — ' + locEn;
+			}
+			function dirText(zh) {
+				return calIsZh() ? zh : (CAL_DIR_EN[zh] || zh);
+			}
+			/* Strict date-input validation: shape, supported range
+			 * and a real calendar date (JDN round-trip). */
+			function calParseDateInput(val) {
+				var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(
+					String(val == null ? '' : val));
+				if (!m) return null;
+				var ymd = { y: Number(m[1]), m: Number(m[2]),
+					d: Number(m[3]) };
+				if (ymd.y < 1950 || ymd.y > 2099 ||
+						ymd.m < 1 || ymd.m > 12 ||
+						ymd.d < 1 || ymd.d > 31)
+					return null;
+				var back = almFromJdn(almToJdn(ymd.y, ymd.m, ymd.d));
+				if (back.y !== ymd.y || back.m !== ymd.m ||
+						back.d !== ymd.d)
+					return null;
+				return ymd;
+			}
+			function calClampSelected() {
+				var jdn = almToJdn(state.selectedYmd.y,
+					state.selectedYmd.m, state.selectedYmd.d);
+				var lo = almToJdn(1950, 1, 1), hi = almToJdn(2099, 12, 31);
+				if (jdn < lo) state.selectedYmd = almFromJdn(lo);
+				else if (jdn > hi) state.selectedYmd = almFromJdn(hi);
+			}
+			function calIsTodayYmd(ymd) {
+				var n = almNowUtc8();
+				return n.y === ymd.y && n.m === ymd.m && n.d === ymd.d;
+			}
+
+			/* ===== card skeletons (headers/toolbars persist) ===== */
+			function calIcon(kind) {
+				var span = h('span', { class: 'pd-icon',
+					'aria-hidden': 'true',
+					style: kind === 'almanac' ?
+						'color:var(--a-c1)' : 'color:var(--h-accent)' });
+				span.innerHTML = kind === 'almanac' ?
+					'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+					'<circle cx="12" cy="12" r="9"/>' +
+					'<path d="M12 3a4.5 4.5 0 0 0 0 9 4.5 4.5 0 0 1 0 9" stroke-linecap="round"/>' +
+					'<circle cx="12" cy="7.5" r="1.2" fill="currentColor" stroke="none"/>' +
+					'<circle cx="12" cy="16.5" r="1.2" fill="none"/></svg>' :
+					'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+					'<rect x="3" y="4" width="18" height="17" rx="3"/>' +
+					'<line x1="8" y1="2" x2="8" y2="6"/>' +
+					'<line x1="16" y1="2" x2="16" y2="6"/>' +
+					'<line x1="3" y1="9.5" x2="21" y2="9.5"/>' +
+					'<path d="M12 12.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z" fill="currentColor" stroke="none"/></svg>';
+				return span;
+			}
+			function calTabBtn(action, value, label) {
+				return h('button', {
+					class: 'pd-tab', type: 'button', role: 'tab',
+					'data-action': action, 'data-value': value, text: label
+				});
+			}
+			function calThemeBtn() {
+				return h('button', {
+					class: 'pd-pill-btn pd-cal-theme-btn', type: 'button',
+					'data-action': 'theme-toggle'
+				});
+			}
+			function calFx(cls, kids) {
+				return h('div', { class: cls, 'aria-hidden': 'true' },
+					kids || [h('div', { class: 'pd-fx-glass-glow' }),
+						h('div', { class: 'pd-fx-glass-glow-soft' })]);
+			}
+
+			/* --- almanac header --- */
+			var almSeasonBadge = badge('', 'info');
+			var almOfficerBadge = badge('', 'muted');
+			var almHolidayBadge = badge('', 'muted');
+			almHolidayBadge.hidden = true;
+			var almDateLabel = h('span', { class: 'pd-alm-date-text' });
+			var almDateInput = h('input', {
+				type: 'date', class: 'pd-alm-native-date',
+				min: '1950-01-01', max: '2099-12-31',
+				'data-action': 'alm-date'
+			});
+			var almPrevBtn = h('button', {
+				class: 'pd-alm-nav-btn', type: 'button',
+				'data-action': 'alm-prev', text: '‹'
+			});
+			var almNextBtn = h('button', {
+				class: 'pd-alm-nav-btn', type: 'button',
+				'data-action': 'alm-next', text: '›'
+			});
+			var almTodayBtn = h('button', {
+				class: 'pd-alm-today-btn', type: 'button',
+				'data-action': 'alm-today'
+			});
+			var almDateNav = h('div', { class: 'pd-alm-date-nav' }, [
+				almPrevBtn,
+				h('label', { class: 'pd-alm-date-picker-wrap' },
+					[almDateLabel, almDateInput]),
+				almNextBtn, almTodayBtn
+			]);
+			var almTabBtns = {
+				yiji: calTabBtn('alm-tab', 'yiji', ''),
+				hours: calTabBtn('alm-tab', 'hours', ''),
+				terms: calTabBtn('alm-tab', 'terms', '')
+			};
+			var almTabs = h('div', { class: 'pd-tabs', role: 'tablist' },
+				[almTabBtns.yiji, almTabBtns.hours, almTabBtns.terms]);
+			var almThemeBtn = calThemeBtn();
+			var almTools = h('div', { class: 'pd-weather-tools' },
+				[almDateNav, almTabs, almThemeBtn]);
+			var almanacCard = card('pd-span-12 pd-almanac-card',
+				t('Solar terms & Chinese almanac'), almTools);
+			var almTitleEl = almanacCard.head.querySelector('.pd-card-title');
+			almTitleEl.prepend(calIcon('almanac'));
+			almTitleEl.append(almSeasonBadge, almOfficerBadge,
+				almHolidayBadge);
+			var almTitleText = almTitleEl.childNodes[1];
+			var almLunarBox = h('div', { class: 'pd-alm-lunar-box' });
+			var almSolarBox = h('div', { class: 'pd-alm-solar-box' });
+			var almRightBox = h('div', { class: 'pd-alm-right-box' });
+			var almBody = h('div', { class: 'pd-almanac-body' },
+				[almLunarBox, almSolarBox, almRightBox]);
+			almanacCard.body.appendChild(almBody);
+			almanacCard.el.setAttribute('data-season', 'winter');
+
+			/* --- holiday header --- */
+			var holNextBadge = badge('', 'muted');
+			holNextBadge.className = 'pd-badge pd-badge-hol-rest';
+			var holSourceBadge = badge('', 'muted');
+			var holRegionBtns = {
+				CN: calTabBtn('hol-region', 'CN', ''),
+				SG: calTabBtn('hol-region', 'SG', '')
+			};
+			var holRegionTabs = h('div', { class: 'pd-tabs', role: 'tablist' },
+				[holRegionBtns.CN, holRegionBtns.SG]);
+			var holYearTabs = h('div', { class: 'pd-tabs', role: 'tablist' });
+			var holYearBtns = {};
+			var holYearTabsRegion = null;
+			function holSyncYearTabs() {
+				if (holYearTabsRegion === state.region) return;
+				holYearTabsRegion = state.region;
+				holYearBtns = {};
+				setChildren.apply(null, [holYearTabs].concat(
+					holYears(state.region).map(function (yr) {
+						var btn = calTabBtn('hol-year', String(yr),
+							String(yr));
+						holYearBtns[yr] = btn;
+						return btn;
+					})));
+			}
+			holSyncYearTabs();
+			var holThemeBtn = calThemeBtn();
+			var holTools = h('div', { class: 'pd-weather-tools' },
+				[holRegionTabs, holYearTabs, holThemeBtn]);
+			var holidayCard = card('pd-span-12 pd-holiday-card',
+				t('Public holidays & adjusted workdays'), holTools);
+			var holTitleEl = holidayCard.head.querySelector('.pd-card-title');
+			holTitleEl.prepend(calIcon('holiday'));
+			holTitleEl.append(holNextBadge, holSourceBadge);
+			var holTitleText = holTitleEl.childNodes[1];
+			var holHeroBox = h('div', { class: 'pd-hol-hero' });
+			var holGridBox = h('div', { class: 'pd-hol-grid is-cn' });
+			var holPanel = h('div', { class: 'pd-hol-panel' }, [
+				calFx('pd-hol-fx'), holGridBox
+			]);
+			var holBody = h('div', { class: 'pd-holiday-body' },
+				[holHeroBox, holPanel]);
+			holidayCard.body.appendChild(holBody);
+			holidayCard.el.setAttribute('data-region', state.region);
+
+			function calApplyThemeAttrs() {
+				[almanacCard.el, holidayCard.el].forEach(function (el) {
+					el.setAttribute('data-theme-mode', state.themeMode);
+					el.setAttribute('data-weather-theme',
+						state.weatherTheme);
+				});
+			}
+			function calThemeBtnText() {
+				return state.themeMode === 'sync' ?
+					t('Colours: follow weather') :
+					t('Colours: seasonal / festive');
+			}
+			function calSyncHeaders(info) {
+				var zh = calIsZh();
+				almTitleText.nodeValue =
+					t('Solar terms & Chinese almanac');
+				holTitleText.nodeValue =
+					t('Public holidays & adjusted workdays');
+				almTabs.setAttribute('aria-label',
+					t('Solar terms & Chinese almanac'));
+				almTabBtns.yiji.textContent = t('Almanac do & avoid');
+				almTabBtns.hours.textContent = t('Twelve hours');
+				almTabBtns.terms.textContent = t('Terms of the year');
+				Object.keys(almTabBtns).forEach(function (k) {
+					var on = state.activeTab === k;
+					almTabBtns[k].classList.toggle('pd-tab-active', on);
+					almTabBtns[k].setAttribute('aria-selected',
+						on ? 'true' : 'false');
+				});
+				almPrevBtn.title = t('Previous day');
+				almPrevBtn.setAttribute('aria-label', t('Previous day'));
+				almNextBtn.title = t('Next day');
+				almNextBtn.setAttribute('aria-label', t('Next day'));
+				almDateNav.querySelector('.pd-alm-date-picker-wrap')
+					.title = t('Pick any date');
+				almDateInput.setAttribute('aria-label', t('Pick any date'));
+				almTodayBtn.textContent = t('Today');
+				almTodayBtn.hidden = info.isToday;
+				var ymdStr = calYmdStr(state.selectedYmd);
+				almDateLabel.textContent = ymdStr + ' ' +
+					(zh ? info.weekShort : CAL_WEEK_EN_SHORT[info.dow]);
+				if (almDateInput.value !== ymdStr)
+					almDateInput.value = ymdStr;
+				almSeasonBadge.textContent = zh ?
+					info.curTerm.sLabel + ' · ' + info.curTerm.name +
+						(info.isTermToday ? '交节' : '') :
+					seasonName(info.curTerm.season) + ' · ' +
+						CAL_TERM_EN[info.curTerm.idx] +
+						(info.isTermToday ?
+							' · ' + t('begins today') : '');
+				almOfficerBadge.textContent = zh ?
+					info.jianChu + '日 · ' + info.dayStar.name +
+						(info.dayStar.good ? '黄道' : '黑道') :
+					CAL_JIANCHU_PY[info.jianChuIdx] + ' day · ' +
+						CAL_STAR_PY[info.dayStarIdx] + ', ' +
+						(info.dayStar.good ? t('Yellow Path') :
+							t('Black Path'));
+				almOfficerBadge.className = 'pd-badge ' +
+					(info.dayStar.good ? 'pd-badge-ok' : 'pd-badge-warn');
+				var holStatus = holDayStatus(state.selectedYmd.y,
+					state.selectedYmd.m, state.selectedYmd.d);
+				if (holStatus) {
+					almHolidayBadge.hidden = false;
+					almHolidayBadge.textContent = zh ? holStatus.title :
+						(holStatus.type === 'holiday' ?
+							t('%s · public holiday', holStatus.en) :
+							t('%s · adjusted workday',
+								holStatus.baseEn || holStatus.en));
+					almHolidayBadge.className = 'pd-badge ' +
+						(holStatus.type === 'holiday' ?
+							'pd-badge-hol-rest' : 'pd-badge-hol-work');
+				} else {
+					almHolidayBadge.hidden = true;
+					almHolidayBadge.textContent = '';
+				}
+				holRegionBtns.CN.textContent = t('China (statutory)');
+				holRegionBtns.SG.textContent = t('Singapore PH');
+				Object.keys(holRegionBtns).forEach(function (k) {
+					var on = state.region === k;
+					holRegionBtns[k].classList.toggle('pd-tab-active', on);
+					holRegionBtns[k].setAttribute('aria-selected',
+						on ? 'true' : 'false');
+				});
+				holSyncYearTabs();
+				Object.keys(holYearBtns).forEach(function (k) {
+					var on = Number(k) === state.year;
+					holYearBtns[k].classList.toggle('pd-tab-active', on);
+					holYearBtns[k].setAttribute('aria-selected',
+						on ? 'true' : 'false');
+				});
+				holSourceBadge.textContent = holSourceText();
+				almThemeBtn.textContent = calThemeBtnText();
+				holThemeBtn.textContent = calThemeBtnText();
+				almThemeBtn.title = t('Toggle colour scheme');
+				holThemeBtn.title = t('Toggle colour scheme');
+				almanacCard.el.setAttribute('data-season',
+					info.curTerm.season);
+				holidayCard.el.setAttribute('data-region', state.region);
+				calApplyThemeAttrs();
+			}
+
+			/* ===== almanac painting ===== */
+			function almWheelSvg(info) {
+				var clipId = 'almTermMedallionClip' + calSeq;
+				var glossId = 'almGlassGloss' + calSeq;
+				var label = calIsZh() ?
+					info.curTerm.name + '特色动态微景（点击切换预览下一个节气）' :
+					t('%s animated scene (click to preview the next term)',
+						CAL_TERM_EN[info.curTerm.idx]);
+				return '<svg class="pd-alm-wheel-svg" viewBox="0 0 112 112" ' +
+					'aria-label="' + label + '">' +
+					'<defs><clipPath id="' + clipId + '">' +
+					'<circle cx="56" cy="56" r="50"/></clipPath>' +
+					'<radialGradient id="' + glossId + '" cx="32%" cy="24%" r="70%">' +
+					'<stop offset="0%" stop-color="rgba(255,255,255,0.28)"/>' +
+					'<stop offset="42%" stop-color="rgba(255,255,255,0.04)"/>' +
+					'<stop offset="100%" stop-color="rgba(15,23,42,0.24)"/>' +
+					'</radialGradient></defs>' +
+					'<circle cx="56" cy="56" r="52" fill="rgba(15,23,42,0.22)" ' +
+					'stroke="rgba(255,255,255,0.38)" stroke-width="1.2"/>' +
+					'<g class="pd-alm-medallion-hit" data-action="alm-preview-next">' +
+					'<title>' + label + '</title>' +
+					'<g clip-path="url(#' + clipId + ')">' +
+					'<g transform="translate(6 6) scale(1)">' +
+					almTermArt(info.curTerm.name) + '</g>' +
+					'<circle cx="56" cy="56" r="50" fill="url(#' + glossId +
+					')" pointer-events="none"/></g>' +
+					'<circle cx="56" cy="56" r="50" fill="none" ' +
+					'stroke="rgba(255,255,255,0.46)" stroke-width="1.2" ' +
+					'pointer-events="none"/></g></svg>';
+			}
+			function almChip(cls, text, title) {
+				return h('span', { class: 'pd-alm-chip ' + (cls || ''),
+					text: text, title: title || null });
+			}
+			function paintAlmanac(info) {
+				var zh = calIsZh();
+				var holStatus = holDayStatus(info.y, info.m, info.d);
+				/* left column: lunar date, four pillars, Pengzu */
+				var chipsRight = [];
+				if (holStatus) {
+					chipsRight.push(almChip(
+						holStatus.type === 'holiday' ?
+							'is-hol-rest' : 'is-hol-work',
+						zh ? holStatus.shortLabel + ' · ' + holStatus.name :
+							(holStatus.type === 'holiday' ?
+								(holStatus.observed ? t('Observed') :
+									t('Day off')) + ' · ' + holStatus.en :
+								t('Work') + ' · ' + holStatus.en)));
+				}
+				info.festivals.forEach(function (f) {
+					if (holStatus && (f === holStatus.name ||
+							holStatus.name.indexOf(f) >= 0 ||
+							f.indexOf(holStatus.name) >= 0))
+						return;
+					chipsRight.push(almChip('is-festival',
+						festivalText(f, info), zh ? null : f));
+				});
+				if (info.specialTag)
+					chipsRight.push(almChip('is-accent',
+						zh ? info.specialTag : info.specialTagEn));
+				if (!holStatus &&
+						!CAL_HOL_DATA[state.region].years[info.y]) {
+					chipsRight.push(almChip('',
+						t('No %s holiday data for %d',
+							state.region, info.y)));
+				}
+				var solarHero = zh ?
+					info.m + '月' + info.d + '日' :
+					CAL_MONTH_EN[info.m - 1] + ' ' + info.d;
+				var lunarDate = zh ?
+					'农历' + info.lunar.monthStr + info.lunar.dayStr :
+					'Lunar ' + (info.lunar.isLeap ?
+						t('Leap %s', CAL_LUNAR_MONTH_PY[info.lunar.monthNum - 1]) :
+						CAL_LUNAR_MONTH_PY[info.lunar.monthNum - 1]) +
+						' ' + info.lunar.dayNum;
+				var lunarSub = zh ? [
+					h('span', { text: '农历' + info.baziYear + '年' }),
+					h('span', { text: '·' }),
+					h('span', { text: info.yearGz + info.yearZodiac + '年' }),
+					h('span', { text: '·' }),
+					h('span', { class: 'pd-alm-lunar-nayin',
+						text: info.dayNaYin })
+				] : [
+					h('span', { text: t('Lunar year %d', info.baziYear) }),
+					h('span', { text: '·' }),
+					h('span', { text: gzText(info.yearStem, info.yearBranch) +
+						' ' + CAL_ZODIAC_EN[info.yearBranch] + ' ' +
+						t('year') }),
+					h('span', { text: '·' }),
+					h('span', { class: 'pd-alm-lunar-nayin',
+						text: CAL_NAYIN_EN[info.dayNaYinIdx] })
+				];
+				function pillar(label, stemIdx, branchIdx, nayinIdx, isDay) {
+					return h('div', {
+						class: 'pd-alm-pillar' + (isDay ? ' is-day' : '')
+					}, [
+						h('span', { class: 'pd-alm-pillar-lbl', text: label }),
+						h('span', { class: 'pd-alm-pillar-val',
+							text: gzText(stemIdx, branchIdx) }),
+						h('span', { class: 'pd-alm-pillar-nayin',
+							text: nayinText(nayinIdx) })
+					]);
+				}
+				setChildren(almLunarBox,
+					calFx('pd-alm-fx', [
+						h('div', { class: 'pd-fx-glass-glow' }),
+						h('div', { class: 'pd-fx-glass-ring' }),
+						h('div', { class: 'pd-fx-glass-bokeh',
+							style: 'top:54px;right:76px;width:18px;height:18px;' }),
+						h('div', { class: 'pd-fx-glass-bokeh',
+							style: 'bottom:64px;left:22px;width:11px;height:11px;animation-direction:alternate-reverse;' })
+					]),
+					h('div', { class: 'pd-alm-watermark',
+						'aria-hidden': 'true',
+						text: zh ? info.curTerm.name.slice(0, 1) :
+							CAL_TERM_EN[info.curTerm.idx].slice(0, 1) }),
+					h('div', null, [
+						h('div', { class: 'pd-alm-top-pills' }, [
+							almChip('', zh ?
+								info.weekFull + ' · ' + info.zodiacSign :
+								CAL_WEEK_EN[info.dow] + ' · ' +
+									CAL_SIGN_EN[info.signIdx]),
+							h('div', { class: 'pd-alm-chips-right' },
+								chipsRight)
+						]),
+						h('div', { class: 'pd-alm-lunar-hero',
+							style: 'margin-top:10px;' }, [
+							h('div', { class: 'pd-alm-solar-date',
+								text: solarHero }),
+							h('div', { class: 'pd-alm-lunar-date',
+								text: lunarDate }),
+							h('div', { class: 'pd-alm-lunar-sub' }, lunarSub)
+						])
+					]),
+					h('div', { class: 'pd-alm-pillars' }, [
+						pillar(t('Year pillar'), info.yearStem,
+							info.yearBranch, info.yearNaYinIdx, false),
+						pillar(t('Month pillar'), info.monthStem,
+							info.monthBranch, info.monthNaYinIdx, false),
+						pillar(t('Day pillar'), info.dayStem,
+							info.dayBranch, info.dayNaYinIdx, true),
+						pillar(info.isToday ? t('Current hour') :
+								t('Midday hour'),
+							info.curHour.stemIdx, info.curHour.branchIdx,
+							info.curHourNaYinIdx, false)
+					]),
+					h('div', { class: 'pd-alm-pengzu' }, [
+						h('div', { class: 'pd-alm-pengzu-row' }, [
+							h('span', { class: 'pd-alm-pengzu-lbl',
+								text: t('Pengzu\'s taboos') }),
+							h('span', { class: 'pd-alm-pengzu-val',
+								text: zh ?
+									info.pengzu1 + ' · ' + info.pengzu2 :
+									CAL_PENGZU_STEM_EN[info.dayStem] + ' · ' +
+										CAL_PENGZU_BRANCH_EN[info.dayBranch] })
+						]),
+						h('div', { class: 'pd-alm-pengzu-row' }, [
+							h('span', { class: 'pd-alm-pengzu-lbl',
+								text: t('Fetal deity today') }),
+							h('span', { class: 'pd-alm-pengzu-val',
+								text: taishenText(info.taishen) })
+						])
+					]));
+				/* middle column: term medallion + pentad progress */
+				var pct = Math.max(4, Math.min(100, Math.round(
+					(info.termDayNum / info.termTotalDays) * 100)));
+				var wheelWrap = h('div', { class: 'pd-alm-wheel-wrap' });
+				var wheelHost = h('div', { class: 'pd-alm-wheel-host' });
+				wheelHost.innerHTML = almWheelSvg(info);
+				wheelWrap.append(wheelHost, h('button', {
+					class: 'pd-alm-wheel-caption', type: 'button',
+					'data-action': 'alm-preview-next',
+					title: t('Preview the next solar term')
+				}, [
+					h('span', { class: 'pd-alm-wheel-term',
+						text: termName(info.curTerm) }),
+					h('span', { class: 'pd-alm-wheel-deg',
+						text: Math.round(info.sunLon) + '°' })
+				]));
+				var pentadLabels = [t('First pentad'), t('Second pentad'),
+					t('Third pentad')];
+				setChildren(almSolarBox,
+					calFx('pd-alm-fx', [
+						h('div', { class: 'pd-fx-glass-glow-soft' }),
+						h('div', { class: 'pd-fx-glass-glow',
+							style: 'width:150px;height:150px;top:-40px;right:-40px;opacity:.75;' })
+					]),
+					h('div', { class: 'pd-alm-solar-top' }, [
+						wheelWrap,
+						h('div', { class: 'pd-alm-solar-info' }, [
+							h('div', { class: 'pd-alm-term-headline' }, [
+								h('span', { class: 'pd-alm-term-name',
+									text: termName(info.curTerm) }),
+								h('span', { class: 'pd-alm-term-time',
+									text: t('Begins %s %s',
+										info.curTerm.dateStr,
+										info.curTerm.timeStr) })
+							]),
+							h('div', { class: 'pd-alm-term-next' }, [
+								h('span', { text: t('Next term: %s (%s %s)',
+									termName(info.nextTerm),
+									info.nextTerm.dateStr,
+									info.nextTerm.timeStr) }),
+								h('b', { text: info.daysToNext === 0 ?
+									t('today') : info.daysToNext === 1 ?
+									t('1 day away') :
+									t('%d days away', info.daysToNext) })
+							]),
+							h('div', { class: 'pd-alm-progress-track' }, [
+								h('div', { class: 'pd-alm-progress-fill',
+									style: 'width:' + pct + '%;' })
+							]),
+							h('div', { class: 'pd-alm-progress-meta' }, [
+								h('span', { text: t('Day %d of %d',
+									info.termDayNum, info.termTotalDays) }),
+								h('span', { text: t('Ecliptic longitude %d° → %d°',
+									info.curTerm.lon, info.nextTerm.lon) })
+							])
+						])
+					]),
+					h('div', { class: 'pd-alm-pentads' },
+						info.curTerm.pentads.map(function (txt, idx) {
+							return h('div', {
+								class: 'pd-alm-pentad' +
+									(idx === info.pentadIdx ?
+										' is-active' : '')
+							}, [
+								h('span', { text: pentadLabels[idx] }),
+								h('strong', { text: zh ? txt :
+									CAL_PENTAD_EN[info.curTerm.idx][idx],
+									title: zh ? null : txt })
+							]);
+						})),
+					h('div', { class: 'pd-alm-tip' }, [
+						h('span', { class: 'pd-alm-tip-label',
+							text: t('Seasonal wellness') }),
+						zh ? info.curTerm.tip :
+							CAL_TIP_EN[info.curTerm.idx]
+					]));
+				/* right column: active tab panel */
+				var rightKids = [calFx('pd-alm-fx', [
+					h('div', { class: 'pd-fx-glass-glow',
+						style: 'opacity:.65;' }),
+					h('div', { class: 'pd-fx-glass-glow-soft',
+						style: 'opacity:.7;' })
+				])];
+				if (state.activeTab === 'yiji') {
+					function tagRow(sealCls, sealText, terms, tagCls) {
+						return h('div', { class: 'pd-alm-yiji-row' }, [
+							h('span', { class: 'pd-alm-seal ' + sealCls,
+								text: sealText }),
+							h('div', { class: 'pd-alm-tags' },
+								terms.map(function (term) {
+									return h('span', {
+										class: 'pd-alm-tag ' + tagCls,
+										text: zh ? term :
+											(CAL_YIJI_EN[term] || term),
+										title: zh ? null : term
+									});
+								}))
+						]);
+					}
+					function kv(label, value, cls) {
+						return h('div', { class: 'pd-alm-kv-item' }, [
+							h('div', { class: 'pd-alm-kv-lbl', text: label }),
+							h('div', { class: 'pd-alm-kv-val ' + (cls || ''),
+								text: value })
+						]);
+					}
+					rightKids.push(h('div', { class: 'pd-alm-yiji-wrap' }, [
+						tagRow('is-yi', zh ? '宜' : 'Yi', info.yiji.yi, 'is-yi'),
+						tagRow('is-ji', zh ? '忌' : 'Ji', info.yiji.ji, 'is-ji')
+					]));
+					rightKids.push(h('div', { class: 'pd-alm-kv-grid' }, [
+						kv(t('Clash & sha direction'), zh ? info.clashText :
+							t('Clashes with %s (%s) · Sha to the %s',
+								CAL_ZODIAC_EN[info.clashBranchIdx],
+								gzText(info.clashStemIdx,
+									info.clashBranchIdx),
+								dirText(info.shaDir))),
+						kv(t('Auspicious directions'), zh ?
+							'财神' + info.dirs.cai + ' · 喜神' + info.dirs.xi +
+								' · 福神' + info.dirs.fu :
+							t('Wealth %s · Joy %s · Fortune %s',
+								dirText(info.dirs.cai), dirText(info.dirs.xi),
+								dirText(info.dirs.fu))),
+						kv(t('Day officer & star'), zh ?
+							info.jianChu + '日 · ' + info.dayStar.name + '（' +
+								(info.dayStar.good ? '黄道吉日' : '黑道日') + '）' :
+							t('%s day · %s (%s)',
+								CAL_JIANCHU_PY[info.jianChuIdx],
+								CAL_STAR_PY[info.dayStarIdx],
+								info.dayStar.good ?
+									t('auspicious Yellow Path') :
+									t('Black Path day')),
+							info.dayStar.good ? 'is-ok' : 'is-warn'),
+						kv(t('Twenty-eight mansions'), zh ?
+							info.mansion.n + '（' +
+								(info.mansion.j ? '吉' : '凶') + '）' :
+							t('%s mansion (%s)',
+								CAL_MANSION_PY[info.mansionIdx],
+								info.mansion.j ? t('auspicious') :
+									t('inauspicious')),
+							info.mansion.j ? 'is-ok' : 'is-warn')
+					]));
+				} else if (state.activeTab === 'hours') {
+					rightKids.push(h('div', { class: 'pd-alm-hours-grid' },
+						info.hourItems.map(function (item) {
+							return h('div', {
+								class: 'pd-alm-hour-card' +
+									(item.isNow ? ' is-now' : '')
+							}, [
+								h('div', { class: 'pd-alm-hour-top' }, [
+									h('span', { class: 'pd-alm-hour-gz',
+										text: zh ? item.gz + '时' :
+											gzText(item.stemIdx,
+												item.branchIdx) + ' ' +
+												t('hour') }),
+									h('span', {
+										class: 'pd-alm-hour-badge ' +
+											(item.good ? 'is-ji' : 'is-xiong'),
+										text: item.good ? t('Lucky') : t('Unlucky')
+									})
+								]),
+								h('div', { class: 'pd-alm-hour-meta',
+									text: zh ?
+										item.range + '时 · ' + item.clash :
+										item.range + ' · ' + t('Clashes with %s',
+											CAL_ZODIAC_EN[item.clashBranchIdx]) }),
+								h('div', { class: 'pd-alm-hour-star',
+									text: (zh ?
+										item.starName +
+											(item.good ? '黄道' : '黑道') :
+										CAL_STAR_PY[item.starIdx] + ', ' +
+											(item.good ? t('Yellow Path') :
+												t('Black Path'))) +
+										(item.isNow ?
+											' · ' + t('now') : '') })
+							]);
+						})));
+				} else {
+					var sColor = { spring: '#6ee7b7', summer: '#fde047',
+						autumn: '#fdba74', winter: '#bae6fd' };
+					rightKids.push(h('div', { class: 'pd-alm-terms-grid' },
+						info.yearTerms.map(function (term) {
+							var isCur = term.name === info.curTerm.name &&
+								term.year === info.curTerm.year;
+							var isNext = term.name === info.nextTerm.name &&
+								term.year === info.nextTerm.year;
+							return h('button', {
+								class: 'pd-alm-term-mini' +
+									(isCur ? ' is-current' : '') +
+									(isNext ? ' is-next' : ''),
+								type: 'button', 'data-action': 'alm-term',
+								'data-date': calYmdStr(term),
+								title: t('%s %d · begins %s %s',
+									termName(term), term.year,
+									term.dateStr, term.timeStr)
+							}, [
+								h('span', { class: 'pd-alm-mini-name' }, [
+									h('span', {
+										class: 'pd-alm-season-dot',
+										style: 'background:' +
+											sColor[term.season]
+									}),
+									h('span', { text: zh ? term.name :
+										CAL_TERM_EN_SHORT[term.idx] })
+								]),
+								h('span', { class: 'pd-alm-mini-date',
+									text: term.dateStr })
+							]);
+						})));
+				}
+				setChildren.apply(null, [almRightBox].concat(rightKids));
+			}
+
+			/* ===== holiday painting ===== */
+			function holPill(cls, text) {
+				return h('span', { class: 'pd-hol-pill ' + (cls || ''),
+					text: text });
+			}
+			function paintHoliday() {
+				var zh = calIsZh();
+				var refYmd = state.selectedYmd;
+				var refStr = calYmdStr(refYmd);
+				var ctx = holContext(refYmd);
+				var rawYearList =
+					CAL_HOL_DATA[state.region].years[state.year] || [];
+				var yearList = rawYearList.map(function (hday) {
+					return holClone(hday, state.year);
+				});
+				var refStatus = holDayStatus(refYmd.y, refYmd.m, refYmd.d);
+				var rangeText = holYearRangeText(state.region);
+				/* header badge */
+				if (ctx.active) {
+					holNextBadge.textContent = t('On holiday: %s (day %d of %d)',
+						holName(ctx.active),
+						ctx.refJdn - ctx.active.startJdn + 1,
+						ctx.active.days);
+					holNextBadge.className = 'pd-badge pd-badge-hol-rest';
+				} else if (refStatus && refStatus.type === 'makeup') {
+					holNextBadge.textContent = zh ?
+						'今日调休上班 · ' + refStatus.name :
+						t('Adjusted workday today · %s',
+							refStatus.baseEn || refStatus.en);
+					holNextBadge.className = 'pd-badge pd-badge-hol-work';
+				} else if (ctx.next) {
+					holNextBadge.textContent =
+						ctx.next.startJdn - ctx.refJdn === 1 ?
+							t('Next: %s · in 1 day', holName(ctx.next)) :
+							t('Next: %s · in %d days', holName(ctx.next),
+								ctx.next.startJdn - ctx.refJdn);
+					holNextBadge.className = 'pd-badge pd-badge-hol-rest';
+				} else {
+					holNextBadge.textContent = t('Beyond the %s official table', rangeText);
+					holNextBadge.className = 'pd-badge';
+				}
+				/* countdown hero */
+				var focus = ctx.active || ctx.next ||
+					yearList[yearList.length - 1] || null;
+				var passedCount = yearList.filter(function (hday) {
+					return hday.endJdn < ctx.refJdn;
+				}).length;
+				var isRefToday = calIsTodayYmd(refYmd);
+				var topPill = holPill('is-accent', isRefToday ?
+					t('Until the next holiday') :
+					t('Counting from %s', holFmtMd(refStr)));
+				var numVal = '—', numUnit = t('days to go');
+				var subMeta = [], progressPct = 0, progressLeft = '';
+				var progressRight = t('%d: %d of %d groups passed',
+					state.year, passedCount, yearList.length);
+				function rangeOf(hday, withDow) {
+					if (hday.start === hday.end)
+						return holFmtMd(hday.start) + (withDow ?
+							' (' + holFmtDow(hday.start) + ')' : '');
+					return holFmtMd(hday.start) + ' — ' +
+						holFmtMd(hday.end);
+				}
+				if (ctx.active) {
+					var dayNo = ctx.refJdn - ctx.active.startJdn + 1;
+					var remDays = ctx.active.endJdn - ctx.refJdn;
+					topPill = holPill('is-rest',
+						t('On holiday now · day %d', dayNo));
+					numVal = remDays === 0 ? t('Last') : String(remDays);
+					numUnit = remDays === 0 ? t('day of the holiday') :
+						t('days until work resumes');
+					subMeta = [rangeOf(focus, false) + ' · ' + holNote(focus)];
+					progressPct = Math.round(
+						(dayNo / Math.max(1, focus.days)) * 100);
+					progressLeft = t('Holiday progress: day %d of %d',
+						dayNo, focus.days);
+				} else if (ctx.next) {
+					var diff = ctx.next.startJdn - ctx.refJdn;
+					numVal = String(diff);
+					numUnit = diff === 1 ? t('day until the holiday') :
+						t('days until the holiday');
+					var makeupDesc;
+					if ((ctx.next.makeup || []).length) {
+						makeupDesc = t('Adjusted workdays: %s',
+							ctx.next.makeup.map(function (md) {
+								return holFmtMd(md) + '(' +
+									holFmtDow(md) + ')';
+							}).join(zh ? '、' : ', '));
+					} else {
+						makeupDesc = state.region === 'CN' ?
+							t('No adjusted workday — uninterrupted break') :
+							(zh ? (ctx.next.en || ctx.next.note) :
+								holNote(ctx.next));
+					}
+					subMeta = [rangeOf(ctx.next, true) + ' · ' +
+						(ctx.next.days === 1 ? t('1 day in total') :
+							t('%d days in total', ctx.next.days)),
+						makeupDesc];
+					if (ctx.prev) {
+						var span = Math.max(1,
+							ctx.next.startJdn - ctx.prev.endJdn);
+						progressPct = Math.max(6, Math.min(98, Math.round(
+							((ctx.refJdn - ctx.prev.endJdn) / span) * 100)));
+						progressLeft = ctx.refJdn - ctx.prev.endJdn === 1 ?
+							t('1 day since the last holiday') :
+							t('%d days since the last holiday',
+								ctx.refJdn - ctx.prev.endJdn);
+					} else {
+						progressPct = Math.max(8, Math.min(95,
+							Math.round(100 - (diff / 60) * 100)));
+						progressLeft = t('Approaching the first %d holiday',
+							ctx.next.year);
+					}
+				} else {
+					topPill = holPill('',
+						t('Outside the %s data range', rangeText));
+					numVal = String(yearList.length);
+					numUnit = t('holiday groups this year');
+					subMeta = [t('No official %s holiday data beyond %s; pick a date in %s for an exact countdown.',
+						state.region, rangeText, rangeText)];
+					progressPct = 100;
+					progressLeft = t('Full %d holiday table', state.year);
+				}
+				var statusPill = refStatus ?
+					holPill(refStatus.type === 'holiday' ?
+						'is-rest' : 'is-work',
+						(zh ? refStatus.shortLabel :
+							(refStatus.type === 'holiday' ?
+								(refStatus.observed ? t('Observed') :
+									t('Day off')) : t('Work'))) + ' · ' +
+							(refStatus.type === 'holiday' ?
+								t('On holiday') : t('Adjusted workday'))) :
+					holPill('is-ok', isRefToday ?
+						t('Working day today') : t('Regular day'));
+				var heroKids = [
+					calFx('pd-hol-fx', [
+						h('div', { class: 'pd-fx-glass-glow' }),
+						h('div', { class: 'pd-fx-glass-ring' }),
+						h('div', { class: 'pd-fx-glass-bokeh',
+							style: 'top:64px;right:82px;width:18px;height:18px;' }),
+						h('div', { class: 'pd-fx-glass-bokeh',
+							style: 'bottom:86px;left:24px;width:12px;height:12px;animation-direction:alternate-reverse;' })
+					]),
+					h('div', { class: 'pd-hol-watermark',
+						'aria-hidden': 'true',
+						text: focus ?
+							(zh ? focus.name.slice(0, 1) :
+								holName(focus).slice(0, 1)) :
+							(zh ? '假' : 'H') }),
+					h('div', null, [
+						h('div', { class: 'pd-hol-hero-top' },
+							[topPill, statusPill]),
+						h('div', { class: 'pd-hol-countdown-row' }, [
+							h('span', { class: 'pd-hol-days-num',
+								text: numVal }),
+							h('span', { class: 'pd-hol-days-unit',
+								text: numUnit })
+						]),
+						h('div', { class: 'pd-hol-next-name',
+							text: focus ?
+								(focus.year || state.year) + ' ' +
+									holName(focus) :
+								t('Holiday overview') }),
+						h('div', { class: 'pd-hol-next-meta' },
+							subMeta.reduce(function (acc, line, idx) {
+								if (idx) acc.push(h('br'));
+								acc.push(line);
+								return acc;
+							}, []))
+					]),
+					h('div', { class: 'pd-hol-progress-wrap' }, [
+						h('div', { class: 'pd-hol-progress-track' }, [
+							h('div', { class: 'pd-hol-progress-fill',
+								style: 'width:' + progressPct + '%;' })
+						]),
+						h('div', { class: 'pd-hol-progress-meta' }, [
+							h('span', { text: progressLeft }),
+							h('span', { text: progressRight })
+						]),
+						focus ? h('button', {
+							class: 'pd-hol-jump-btn', type: 'button',
+							'data-action': 'hol-jump',
+							'data-date': focus.start,
+							text: t('View %s in the almanac',
+								holName(focus))
+						}) : null
+					])
+				];
+				setChildren.apply(null, [holHeroBox].concat(heroKids));
+				/* year grid */
+				holGridBox.className = 'pd-hol-grid ' +
+					(state.region === 'CN' ? 'is-cn' : 'is-sg');
+				if (!yearList.length) {
+					setChildren(holGridBox, h('div', {
+						class: 'pd-hol-empty',
+						text: t('No official holiday data for %d (%s). Available: %s.',
+							state.year, state.region, rangeText)
+					}));
+					return;
+				}
+				var gridKids = yearList.map(function (hday, idx) {
+					var isActive = ctx.refJdn >= hday.startJdn &&
+						ctx.refJdn <= hday.endJdn;
+					var isPast = hday.endJdn < ctx.refJdn;
+					var isNext = !ctx.active && ctx.next &&
+						ctx.next.id === hday.id;
+					var diffDays = hday.startJdn - ctx.refJdn;
+					var statusText = isPast ? t('Ended') :
+						isActive ? t('On holiday') :
+							diffDays === 1 ? t('in 1 day') :
+								t('in %d days', diffDays);
+					var footTag;
+					if (state.region === 'CN') {
+						footTag = (hday.makeup || []).length ?
+							h('span', { class: 'pd-hol-makeup-tag',
+								text: t('Work %s', hday.makeup.map(
+									holFmtMd).join('·')) }) :
+							h('span', {
+								class: 'pd-hol-makeup-tag is-free',
+								text: t('No adjusted workday') });
+					} else if (hday.observed) {
+						footTag = h('span', {
+							class: 'pd-hol-makeup-tag is-free',
+							text: t('Incl. observed day') });
+					} else {
+						footTag = h('span', {
+							class: 'pd-hol-status',
+							style: 'opacity:.75;',
+							text: zh ? (hday.en || '') : hday.name });
+					}
+					return h('div', {
+						class: 'pd-hol-item' +
+							(isActive ? ' is-active' :
+								isNext ? ' is-next' :
+									isPast ? ' is-past' : ''),
+						role: 'button', tabindex: '0',
+						style: 'animation-delay:' + (idx * 60) + 'ms',
+						'data-action': 'hol-jump',
+						'data-date': hday.start,
+						title: t('Show %s in the almanac above',
+							hday.start)
+					}, [
+						h('div', null, [
+							h('div', { class: 'pd-hol-item-head' }, [
+								h('span', { class: 'pd-hol-item-name',
+									text: holName(hday) }),
+								h('span', { class: 'pd-hol-item-days',
+									text: hday.days === 1 ? t('1 day off') :
+										t('%d days off', hday.days) })
+							]),
+							h('div', { class: 'pd-hol-item-range',
+								style: 'margin-top:5px;',
+								text: hday.start === hday.end ?
+									holFmtMd(hday.start) :
+									holFmtMd(hday.start) + ' - ' +
+										holFmtMd(hday.end) }),
+							h('div', { class: 'pd-hol-item-note',
+								style: 'margin-top:2px;',
+								text: holNote(hday) })
+						]),
+						h('div', { class: 'pd-hol-item-foot' },
+							[footTag, h('span', {
+								class: 'pd-hol-status', text: statusText
+							})])
+					]);
+				});
+				if (state.region === 'CN') {
+					var totalDays = yearList.reduce(function (sum, hday) {
+						return sum + hday.days;
+					}, 0);
+					var allMakeups = [];
+					yearList.forEach(function (hday) {
+						(hday.makeup || []).forEach(function (md) {
+							allMakeups.push({ d: md, name: hday.name,
+								en: holName(hday) });
+						});
+					});
+					allMakeups.sort(function (a, b) {
+						return a.d < b.d ? -1 : (a.d > b.d ? 1 : 0);
+					});
+					gridKids.push(h('div', {
+						class: 'pd-hol-summary-card',
+						style: 'animation-delay:' +
+							(yearList.length * 60) + 'ms'
+					}, [
+						h('div', { class: 'pd-hol-summary-title' }, [
+							h('span', { text: t('%d adjusted-workday quick check',
+								state.year) }),
+							h('span', { class: 'pd-hol-summary-total',
+								text: t('%d days total', totalDays) })
+						]),
+						h('div', { class: 'pd-hol-makeup-list' },
+							allMakeups.map(function (mk) {
+								return h('button', {
+									class: 'pd-hol-makeup-btn',
+									type: 'button',
+									'data-action': 'hol-jump',
+									'data-date': mk.d,
+									title: t('%s adjusted workday (%s) — view in the almanac',
+										mk.en, holFmtDow(mk.d)),
+									text: t('Work %s', holFmtMd(mk.d))
+								});
+							})),
+						h('div', {
+							class: 'pd-hol-summary-tip',
+							title: t('Some observances: half day for International Women\'s Day / Youth Day / Army Day · 1 day for Children\'s Day'),
+							text: t('%d weekend makeup workdays this year (click to view in the almanac)',
+								allMakeups.length)
+						})
+					]));
+				}
+				setChildren.apply(null, [holGridBox].concat(gridKids));
+			}
+
+			/* ===== repaint / actions / delegated events ===== */
+			function repaint() {
+				if (state.destroyed || !state.selectedYmd) return;
+				if (!state.userPinnedYear)
+					state.year = holPickYear(state.selectedYmd);
+				var info = almComputeDay(state.selectedYmd.y,
+					state.selectedYmd.m, state.selectedYmd.d);
+				calSyncHeaders(info);
+				paintAlmanac(info);
+				paintHoliday();
+			}
+			function calSetSelected(ymd) {
+				state.selectedYmd = ymd;
+				calClampSelected();
+				repaint();
+			}
+			function calJumpToDate(val) {
+				var ymd = calParseDateInput(val);
+				if (!ymd) {
+					calToast(t('Invalid date'), 'error');
+					repaint(); /* restores the input value */
+					return false;
+				}
+				calSetSelected(ymd);
+				return true;
+			}
+			function calFindHolidayByDate(dateStr) {
+				var pool = holPool(state.region), i;
+				for (i = 0; i < pool.length; i++) {
+					if (pool[i].start === dateStr) return pool[i];
+					if ((pool[i].makeup || []).indexOf(dateStr) >= 0)
+						return pool[i];
+				}
+				return null;
+			}
+			function calHandleAction(action, el, ev) {
+				var value = el.getAttribute('data-value');
+				var dateStr = el.getAttribute('data-date');
+				if (action === 'alm-prev' || action === 'alm-next') {
+					var delta = action === 'alm-prev' ? -1 : 1;
+					calSetSelected(almFromJdn(almToJdn(
+						state.selectedYmd.y, state.selectedYmd.m,
+						state.selectedYmd.d) + delta));
+				} else if (action === 'alm-today') {
+					var n = almNowUtc8();
+					calSetSelected({ y: n.y, m: n.m, d: n.d });
+					calToast(t('Back to today (Beijing time)'), 'ok');
+				} else if (action === 'alm-tab') {
+					if (value === 'yiji' || value === 'hours' ||
+							value === 'terms') {
+						state.activeTab = value;
+						repaint();
+					}
+				} else if (action === 'alm-term') {
+					calJumpToDate(dateStr);
+				} else if (action === 'alm-preview-next') {
+					var info = almComputeDay(state.selectedYmd.y,
+						state.selectedYmd.m, state.selectedYmd.d);
+					var next = info.nextTerm;
+					if (calJumpToDate(calYmdStr(next)))
+						calToast(t('Solar term preview: %s (%s · longitude %d°) · use Today to return',
+							termName(next), next.dateStr, next.lon), 'ok');
+				} else if (action === 'theme-toggle') {
+					state.themeMode = state.themeMode === 'sync' ?
+						'independent' : 'sync';
+					saveCalPrefs();
+					repaint();
+					calToast(state.themeMode === 'sync' ?
+						t('Colours now follow the weather atmosphere') :
+						t('Independent theme colours (seasonal terms · festive holidays)'),
+						'ok');
+				} else if (action === 'hol-region') {
+					if (value === 'CN' || value === 'SG') {
+						state.region = value;
+						state.userPinnedYear = false;
+						repaint();
+						calToast(value === 'CN' ?
+							t('Switched to China statutory holidays & adjusted workdays') :
+							t('Switched to Singapore public holidays (MOM)'),
+							'ok');
+					}
+				} else if (action === 'hol-year') {
+					var yr = Number(value);
+					if (CAL_HOL_DATA[state.region].years[yr]) {
+						state.year = yr;
+						state.userPinnedYear = true;
+						repaint();
+					}
+				} else if (action === 'hol-jump') {
+					var hday = calFindHolidayByDate(dateStr);
+					if (calJumpToDate(dateStr)) {
+						if (almanacCard.el.scrollIntoView)
+							almanacCard.el.scrollIntoView({
+								behavior: 'smooth', block: 'nearest'
+							});
+						calToast(t('Almanac moved to %s (%s)',
+							hday ? holName(hday) : dateStr,
+							holFmtMd(dateStr)), 'ok');
+					}
+				}
+			}
+			function calActionEl(ev, rootEl) {
+				var node = ev.target;
+				while (node && node !== rootEl) {
+					if (node.getAttribute &&
+							node.getAttribute('data-action'))
+						return node;
+					node = node.parentNode;
+				}
+				return null;
+			}
+			function calOnClick(ev) {
+				var el = calActionEl(ev, this);
+				if (!el || el.getAttribute('data-action') === 'alm-date')
+					return;
+				calHandleAction(el.getAttribute('data-action'), el, ev);
+			}
+			function calOnChange(ev) {
+				var el = calActionEl(ev, this);
+				if (el && el.getAttribute('data-action') === 'alm-date')
+					calJumpToDate(el.value);
+			}
+			function calOnKeydown(ev) {
+				if (ev.key !== 'Enter' && ev.key !== ' ') return;
+				var el = calActionEl(ev, this);
+				/* buttons/inputs keep their native keyboard behaviour;
+				 * only the role=button holiday items need this */
+				if (!el || el.tagName === 'BUTTON' ||
+						el.tagName === 'INPUT')
+					return;
+				ev.preventDefault();
+				calHandleAction(el.getAttribute('data-action'), el, ev);
+			}
+			[almanacCard.el, holidayCard.el].forEach(function (el) {
+				el.addEventListener('click', calOnClick);
+				el.addEventListener('change', calOnChange);
+				el.addEventListener('keydown', calOnKeydown);
+			});
+			function calOnLanguageChange() {
+				if (!state.destroyed) repaint();
+			}
+			document.addEventListener('prism:languagechange',
+				calOnLanguageChange);
+			function setWeatherTheme(theme) {
+				if (CAL_WEATHER_THEMES.indexOf(theme) < 0) return;
+				if (state.weatherTheme === theme) {
+					calApplyThemeAttrs();
+					return;
+				}
+				state.weatherTheme = theme;
+				calApplyThemeAttrs();
+			}
+			/* initial state: today in Beijing time, smart year */
+			var calNow = almNowUtc8();
+			state.selectedYmd = { y: calNow.y, m: calNow.m, d: calNow.d };
+			state.year = holPickYear(state.selectedYmd);
+			repaint();
+			return {
+				almanacEl: almanacCard.el,
+				holidayEl: holidayCard.el,
+				setWeatherTheme: setWeatherTheme,
+				repaint: repaint,
+				getDayStatus: holDayStatus,
+				setDate: calJumpToDate,
+				destroy: function () {
+					state.destroyed = true;
+					document.removeEventListener(
+						'prism:languagechange', calOnLanguageChange);
+					[almanacCard.el, holidayCard.el].forEach(
+						function (el) {
+							el.removeEventListener('click', calOnClick);
+							el.removeEventListener('change', calOnChange);
+							el.removeEventListener('keydown', calOnKeydown);
+						});
+				}
+			};
+		}
+		function buildAlmanacCard() {
+			if (!calModulesShared)
+				calModulesShared = buildCalendarModules();
+			return calModulesShared.almanacEl;
+		}
+		function buildHolidayCard() {
+			if (!calModulesShared)
+				calModulesShared = buildCalendarModules();
+			return calModulesShared.holidayEl;
+		}
+
+		var calendarModules = buildCalendarModules();
+		root.appendChild(calendarModules.almanacEl);
+		root.appendChild(calendarModules.holidayEl);
 		/* in-place language switch: repaint the weather card from
 		 * the cached raw data (labels are computed at paint time);
 		 * other modules rebuild on the next poll via sigChanged */
@@ -3077,6 +5623,7 @@
 			}
 			nowBox.setAttribute('data-weather-theme', data.icon);
 			weatherBody.setAttribute('data-weather-theme', data.icon);
+			calendarModules.setWeatherTheme(data.icon);
 			nowCache.locLabel.textContent = weatherLabelText(data.label);
 			nowCache.temp.textContent = weatherTemp(data.tempC);
 			nowCache.unit.textContent = '°' + weather.unit;
@@ -3878,6 +6425,8 @@
 		var MODULES = [
 			['hero', t('Router overview')],
 			['weather', t('Weather')],
+			['almanac', t('Solar terms & Chinese almanac')],
+			['holiday', t('Public holidays & adjusted workdays')],
 			['internet', t('Internet information')],
 			['topology', t('Network topology') + ' (LAN / Wi-Fi)'],
 			['traffic', t('Live Traffic') + ' (WAN / LAN)'],
@@ -3887,7 +6436,10 @@
 			['ports', t('Physical interfaces') + ' / USB']
 		];
 		var moduleEls = {
-			hero: hero, weather: weatherCard.el, internet: net.el, topology: topo.el,
+			hero: hero, weather: weatherCard.el,
+			almanac: calendarModules.almanacEl,
+			holiday: calendarModules.holidayEl,
+			internet: net.el, topology: topo.el,
 			traffic: traffic.el, resources: resources.el,
 			apps: appsCard.el, clients: clientsCard.el, ports: portsCard.el
 		};
@@ -3932,9 +6484,16 @@
 					}
 				});
 				MODULES.forEach(function (m, idx) {
-					if (!seen[m[0]])
-						out.splice(Math.min(idx, out.length), 0,
-							moduleEntry(m[0], true, null));
+					if (seen[m[0]]) return;
+					/* new calendar modules land right after weather
+					 * (almanac, then holiday) in a saved layout,
+					 * keeping the user's own order/switches */
+					var anchor = m[0] === 'almanac' ? 'weather'
+						: m[0] === 'holiday' ? 'almanac' : null;
+					var at = anchor ? out.map(function (e) { return e.key; })
+						.indexOf(anchor) : -1;
+					out.splice(at >= 0 ? at + 1 : Math.min(idx, out.length), 0,
+						moduleEntry(m[0], true, null));
 				});
 				if (!out.some(function (m) { return m.on; })) return defaultModuleLayout();
 				return out;
@@ -5912,6 +8471,7 @@
 				if (state.destroyed) return;
 				state.destroyed = true;
 				if (state.timer) clearInterval(state.timer);
+				calendarModules.destroy();
 				if (state.toastTimer) clearTimeout(state.toastTimer);
 				document.removeEventListener('keydown', onDrawerKey);
 				if (copyHook) copyHook = null;

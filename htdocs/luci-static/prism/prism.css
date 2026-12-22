@@ -7789,6 +7789,35 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 	.pd-net-card .pd-tile { height: 100%; }
 }
 
+/* iPad landscape (1194px viewport, sidebar open) sits just above the
+ * 1180px breakpoint, so the six internet tiles were squeezed to
+ * ~131px and long DNS / egress IPs clipped. Key the column count off
+ * the card's own width instead: under 900px of card the tiles go
+ * 3 x 2 with room for full addresses; a 1280px desktop card (~928px)
+ * keeps the six-across row untouched. */
+.pd-net-card { container-type: inline-size; }
+@container (min-width: 560px) and (max-width: 860px) {
+	.pd-net-card .pd-net-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Topology at the same widths: four equal columns left the core node
+ * too narrow for hostname + LAN address (text spilled under the
+ * branch links) and truncated leaf names. Give core and leaves a
+ * larger share and tighten the link gaps; wider canvases keep the
+ * equal columns. */
+.pd-topo-scroll { container-type: inline-size; }
+@container (max-width: 860px) {
+	.pd-topo-canvas {
+		grid-template-columns: 1.05fr 1.22fr .93fr 1.1fr;
+		gap: 30px;
+	}
+}
+.pd-core-text { flex: 1; }
+.pd-core-addr {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
 /* segmented tabs/capsules: only the selected item gets a frame.
    Unselected items must not inherit the theme button ring/shadow. */
 .pd-tab, .pd-group-tab {
@@ -8545,3 +8574,1633 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
 	.pd-node, .pd-leaf, .pd-link, .pd-link path { transition: none; }
 }
+
+/* ==========================================================================
+   Prism dashboard: solar-term almanac + statutory holidays (new modules)
+   Adapted from the standalone reference (pasted-text-b42cb9f9.txt
+   lines 1043-2460) for 20-prism-dashboard.css. Append after the weather
+   section; nothing here redefines existing weather/dashboard rules
+   (.pd-card/.pd-card-head/.pd-card-title/.pd-tabs/.pd-tab/.pd-badge/
+   .pd-hover/.pd-weather-tools are reused as-is, only scoped variants
+   under .pd-almanac-card / .pd-holiday-card where noted).
+
+   JS contract: set on each card element
+     data-weather-theme = sunny|partly-cloudy|cloudy|fog|rain|thunder|snow|night
+     data-theme-mode    = sync|independent
+     data-season        = spring|summer|autumn|winter   (almanac)
+     data-region        = CN|SG                          (holiday)
+   sync: inner panels wear the weather gradient (--w-* below, exact
+   reference stops, same palettes as .pd-weather-body --pd-wx-*).
+   independent: almanac uses the four-season gradients, holiday the
+   CN/SG gradients (reference verbatim). No data-weather-theme yet:
+   partly-cloudy default, same as the weather body.
+   Motion contract (site-wide): big cards never move on hover; inner
+   small blocks share translateY(-2px) scale(1.01) at .25s (the
+   .pd-hover rule, reused via class in markup for the three hero
+   panels); entrance is inner panels/items only.
+   ========================================================================== */
+
+/* ----- weather-sync atmosphere variables (reference section 3,
+   scoped to the two new cards; --w-stroke-strong/--w-fg* are the
+   reference base values, per-theme rules override surface/stroke/pill
+   exactly as in the reference) ----- */
+.pd-almanac-card,
+.pd-holiday-card {
+	--w-surface: linear-gradient(145deg, #4393d9 0%, #64ade6 52%, #89c5f0 100%);
+	--w-stroke: rgba(255, 255, 255, .30);
+	--w-stroke-strong: rgba(255, 255, 255, .50);
+	--w-pill-bg: rgba(255, 255, 255, .16);
+	--w-pill-active: rgba(255, 255, 255, .30);
+	--w-fg: #ffffff;
+	--w-fg-2: rgba(255, 255, 255, .90);
+	--w-fg-3: rgba(255, 255, 255, .72);
+	--w-sep: rgba(255, 255, 255, .22);
+}
+.pd-almanac-card[data-weather-theme="sunny"],
+.pd-holiday-card[data-weather-theme="sunny"] {
+	--w-surface: linear-gradient(145deg, #0284c7 0%, #0ea5e9 52%, #38bdf8 100%);
+	--w-stroke: rgba(255, 255, 255, .28);
+	--w-pill-bg: rgba(255, 255, 255, .15);
+	--w-pill-active: rgba(255, 255, 255, .28);
+}
+.pd-almanac-card[data-weather-theme="partly-cloudy"],
+.pd-holiday-card[data-weather-theme="partly-cloudy"] {
+	--w-surface: linear-gradient(145deg, #4393d9 0%, #64ade6 52%, #89c5f0 100%);
+	--w-stroke: rgba(255, 255, 255, .30);
+	--w-pill-bg: rgba(255, 255, 255, .16);
+	--w-pill-active: rgba(255, 255, 255, .30);
+}
+.pd-almanac-card[data-weather-theme="cloudy"],
+.pd-holiday-card[data-weather-theme="cloudy"] {
+	--w-surface: linear-gradient(145deg, #475569 0%, #5b6b82 54%, #6e7f96 100%);
+	--w-stroke: rgba(255, 255, 255, .20);
+	--w-pill-bg: rgba(255, 255, 255, .11);
+	--w-pill-active: rgba(255, 255, 255, .22);
+}
+.pd-almanac-card[data-weather-theme="fog"],
+.pd-holiday-card[data-weather-theme="fog"] {
+	--w-surface: linear-gradient(145deg, #52667a 0%, #6b8094 52%, #8599ad 100%);
+	--w-stroke: rgba(255, 255, 255, .22);
+	--w-pill-bg: rgba(255, 255, 255, .12);
+	--w-pill-active: rgba(255, 255, 255, .24);
+}
+.pd-almanac-card[data-weather-theme="rain"],
+.pd-holiday-card[data-weather-theme="rain"] {
+	--w-surface: linear-gradient(145deg, #37475a 0%, #485a6f 54%, #596d83 100%);
+	--w-stroke: rgba(226, 232, 240, .24);
+	--w-pill-bg: rgba(255, 255, 255, .11);
+	--w-pill-active: rgba(255, 255, 255, .22);
+}
+.pd-almanac-card[data-weather-theme="thunder"],
+.pd-holiday-card[data-weather-theme="thunder"] {
+	--w-surface: linear-gradient(145deg, #1d2330 0%, #283040 52%, #343e52 100%);
+	--w-stroke: rgba(203, 213, 225, .24);
+	--w-pill-bg: rgba(255, 255, 255, .10);
+	--w-pill-active: rgba(255, 255, 255, .20);
+}
+.pd-almanac-card[data-weather-theme="snow"],
+.pd-holiday-card[data-weather-theme="snow"] {
+	--w-surface: linear-gradient(145deg, #155e8a 0%, #1d7cb5 52%, #3898d4 100%);
+	--w-stroke: rgba(186, 230, 253, .30);
+	--w-pill-bg: rgba(255, 255, 255, .14);
+	--w-pill-active: rgba(255, 255, 255, .27);
+}
+.pd-almanac-card[data-weather-theme="night"],
+.pd-holiday-card[data-weather-theme="night"] {
+	--w-surface: linear-gradient(145deg, #090d1e 0%, #111936 52%, #1a254d 100%);
+	--w-stroke: rgba(129, 140, 248, .25);
+	--w-pill-bg: rgba(255, 255, 255, .08);
+	--w-pill-active: rgba(129, 140, 248, .24);
+}
+
+/* card heads: title text pure black in light / pure white in dark
+   (--cb-text from 01-tokens.css; the reference's hardcoded
+   --cb-text: #1a1f36 / #e9ebf5 values are NOT carried over).
+   Colour stays in the head icon and badge tints. Tools wrap inside
+   these two cards only (weather tools keep their nowrap row);
+   the top toolbar is untouched. */
+.pd-almanac-card .pd-card-title,
+.pd-holiday-card .pd-card-title {
+	flex-wrap: wrap;
+	min-width: 0;
+	color: var(--cb-text);
+}
+.pd-almanac-card .pd-card-title .pd-icon { color: var(--a-c1); }
+.pd-holiday-card .pd-card-title .pd-icon { color: var(--h-accent); }
+.pd-almanac-card .pd-weather-tools,
+.pd-holiday-card .pd-weather-tools {
+	flex-wrap: wrap;
+	max-width: 100%;
+}
+.pd-almanac-card .pd-tabs,
+.pd-holiday-card .pd-tabs { max-width: 100%; }
+.pd-almanac-body > *,
+.pd-holiday-body > *,
+.pd-hol-grid > *,
+.pd-alm-pillars > * { min-width: 0; }
+
+/* ==========================================================================
+7. 24节气 · 农历黄历模块（与天气模块统一的 Liquid Glass 渐变与毛玻璃系统）
+   ========================================================================== */
+.pd-almanac-card {
+	grid-column: span 12;
+	min-width: 0;
+	/* 外部头部图标 / 日期按钮强调色（兼容浅色与深色玻璃卡头） */
+	--a-c1: #2563eb;
+	--a-c2: #60a5fa;
+	--a-tint: rgba(59, 130, 246, .11);
+	--a-yi: #16a34a;
+	--a-yi-bg: rgba(22, 163, 74, .12);
+	--a-ji: #dc2626;
+	--a-ji-bg: rgba(220, 38, 38, .11);
+	--a-gold: #b45309;
+	--a-gold-bg: rgba(217, 119, 6, .12);
+	--a-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+
+	/* 内部三栏默认同步天气氛围渐变与白金配色 */
+	--a-surface: var(--w-surface);
+	--a-stroke: var(--w-stroke);
+	--a-stroke-strong: var(--w-stroke-strong);
+	--a-pill-bg: var(--w-pill-bg);
+	--a-pill-active: var(--w-pill-active);
+	--a-fg: var(--w-fg);
+	--a-fg-2: var(--w-fg-2);
+	--a-fg-3: var(--w-fg-3);
+	--a-sep: var(--w-sep);
+}
+:root[data-darkmode="true"] .pd-almanac-card {
+	--a-c1: #60a5fa;
+	--a-yi: #34d399;
+	--a-yi-bg: rgba(52, 211, 153, .14);
+	--a-ji: #f87171;
+	--a-ji-bg: rgba(248, 113, 113, .14);
+	--a-gold: #fbbf24;
+	--a-gold-bg: rgba(251, 191, 36, .15);
+}
+.pd-almanac-card[data-season="spring"] {
+	--a-c1: #0d9488;
+	--a-c2: #34d399;
+	--a-tint: rgba(16, 185, 129, .12);
+}
+:root[data-darkmode="true"] .pd-almanac-card[data-season="spring"] { --a-c1: #2dd4bf; }
+.pd-almanac-card[data-season="summer"] {
+	--a-c1: #d97706;
+	--a-c2: #f59e0b;
+	--a-tint: rgba(245, 158, 11, .12);
+}
+:root[data-darkmode="true"] .pd-almanac-card[data-season="summer"] { --a-c1: #fbbf24; }
+.pd-almanac-card[data-season="autumn"] {
+	--a-c1: #c2410c;
+	--a-c2: #f59e0b;
+	--a-tint: rgba(232, 135, 11, .12);
+}
+:root[data-darkmode="true"] .pd-almanac-card[data-season="autumn"] { --a-c1: #fb923c; }
+.pd-almanac-card[data-season="winter"] {
+	--a-c1: #2563eb;
+	--a-c2: #60a5fa;
+	--a-tint: rgba(59, 130, 246, .11);
+}
+:root[data-darkmode="true"] .pd-almanac-card[data-season="winter"] { --a-c1: #60a5fa; }
+
+/* 独立四季主题模式（与天气模块相同饱满渐变强度） */
+.pd-almanac-card[data-theme-mode="independent"][data-season="spring"] {
+	--a-surface: linear-gradient(145deg, #0f766e 0%, #0d9488 52%, #14b8a6 100%);
+	--a-stroke: rgba(255, 255, 255, .28);
+	--a-stroke-strong: rgba(255, 255, 255, .48);
+	--a-pill-bg: rgba(255, 255, 255, .15);
+	--a-pill-active: rgba(255, 255, 255, .28);
+}
+.pd-almanac-card[data-theme-mode="independent"][data-season="summer"] {
+	--a-surface: linear-gradient(145deg, #b45309 0%, #d97706 52%, #ea580c 100%);
+	--a-stroke: rgba(255, 255, 255, .28);
+	--a-stroke-strong: rgba(255, 255, 255, .48);
+	--a-pill-bg: rgba(255, 255, 255, .15);
+	--a-pill-active: rgba(255, 255, 255, .28);
+}
+.pd-almanac-card[data-theme-mode="independent"][data-season="autumn"] {
+	--a-surface: linear-gradient(145deg, #9a3412 0%, #c2410c 52%, #d97706 100%);
+	--a-stroke: rgba(255, 255, 255, .26);
+	--a-stroke-strong: rgba(255, 255, 255, .46);
+	--a-pill-bg: rgba(255, 255, 255, .14);
+	--a-pill-active: rgba(255, 255, 255, .27);
+}
+.pd-almanac-card[data-theme-mode="independent"][data-season="winter"] {
+	--a-surface: linear-gradient(145deg, #155e8a 0%, #1d7cb5 52%, #3898d4 100%);
+	--a-stroke: rgba(186, 230, 253, .30);
+	--a-stroke-strong: rgba(255, 255, 255, .50);
+	--a-pill-bg: rgba(255, 255, 255, .15);
+	--a-pill-active: rgba(255, 255, 255, .28);
+}
+
+/* 柔和环境光效层（复刻天气模块 .pd-weather-fx / .pd-stat-fx 氛围层次） */
+.pd-alm-fx,
+.pd-hol-fx {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+	overflow: hidden;
+}
+.pd-fx-glass-glow {
+	position: absolute;
+	top: -52px;
+	right: -52px;
+	width: 190px;
+	height: 190px;
+	border-radius: 50%;
+	background: radial-gradient(circle, rgba(255, 255, 255, .26) 0%, rgba(254, 240, 138, .13) 42%, transparent 72%);
+	animation: pd-sun-breathe-mid 5.6s ease-in-out infinite;
+}
+.pd-fx-glass-glow-soft {
+	position: absolute;
+	bottom: -60px;
+	left: -40px;
+	width: 180px;
+	height: 180px;
+	border-radius: 50%;
+	background: radial-gradient(circle, rgba(255, 255, 255, .16) 0%, rgba(186, 230, 253, .08) 48%, transparent 74%);
+	animation: pd-sun-breathe-outer 6.8s ease-in-out infinite;
+}
+.pd-fx-glass-ring {
+	position: absolute;
+	top: -36px;
+	right: -36px;
+	width: 150px;
+	height: 150px;
+	border-radius: 50%;
+	border: 1px dashed rgba(255, 255, 255, .22);
+	animation: pd-spin 32s linear infinite;
+}
+.pd-fx-glass-bokeh {
+	position: absolute;
+	border-radius: 50%;
+	background: radial-gradient(circle, rgba(255, 255, 255, .26) 0%, rgba(254, 249, 195, .08) 68%, transparent 100%);
+	border: 1px solid rgba(255, 255, 255, .18);
+	animation: pd-sun-bokeh-float 7s ease-in-out infinite alternate;
+}
+
+/* 顶部日期切换器 */
+.pd-alm-date-nav {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 2px 3px;
+	border-radius: 999px;
+	background: var(--cb-fill-2);
+	border: 1px solid var(--cb-border);
+}
+.pd-alm-nav-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--cb-text-2);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: transform .25s ease, background-color .25s ease, color .25s ease, border-color .25s ease;
+}
+.pd-alm-nav-btn:hover { background: var(--cb-card-solid); color: var(--cb-text); }
+.pd-alm-date-picker-wrap {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 10px;
+	border-radius: 999px;
+	cursor: pointer;
+	transition: background .18s ease;
+}
+.pd-alm-date-picker-wrap:hover { background: var(--cb-card-solid); }
+.pd-alm-date-text {
+	font-family: var(--cb-mono);
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--cb-text);
+	white-space: nowrap;
+}
+.pd-alm-native-date {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+.pd-alm-today-btn {
+	padding: 3px 9px;
+	border-radius: 999px;
+	border: 0;
+	background: var(--a-tint);
+	color: var(--cb-text);
+	font: inherit;
+	font-size: 11px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: transform .25s ease, background-color .25s ease, color .25s ease, border-color .25s ease;
+}
+.pd-alm-today-btn:hover { background: var(--a-c1); color: #fff; }
+
+/* scoped variants: repo .pd-badge-warn already exists, do not redefine it globally.
+   Head text stays pure black/white (--cb-text); colour lives in the tint. */
+.pd-almanac-card .pd-badge-warn { color: var(--cb-text); background: var(--a-ji-bg); border-color: transparent; }
+.pd-almanac-card .pd-badge-gold { color: var(--cb-text); background: var(--a-gold-bg); border-color: transparent; }
+
+/* 主体三栏网格（与上方天气模块视觉节奏完全对齐） */
+.pd-almanac-body {
+	display: grid;
+	grid-template-columns: minmax(250px, 1.06fr) minmax(280px, 1.24fr) minmax(350px, 1.7fr);
+	gap: 14px;
+	align-items: stretch;
+}
+
+/* 左栏：农历主卡 + 干支四柱 + 彭祖百忌 */
+.pd-alm-lunar-box {
+	position: relative;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 16px 18px;
+	border-radius: var(--cb-radius-md);
+	color: var(--a-fg);
+	background: var(--a-surface);
+	border: 1px solid var(--a-stroke);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+	transition: background .45s ease, border-color .45s ease;
+}
+.pd-alm-watermark {
+	position: absolute;
+	right: -10px;
+	bottom: -18px;
+	z-index: 0;
+	font-family: var(--a-serif);
+	font-size: 98px;
+	font-weight: 800;
+	line-height: 1;
+	color: #ffffff;
+	opacity: .085;
+	pointer-events: none;
+	user-select: none;
+}
+.pd-alm-lunar-box > :not(.pd-alm-watermark):not(.pd-alm-fx),
+.pd-alm-solar-box > :not(.pd-alm-fx),
+.pd-alm-right-box > :not(.pd-alm-fx) { position: relative; z-index: 1; }
+
+.pd-alm-top-pills {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 4px;
+	min-height: 24px;
+}
+.pd-alm-top-pills .pd-alm-chip { flex: none; }
+.pd-alm-chips-right { display: flex; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.pd-alm-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 7px;
+	border-radius: 999px;
+	background: var(--a-pill-bg);
+	border: 1px solid var(--a-stroke);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	color: var(--a-fg);
+	font-size: 11px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.pd-alm-chip.is-accent {
+	background: var(--a-pill-active);
+	border-color: var(--a-stroke-strong);
+	color: #fde047;
+	font-weight: 700;
+}
+.pd-alm-chip.is-festival,
+.pd-alm-chip.is-hol-rest {
+	background: rgba(239, 68, 68, .86);
+	border-color: rgba(255, 255, 255, .30);
+	color: #ffffff;
+	font-weight: 700;
+}
+.pd-alm-chip.is-hol-work {
+	background: rgba(245, 158, 11, .90);
+	border-color: rgba(255, 255, 255, .30);
+	color: #ffffff;
+	font-weight: 700;
+}
+
+.pd-alm-lunar-hero {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+.pd-alm-solar-date {
+	font-size: 36px;
+	font-weight: 800;
+	line-height: 1.12;
+	letter-spacing: .02em;
+	font-variant-numeric: tabular-nums;
+	color: var(--a-fg);
+	text-shadow: 0 2px 12px rgba(15, 23, 42, .22);
+}
+.pd-alm-lunar-date {
+	font-family: var(--a-serif);
+	font-size: 19px;
+	font-weight: 750;
+	line-height: 1.25;
+	letter-spacing: .04em;
+	color: var(--a-fg);
+	text-shadow: 0 1px 6px rgba(15, 23, 42, .18);
+}
+.pd-alm-lunar-sub {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--a-fg-2);
+}
+.pd-alm-lunar-nayin { color: #fde047; font-weight: 700; }
+
+.pd-alm-pillars {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 6px;
+}
+.pd-alm-pillar {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 6px 4px;
+	border-radius: 10px;
+	background: var(--a-pill-bg);
+	border: 1px solid var(--a-stroke);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	transition: transform .25s ease, border-color .25s ease, background-color .25s ease;
+}
+.pd-alm-pillar.is-day {
+	background: var(--a-pill-active);
+	border-color: var(--a-stroke-strong);
+}
+.pd-alm-pillar-lbl { font-size: 9.5px; color: var(--a-fg-3); font-weight: 600; }
+.pd-alm-pillar.is-day .pd-alm-pillar-lbl { color: #fef08a; }
+.pd-alm-pillar-val {
+	font-family: var(--a-serif);
+	font-size: 14px;
+	font-weight: 800;
+	color: var(--a-fg);
+	margin-top: 1px;
+	text-shadow: 0 1px 6px rgba(15, 23, 42, .16);
+}
+.pd-alm-pillar.is-day .pd-alm-pillar-val { color: #fde047; }
+.pd-alm-pillar-nayin { font-size: 9px; color: var(--a-fg-2); font-weight: 600; margin-top: 1px; }
+
+.pd-alm-pengzu {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding-top: 9px;
+	border-top: 1px solid var(--a-sep);
+	font-size: 11px;
+	color: var(--a-fg-2);
+}
+.pd-alm-pengzu-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+}
+.pd-alm-pengzu-lbl {
+	color: var(--a-fg-3);
+	font-weight: 600;
+	flex: none;
+}
+.pd-alm-pengzu-val {
+	min-width: 0;
+	overflow-wrap: break-word;
+	text-align: right;
+	font-weight: 600;
+	color: var(--a-fg);
+}
+
+/* 中栏：24 节气黄道星盘 + 物候三候 + 进度 */
+.pd-alm-solar-box {
+	position: relative;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 14px 16px;
+	border-radius: var(--cb-radius-md);
+	color: var(--a-fg);
+	background: var(--a-surface);
+	border: 1px solid var(--a-stroke);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+	transition: background .45s ease, border-color .45s ease;
+}
+.pd-alm-solar-top {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+.pd-alm-wheel-wrap {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	width: 112px;
+	flex: none;
+}
+.pd-alm-wheel-svg {
+	width: 112px;
+	height: 112px;
+	display: block;
+	overflow: visible;
+}
+.pd-alm-wheel-tick {
+	cursor: pointer;
+	transition: r .18s ease, opacity .18s ease;
+}
+.pd-alm-wheel-tick:hover { opacity: 1; }
+.pd-alm-medallion-hit {
+	cursor: pointer;
+	transition: filter .22s ease;
+}
+.pd-alm-medallion-hit:hover { filter: brightness(1.08); }
+.pd-alm-wheel-caption {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 9px;
+	border-radius: 999px;
+	background: var(--a-pill-bg);
+	border: 1px solid var(--a-stroke);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	cursor: pointer;
+	transition: border-color .18s ease, background .18s ease;
+	white-space: nowrap;
+}
+.pd-alm-wheel-caption:hover {
+	border-color: var(--a-stroke-strong);
+	background: var(--a-pill-active);
+}
+.pd-alm-wheel-term {
+	font-family: var(--a-serif);
+	font-size: 11.5px;
+	font-weight: 800;
+	color: var(--a-fg);
+	line-height: 1.2;
+}
+.pd-alm-wheel-deg {
+	font-family: var(--cb-mono);
+	font-size: 10px;
+	font-weight: 700;
+	color: #fde047;
+	line-height: 1.2;
+}
+
+/* 24 节气月亮门微景矢量动画 */
+.alm-anim-box { transform-box: fill-box; transform-origin: center; }
+.alm-anim-bottom { transform-box: fill-box; transform-origin: center bottom; }
+.alm-anim-top { transform-box: fill-box; transform-origin: center top; }
+.alm-anim-sway { animation: pd-term-sway 3.8s ease-in-out infinite alternate; }
+.alm-anim-sway-top { animation: pd-term-sway-top 4.2s ease-in-out infinite alternate; }
+.alm-anim-rain { animation: pd-term-rain 1.15s linear infinite; }
+.alm-anim-ripple { animation: pd-term-ripple 2.4s ease-out infinite; }
+.alm-anim-snow { animation: pd-term-snow 3.6s linear infinite; }
+.alm-anim-snow-fast { animation: pd-term-snow-fast 1.7s linear infinite; }
+.alm-anim-lightning { animation: pd-term-lightning 3.6s ease-in-out infinite; }
+.alm-anim-leaf { animation: pd-term-leaf 4.2s ease-in-out infinite; }
+.alm-anim-float { animation: pd-term-float 3.4s ease-in-out infinite alternate; }
+.alm-anim-firefly { animation: pd-term-firefly 2.8s ease-in-out infinite alternate; }
+.alm-anim-heat { animation: pd-term-heat 2.6s ease-in-out infinite; }
+.alm-anim-spin { animation: pd-spin 16s linear infinite; }
+.alm-anim-twinkle { animation: pd-term-twinkle 2.1s ease-in-out infinite alternate; }
+.alm-anim-drift { animation: pd-term-drift 5.2s ease-in-out infinite alternate; }
+.alm-anim-shimmer { animation: pd-term-shimmer 2.8s ease-in-out infinite alternate; }
+.alm-anim-breathe { animation: pd-term-breathe 3.8s ease-in-out infinite alternate; }
+
+@keyframes pd-term-sway {
+	0% { transform: rotate(-4deg); }
+	100% { transform: rotate(5deg); }
+}
+@keyframes pd-term-sway-top {
+	0% { transform: rotate(-5deg); }
+	100% { transform: rotate(6deg); }
+}
+@keyframes pd-term-rain {
+	0% { transform: translate(3px, -14px); opacity: 0; }
+	20% { opacity: .9; }
+	100% { transform: translate(-10px, 64px); opacity: 0; }
+}
+@keyframes pd-term-ripple {
+	0% { transform: scale(.45); opacity: .85; }
+	100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes pd-term-snow {
+	0% { transform: translate(0, -10px); opacity: 0; }
+	18% { opacity: .95; }
+	55% { transform: translate(5px, 42px); }
+	100% { transform: translate(-4px, 86px); opacity: 0; }
+}
+@keyframes pd-term-snow-fast {
+	0% { transform: translate(12px, -10px); opacity: 0; }
+	20% { opacity: .92; }
+	100% { transform: translate(-28px, 78px); opacity: 0; }
+}
+@keyframes pd-term-lightning {
+	0%, 62%, 72%, 100% { opacity: 0; }
+	64% { opacity: 1; }
+	67% { opacity: .28; }
+	69% { opacity: .95; }
+}
+@keyframes pd-term-leaf {
+	0% { transform: translate(16px, -12px) rotate(-18deg); opacity: 0; }
+	18% { opacity: 1; }
+	55% { transform: translate(-6px, 24px) rotate(16deg); }
+	100% { transform: translate(-24px, 62px) rotate(-12deg); opacity: 0; }
+}
+@keyframes pd-term-float {
+	0% { transform: translate(-2px, 2px); }
+	100% { transform: translate(3px, -4px); }
+}
+@keyframes pd-term-firefly {
+	0% { transform: translate(-3px, 4px) scale(.72); opacity: .25; }
+	50% { opacity: 1; }
+	100% { transform: translate(4px, -7px) scale(1.2); opacity: .55; }
+}
+@keyframes pd-term-heat {
+	0% { transform: translateY(4px); opacity: .15; }
+	50% { opacity: .78; }
+	100% { transform: translateY(-9px); opacity: 0; }
+}
+@keyframes pd-term-twinkle {
+	0% { opacity: .25; transform: scale(.78); }
+	100% { opacity: 1; transform: scale(1.18); }
+}
+@keyframes pd-term-drift {
+	0% { transform: translateX(-6px); }
+	100% { transform: translateX(7px); }
+}
+@keyframes pd-term-shimmer {
+	0% { opacity: .28; transform: scaleX(.85); }
+	100% { opacity: .88; transform: scaleX(1.12); }
+}
+@keyframes pd-term-breathe {
+	0% { transform: scale(.94); opacity: .82; }
+	100% { transform: scale(1.06); opacity: 1; }
+}
+
+.pd-alm-solar-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.pd-alm-term-headline {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+.pd-alm-term-name {
+	font-family: var(--a-serif);
+	font-size: 19px;
+	font-weight: 800;
+	color: var(--a-fg);
+	text-shadow: 0 1px 8px rgba(15, 23, 42, .18);
+}
+.pd-alm-term-time {
+	font-family: var(--cb-mono);
+	font-size: 10.5px;
+	color: var(--a-fg-3);
+}
+.pd-alm-term-next {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	font-size: 11.5px;
+	color: var(--a-fg-2);
+}
+.pd-alm-term-next b { color: #fde047; font-family: var(--cb-mono); }
+.pd-alm-progress-track {
+	width: 100%;
+	height: 5px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, .18);
+	overflow: hidden;
+}
+.pd-alm-progress-fill {
+	height: 100%;
+	border-radius: inherit;
+	background: linear-gradient(90deg, #bae6fd, #fde047);
+	transition: width .35s ease;
+}
+.pd-alm-progress-meta {
+	display: flex;
+	justify-content: space-between;
+	font-size: 10.5px;
+	color: var(--a-fg-3);
+	font-family: var(--cb-mono);
+}
+
+/* 三候胶囊（毛玻璃） */
+.pd-alm-pentads {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 6px;
+}
+.pd-alm-pentad {
+	padding: 6px 6px;
+	border-radius: 10px;
+	border: 1px solid var(--a-stroke);
+	background: var(--a-pill-bg);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	text-align: center;
+	font-size: 10.5px;
+	color: var(--a-fg-3);
+	line-height: 1.3;
+	transition: transform .25s ease, border-color .25s ease, background-color .25s ease, box-shadow .25s ease;
+}
+@media (hover: hover) {
+	.pd-alm-pentad:hover {
+		transform: translateY(-2px) scale(1.01);
+		border-color: var(--a-stroke-strong);
+		background: var(--a-pill-active);
+		box-shadow: 0 8px 18px -10px rgba(15, 23, 42, .3);
+	}
+}
+.pd-alm-pentad span { display: block; font-size: 9px; opacity: .88; margin-bottom: 1px; }
+.pd-alm-pentad strong {
+	font-weight: 700;
+	color: var(--a-fg-2);
+	white-space: normal;
+	overflow-wrap: break-word;
+	display: block;
+}
+.pd-alm-pentad.is-active {
+	border-color: var(--a-stroke-strong);
+	background: var(--a-pill-active);
+}
+.pd-alm-pentad.is-active span { color: var(--a-fg); }
+.pd-alm-pentad.is-active strong { color: #fde047; }
+
+.pd-alm-tip {
+	padding-top: 8px;
+	border-top: 1px solid var(--a-sep);
+	font-size: 11px;
+	color: var(--a-fg-2);
+	line-height: 1.45;
+}
+.pd-alm-tip-label {
+	display: inline-block;
+	margin-right: 6px;
+	padding: 1px 6px;
+	border-radius: 6px;
+	background: rgba(253, 224, 71, .22);
+	border: 1px solid rgba(253, 224, 71, .35);
+	color: #fef08a;
+	font-size: 10px;
+	font-weight: 700;
+}
+
+/* 右栏：宜忌 / 十二时辰 / 全年节气面板（统一气象渐变底 + 毛玻璃子卡片） */
+.pd-alm-right-box {
+	position: relative;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 14px 16px;
+	border-radius: var(--cb-radius-md);
+	color: var(--a-fg);
+	background: var(--a-surface);
+	border: 1px solid var(--a-stroke);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+	min-height: 220px;
+	transition: background .45s ease, border-color .45s ease;
+}
+
+/* Tab 1: 宜忌与 2x2 黄历细项 */
+.pd-alm-yiji-wrap { display: flex; flex-direction: column; gap: 9px; }
+.pd-alm-yiji-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+}
+.pd-alm-seal {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 9px;
+	font-family: var(--a-serif);
+	font-size: 15px;
+	font-weight: 800;
+	flex: none;
+	border: 1px solid rgba(255, 255, 255, .36);
+	color: #ffffff;
+	box-shadow: 0 2px 10px rgba(15, 23, 42, .2);
+}
+.pd-alm-seal.is-yi { background: rgba(16, 185, 129, .86); }
+.pd-alm-seal.is-ji { background: rgba(239, 68, 68, .86); }
+.pd-alm-tags { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; padding-top: 2px; }
+.pd-alm-tag {
+	padding: 2px 8px;
+	border-radius: 7px;
+	font-size: 11.5px;
+	font-weight: 600;
+	border: 1px solid var(--a-stroke);
+	background: var(--a-pill-bg);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	color: var(--a-fg);
+}
+.pd-alm-tag.is-yi { border-color: rgba(255, 255, 255, .26); }
+.pd-alm-tag.is-ji {
+	color: #ffffff;
+	background: rgba(239, 68, 68, .28);
+	border-color: rgba(254, 202, 202, .42);
+}
+
+.pd-alm-kv-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+	padding-top: 9px;
+	border-top: 1px solid var(--a-sep);
+}
+.pd-alm-kv-item {
+	padding: 8px 10px;
+	border-radius: 10px;
+	background: var(--a-pill-bg);
+	border: 1px solid var(--a-stroke);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	transition: transform .25s ease, border-color .25s ease, background-color .25s ease;
+}
+@media (hover: hover) {
+	.pd-alm-kv-item:hover {
+		transform: translateY(-2px) scale(1.01);
+		border-color: var(--a-stroke-strong);
+		background: var(--a-pill-active);
+	}
+}
+.pd-alm-kv-lbl { font-size: 10px; color: var(--a-fg-3); font-weight: 600; }
+.pd-alm-kv-val {
+	margin-top: 2px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--a-fg);
+	line-height: 1.35;
+	text-shadow: 0 1px 6px rgba(15, 23, 42, .16);
+}
+.pd-alm-kv-val.is-ok { color: #a7f3d0; }
+.pd-alm-kv-val.is-warn { color: #fef08a; }
+
+/* Tab 2: 十二时辰吉凶网格 */
+.pd-alm-hours-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 7px;
+	height: 100%;
+	align-content: stretch;
+}
+.pd-alm-hour-card {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 2px;
+	padding: 7px 8px;
+	border-radius: 10px;
+	background: var(--a-pill-bg);
+	border: 1px solid var(--a-stroke);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	transition: transform .25s ease, border-color .25s ease, background-color .25s ease;
+}
+@media (hover: hover) {
+	.pd-alm-hour-card:hover {
+		transform: translateY(-2px) scale(1.01);
+		border-color: var(--a-stroke-strong);
+	}
+}
+.pd-alm-hour-card.is-now {
+	border-color: var(--a-stroke-strong);
+	background: var(--a-pill-active);
+}
+.pd-alm-hour-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 4px;
+}
+.pd-alm-hour-gz {
+	font-family: var(--a-serif);
+	font-size: 12.5px;
+	font-weight: 800;
+	color: var(--a-fg);
+}
+.pd-alm-hour-card.is-now .pd-alm-hour-gz { color: #fde047; }
+.pd-alm-hour-badge {
+	padding: 0 5px;
+	border-radius: 5px;
+	font-size: 9.5px;
+	font-weight: 700;
+	color: #ffffff;
+}
+.pd-alm-hour-badge.is-ji { background: rgba(16, 185, 129, .86); }
+.pd-alm-hour-badge.is-xiong { background: rgba(239, 68, 68, .86); }
+.pd-alm-hour-meta {
+	font-family: var(--cb-mono);
+	font-size: 9.5px;
+	color: var(--a-fg-3);
+}
+.pd-alm-hour-star {
+	font-size: 10px;
+	font-weight: 600;
+	color: var(--a-fg-2);
+	white-space: normal;
+	overflow-wrap: break-word;
+}
+
+/* Tab 3: 全年 24 节气速览 */
+.pd-alm-terms-grid {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 6px;
+	height: 100%;
+	align-content: stretch;
+}
+.pd-alm-term-mini {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	padding: 6px 4px;
+	border-radius: 10px;
+	border: 1px solid var(--a-stroke);
+	background: var(--a-pill-bg);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	color: var(--a-fg);
+	font: inherit;
+	cursor: pointer;
+	transition: transform .25s ease, background-color .25s ease, color .25s ease, border-color .25s ease;
+}
+@media (hover: hover) {
+.pd-alm-term-mini:hover {
+	transform: translateY(-2px) scale(1.01);
+	border-color: var(--a-stroke-strong);
+	background: var(--a-pill-active);
+}
+}
+.pd-alm-term-mini.is-current {
+	border-color: var(--a-stroke-strong);
+	background: var(--a-pill-active);
+}
+.pd-alm-term-mini.is-current .pd-alm-mini-name { color: #fde047; }
+.pd-alm-term-mini.is-next {
+	border-style: dashed;
+	border-color: rgba(253, 224, 71, .78);
+}
+.pd-alm-mini-name {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	font-family: var(--a-serif);
+	font-size: 12px;
+	font-weight: 750;
+}
+.pd-alm-season-dot { width: 5px; height: 5px; border-radius: 50%; flex: none; box-shadow: 0 0 4px rgba(255, 255, 255, .45); }
+.pd-alm-mini-date { font-family: var(--cb-mono); font-size: 9.5px; color: var(--a-fg-2); }
+
+/* 节假日「休 / 班」联动徽章（供黄历与 5 天天气预报共用） */
+.pd-badge-hol-rest {
+	color: var(--cb-text);
+	background: rgba(220, 38, 38, .11);
+	border-color: rgba(220, 38, 38, .22);
+}
+.pd-badge-hol-work {
+	color: var(--cb-text);
+	background: rgba(217, 119, 6, .12);
+	border-color: rgba(217, 119, 6, .24);
+}
+:root[data-darkmode="true"] .pd-badge-hol-rest {
+	color: var(--cb-text);
+	background: rgba(248, 113, 113, .15);
+	border-color: rgba(248, 113, 113, .28);
+}
+:root[data-darkmode="true"] .pd-badge-hol-work {
+	color: var(--cb-text);
+	background: rgba(251, 191, 36, .15);
+	border-color: rgba(251, 191, 36, .28);
+}
+
+/* ==========================================================================
+8. 法定节假日与调休模块（与天气模块统一的 Liquid Glass 渐变与毛玻璃系统）
+   ========================================================================== */
+.pd-holiday-card {
+	grid-column: span 12;
+	min-width: 0;
+	--h-accent: #dc2626;
+	--h-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+
+	/* 内部两栏默认同步天气氛围渐变与白金配色 */
+	--h-surface: var(--w-surface);
+	--h-stroke: var(--w-stroke);
+	--h-stroke-strong: var(--w-stroke-strong);
+	--h-pill-bg: var(--w-pill-bg);
+	--h-pill-active: var(--w-pill-active);
+	--h-fg: var(--w-fg);
+	--h-fg-2: var(--w-fg-2);
+	--h-fg-3: var(--w-fg-3);
+	--h-sep: var(--w-sep);
+	--h-rest-pill-bg: rgba(239, 68, 68, .86);
+	--h-rest-pill-fg: #ffffff;
+	--h-rest-pill-bd: rgba(255, 255, 255, .28);
+}
+:root[data-darkmode="true"] .pd-holiday-card { --h-accent: #f87171; }
+.pd-holiday-card[data-region="SG"] { --h-accent: #0d9488; }
+:root[data-darkmode="true"] .pd-holiday-card[data-region="SG"] { --h-accent: #2dd4bf; }
+
+/* 独立节庆主题模式（中国绯红漆釉 / 新加坡热带青岚） */
+.pd-holiday-card[data-theme-mode="independent"][data-region="CN"] {
+	--h-surface: linear-gradient(145deg, #991b1b 0%, #c2302c 52%, #d95d39 100%);
+	--h-stroke: rgba(255, 255, 255, .26);
+	--h-stroke-strong: rgba(255, 255, 255, .48);
+	--h-pill-bg: rgba(255, 255, 255, .14);
+	--h-pill-active: rgba(255, 255, 255, .27);
+	--h-rest-pill-bg: rgba(255, 255, 255, .22);
+	--h-rest-pill-fg: #fef08a;
+	--h-rest-pill-bd: rgba(253, 224, 71, .45);
+}
+.pd-holiday-card[data-theme-mode="independent"][data-region="SG"] {
+	--h-surface: linear-gradient(145deg, #0f5f63 0%, #0d8285 52%, #199eb3 100%);
+	--h-stroke: rgba(255, 255, 255, .28);
+	--h-stroke-strong: rgba(255, 255, 255, .48);
+	--h-pill-bg: rgba(255, 255, 255, .14);
+	--h-pill-active: rgba(255, 255, 255, .27);
+}
+
+.pd-holiday-body {
+	display: grid;
+	grid-template-columns: minmax(250px, 1.02fr) minmax(0, 2.58fr);
+	gap: 14px;
+	align-items: stretch;
+}
+
+/* 左侧下一个假期倒计时主卡 */
+.pd-hol-hero {
+	position: relative;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 16px 18px;
+	border-radius: var(--cb-radius-md);
+	color: var(--h-fg);
+	background: var(--h-surface);
+	border: 1px solid var(--h-stroke);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+	transition: background .45s ease, border-color .45s ease;
+}
+.pd-hol-watermark {
+	position: absolute;
+	right: -8px;
+	bottom: -18px;
+	z-index: 0;
+	font-family: var(--h-serif);
+	font-size: 98px;
+	font-weight: 800;
+	line-height: 1;
+	color: #ffffff;
+	opacity: .085;
+	pointer-events: none;
+	user-select: none;
+}
+.pd-hol-hero > :not(.pd-hol-watermark):not(.pd-hol-fx),
+.pd-hol-panel > :not(.pd-hol-fx) { position: relative; z-index: 1; }
+
+.pd-hol-hero-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.pd-hol-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 9px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	background: var(--h-pill-bg);
+	border: 1px solid var(--h-stroke);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	color: var(--h-fg);
+	white-space: nowrap;
+}
+.pd-hol-pill.is-accent {
+	background: var(--h-pill-active);
+	border-color: var(--h-stroke-strong);
+	color: #fde047;
+}
+.pd-hol-pill.is-rest {
+	background: var(--h-rest-pill-bg);
+	border-color: var(--h-rest-pill-bd);
+	color: var(--h-rest-pill-fg);
+}
+.pd-hol-pill.is-work {
+	background: rgba(245, 158, 11, .90);
+	border-color: rgba(255, 255, 255, .28);
+	color: #ffffff;
+}
+.pd-hol-pill.is-ok {
+	background: rgba(16, 185, 129, .78);
+	border-color: rgba(255, 255, 255, .25);
+	color: #ffffff;
+}
+
+.pd-hol-countdown-row {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	margin-top: 8px;
+}
+.pd-hol-days-num {
+	font-size: 40px;
+	font-weight: 850;
+	line-height: 1;
+	letter-spacing: -.03em;
+	color: var(--h-fg);
+	text-shadow: 0 2px 14px rgba(15, 23, 42, .24);
+}
+.pd-hol-days-unit {
+	font-size: 14px;
+	font-weight: 700;
+	color: #fde047;
+}
+.pd-hol-next-name {
+	margin-top: 5px;
+	font-family: var(--h-serif);
+	font-size: 20px;
+	font-weight: 800;
+	color: var(--h-fg);
+	text-shadow: 0 1px 8px rgba(15, 23, 42, .2);
+}
+.pd-hol-next-meta {
+	margin-top: 2px;
+	font-size: 12px;
+	color: var(--h-fg-2);
+	line-height: 1.45;
+}
+
+.pd-hol-progress-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.pd-hol-progress-track {
+	width: 100%;
+	height: 5px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, .18);
+	overflow: hidden;
+}
+.pd-hol-progress-fill {
+	height: 100%;
+	border-radius: inherit;
+	background: linear-gradient(90deg, #bae6fd, #fde047);
+	transition: width .35s ease;
+}
+.pd-hol-progress-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	font-size: 10.5px;
+	font-family: var(--cb-mono);
+	color: var(--h-fg-3);
+}
+.pd-hol-jump-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	width: 100%;
+	padding: 6px 12px;
+	border-radius: 10px;
+	border: 1px solid var(--h-stroke-strong);
+	background: var(--h-pill-active);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	color: #ffffff;
+	font: inherit;
+	font-size: 12px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: transform .25s ease, background-color .25s ease, border-color .25s ease;
+}
+.pd-hol-jump-btn:hover {
+	background: rgba(255, 255, 255, .36);
+	transform: translateY(-1px);
+}
+
+/* 右侧全年节假日容器（结构对标 .pd-weather-forecast，统一渐变底 + 毛玻璃子卡） */
+.pd-hol-panel {
+	position: relative;
+	overflow: hidden;
+	padding: 13px 14px;
+	border-radius: var(--cb-radius-md);
+	color: var(--h-fg);
+	background: var(--h-surface);
+	border: 1px solid var(--h-stroke);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+	transition: background .45s ease, border-color .45s ease;
+}
+.pd-hol-grid {
+	display: grid;
+	grid-auto-rows: 1fr;
+	gap: 9px;
+	align-items: stretch;
+	height: 100%;
+}
+.pd-hol-grid.is-cn { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pd-hol-grid.is-sg { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+.pd-hol-item {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 11px 12px;
+	border-radius: 12px;
+	background: var(--h-pill-bg);
+	border: 1px solid var(--h-stroke);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	text-align: left;
+	font: inherit;
+	color: var(--h-fg);
+	cursor: pointer;
+	transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease, background-color .25s ease;
+}
+@media (hover: hover) {
+	.pd-hol-item:hover {
+		transform: translateY(-2px) scale(1.01);
+		border-color: var(--h-stroke-strong);
+		box-shadow: 0 8px 18px -10px rgba(15, 23, 42, .3);
+	}
+}
+.pd-hol-item.is-past { opacity: .60; }
+.pd-hol-item.is-next {
+	border-style: dashed;
+	border-color: rgba(253, 224, 71, .82);
+	background: var(--h-pill-active);
+}
+.pd-hol-item.is-active {
+	border-color: var(--h-stroke-strong);
+	background: var(--h-pill-active);
+}
+
+.pd-hol-item-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+}
+.pd-hol-item-name {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--h-serif);
+	font-size: 14.5px;
+	font-weight: 800;
+	color: var(--h-fg);
+	white-space: normal;
+	overflow-wrap: break-word;
+}
+.pd-hol-item.is-next .pd-hol-item-name,
+.pd-hol-item.is-active .pd-hol-item-name { color: #fde047; }
+.pd-hol-item-days {
+	padding: 1px 6px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: 700;
+	background: var(--h-rest-pill-bg);
+	border: 1px solid var(--h-rest-pill-bd);
+	color: var(--h-rest-pill-fg);
+	flex: none;
+	white-space: nowrap;
+}
+.pd-hol-item-range {
+	font-family: var(--cb-mono);
+	font-size: 11.5px;
+	font-weight: 700;
+	color: var(--h-fg);
+}
+.pd-hol-item-note {
+	overflow-wrap: break-word;
+	font-size: 10.5px;
+	color: var(--h-fg-2);
+	line-height: 1.35;
+}
+.pd-hol-item-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding-top: 6px;
+	border-top: 1px solid var(--h-sep);
+	font-size: 10px;
+}
+.pd-hol-status {
+	font-family: var(--cb-mono);
+	font-weight: 700;
+	color: var(--h-fg-2);
+}
+.pd-hol-item.is-next .pd-hol-status,
+.pd-hol-item.is-active .pd-hol-status { color: #fde047; }
+
+.pd-hol-makeup-tag {
+	padding: 1px 5px;
+	border-radius: 5px;
+	font-family: var(--cb-mono);
+	font-size: 9.5px;
+	font-weight: 700;
+	background: rgba(245, 158, 11, .90);
+	color: #ffffff;
+}
+.pd-hol-makeup-tag.is-free {
+	background: rgba(16, 185, 129, .78);
+	color: #ffffff;
+}
+
+/* 第 8 格：全年调休补班汇总卡（毛玻璃虚线边框） */
+.pd-hol-summary-card {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 5px;
+	padding: 11px 12px;
+	border-radius: 12px;
+	background: var(--h-pill-bg);
+	border: 1px dashed var(--h-stroke-strong);
+	min-height: 0;
+	overflow: hidden;
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	color: var(--h-fg);
+	transition: transform .25s ease, border-color .25s ease, background-color .25s ease, box-shadow .25s ease;
+}
+@media (hover: hover) {
+	.pd-hol-summary-card:hover {
+		transform: translateY(-2px) scale(1.01);
+		border-color: var(--h-stroke-strong);
+		background: var(--h-pill-active);
+		box-shadow: 0 8px 18px -10px rgba(15, 23, 42, .3);
+	}
+}
+.pd-hol-summary-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 11.5px;
+	font-weight: 750;
+	color: var(--h-fg);
+}
+.pd-hol-summary-total {
+	color: #fde047;
+	font-family: var(--cb-mono);
+}
+.pd-hol-makeup-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.pd-hol-makeup-btn {
+	padding: 2px 6px;
+	border-radius: 6px;
+	border: 1px solid rgba(255, 255, 255, .28);
+	background: rgba(245, 158, 11, .88);
+	color: #ffffff;
+	font-family: var(--cb-mono);
+	font-size: 10px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: transform .25s ease, background-color .25s ease, border-color .25s ease;
+}
+.pd-hol-makeup-btn:hover { background: #f59e0b; border-color: #ffffff; transform: translateY(-1px); }
+.pd-hol-summary-tip {
+	font-size: 9.5px;
+	color: var(--h-fg-2);
+	line-height: 1.4;
+}
+
+/* ----- shared: holiday status in the weather 5-day forecast
+   (reference lines 1931-1949; no such rule exists in the repo yet,
+   so nothing weather-side is duplicated) ----- */
+.pd-weather-day-tags {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 3px;
+}
+.pd-weather-day-hol {
+	display: inline-block;
+	padding: 1px 5px;
+	border-radius: 999px;
+	font-size: 9px;
+	font-weight: 750;
+	line-height: 1.35;
+	white-space: nowrap;
+}
+.pd-weather-day-hol.is-rest { background: rgba(239, 68, 68, .85); color: #fff; }
+.pd-weather-day-hol.is-work { background: rgba(245, 158, 11, .90); color: #fff; }
+
+/* ----- entrance / press feedback (reference lines 2372-2460,
+   adapted: pd-module-in runs on the inner body, not the big card,
+   per the site motion contract; weather-only pd-trend-draw /
+   pd-dot-pop are not carried over. pd-spin and
+   pd-sun-breathe-outer already exist in 20-prism-dashboard.css and
+   are reused; the two fx keyframes below and pd-hour-in do not
+   exist there yet and are defined here, reference verbatim.) ----- */
+@keyframes pd-sun-breathe-mid {
+	0%, 100% { transform: scale(.95); opacity: .82; }
+	50% { transform: scale(1.12); opacity: 1; }
+}
+@keyframes pd-sun-bokeh-float {
+	0% { transform: translate(0, 0) scale(.92); opacity: .55; }
+	100% { transform: translate(-8px, 6px) scale(1.12); opacity: .95; }
+}
+@keyframes pd-hour-in {
+	from { opacity: 0; transform: translateY(14px) scale(.96); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pd-module-in {
+	from { opacity: 0; transform: translateY(18px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pd-panel-in {
+	from { opacity: 0; transform: translateY(12px) scale(.985); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pd-chip-in {
+	from { opacity: 0; transform: translateY(6px) scale(.94); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pd-bar-grow {
+	from { transform: scaleX(0); }
+	to { transform: scaleX(1); }
+}
+
+.pd-almanac-body { animation: pd-module-in .6s cubic-bezier(.22, 1, .36, 1) .12s backwards; }
+.pd-holiday-body { animation: pd-module-in .6s cubic-bezier(.22, 1, .36, 1) .24s backwards; }
+.pd-alm-lunar-box, .pd-hol-hero { animation: pd-panel-in .55s cubic-bezier(.22, 1, .36, 1) .08s backwards; }
+.pd-alm-solar-box, .pd-hol-panel { animation: pd-panel-in .55s cubic-bezier(.22, 1, .36, 1) .2s backwards; }
+.pd-alm-right-box { animation: pd-panel-in .55s cubic-bezier(.22, 1, .36, 1) .28s backwards; }
+
+/* holiday mini cards stagger in (per-item delay injected by JS) */
+.pd-hol-item, .pd-hol-summary-card { animation: pd-hour-in .5s cubic-bezier(.22, 1, .36, 1) backwards; }
+
+/* pillars / yi-ji tags replay lightly on date change */
+.pd-alm-pillar { animation: pd-chip-in .4s cubic-bezier(.22, 1, .36, 1) backwards; }
+.pd-alm-pillar:nth-child(2) { animation-delay: .05s; }
+.pd-alm-pillar:nth-child(3) { animation-delay: .1s; }
+.pd-alm-pillar:nth-child(4) { animation-delay: .15s; }
+.pd-alm-tag { animation: pd-chip-in .35s cubic-bezier(.22, 1, .36, 1) backwards; transition: transform .25s ease, background-color .25s ease; }
+.pd-alm-tags .pd-alm-tag:nth-child(2) { animation-delay: .04s; }
+.pd-alm-tags .pd-alm-tag:nth-child(3) { animation-delay: .08s; }
+.pd-alm-tags .pd-alm-tag:nth-child(4) { animation-delay: .12s; }
+.pd-alm-tags .pd-alm-tag:nth-child(5) { animation-delay: .16s; }
+.pd-alm-tags .pd-alm-tag:nth-child(n+6) { animation-delay: .2s; }
+@media (hover: hover) {
+	.pd-alm-tag:hover { transform: translateY(-2px) scale(1.01); }
+	.pd-alm-pillar:hover { transform: translateY(-2px) scale(1.01); border-color: var(--a-stroke-strong); background: var(--a-pill-active); }
+}
+
+/* progress bars grow from the left */
+.pd-alm-progress-fill, .pd-hol-progress-fill {
+	transform-origin: left center;
+	animation: pd-bar-grow .9s cubic-bezier(.22, 1, .36, 1) .25s backwards;
+}
+
+/* press feedback, scoped to the new modules (repo .pd-tab/.pd-pill-btn
+   keep their own transitions) */
+.pd-almanac-card .pd-tab, .pd-holiday-card .pd-tab,
+.pd-alm-nav-btn, .pd-alm-today-btn, .pd-hol-makeup-btn,
+.pd-alm-wheel-caption { transition: transform .15s ease, background-color .2s ease, color .2s ease, border-color .2s ease; }
+.pd-almanac-card .pd-tab:active, .pd-holiday-card .pd-tab:active,
+.pd-alm-nav-btn:active, .pd-alm-today-btn:active,
+.pd-hol-makeup-btn:active, .pd-alm-wheel-caption:active { transform: scale(.94); }
+
+.pd-alm-nav-btn:focus-visible, .pd-alm-today-btn:focus-visible,
+.pd-alm-date-picker-wrap:focus-within {
+	outline: 2px solid var(--cb-text);
+	outline-offset: 2px;
+}
+.pd-alm-term-mini:focus-visible, .pd-hol-item:focus-visible,
+.pd-hol-jump-btn:focus-visible, .pd-hol-makeup-btn:focus-visible,
+.pd-alm-wheel-caption:focus-visible {
+	outline: 2px solid #ffffff;
+	outline-offset: 2px;
+}
+
+/* ----- responsive (reference 1160/680 breakpoints moved to the
+   site's weather breakpoints: 1280, not 1160, so an iPad in
+   landscape/portrait beside the sidebar never keeps three columns
+   and overflows; 680 single column; 430 phone tightening) ----- */
+@media (max-width: 1280px) {
+	.pd-almanac-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.pd-alm-right-box { grid-column: span 2; }
+	.pd-holiday-body { grid-template-columns: minmax(0, 1fr); }
+	.pd-hol-grid.is-cn { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.pd-hol-grid.is-sg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+	.pd-almanac-card, .pd-holiday-card { padding: 16px 14px; }
+	.pd-almanac-card .pd-weather-tools,
+	.pd-holiday-card .pd-weather-tools { width: 100%; }
+	.pd-almanac-card .pd-badge,
+	.pd-holiday-card .pd-badge { white-space: normal; }
+	.pd-almanac-body { grid-template-columns: minmax(0, 1fr); }
+	.pd-alm-right-box { grid-column: span 1; }
+	.pd-alm-solar-top { flex-direction: column; align-items: stretch; text-align: center; }
+	.pd-alm-wheel-wrap { margin: 0 auto; }
+	.pd-alm-term-headline, .pd-alm-term-next { justify-content: center; }
+	.pd-alm-hours-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.pd-alm-terms-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	.pd-alm-kv-grid { grid-template-columns: minmax(0, 1fr); }
+	.pd-holiday-body { grid-template-columns: minmax(0, 1fr); }
+	.pd-hol-grid.is-cn,
+	.pd-hol-grid.is-sg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 430px) {
+	.pd-alm-lunar-box, .pd-hol-hero { padding: 14px; }
+	.pd-alm-solar-box, .pd-alm-right-box, .pd-hol-panel { padding: 12px; }
+	.pd-alm-solar-date { font-size: 32px; }
+	.pd-hol-days-num { font-size: 36px; }
+	.pd-alm-pillars { gap: 5px; }
+	.pd-alm-pillar { padding: 6px 2px; }
+	.pd-alm-pillar-val { font-size: 13px; }
+	.pd-alm-pentads { gap: 5px; }
+	.pd-hol-item, .pd-hol-summary-card { padding: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pd-almanac-body, .pd-holiday-body,
+	.pd-alm-lunar-box, .pd-alm-solar-box, .pd-alm-right-box,
+	.pd-hol-hero, .pd-hol-panel, .pd-hol-item, .pd-hol-summary-card,
+	.pd-alm-pillar, .pd-alm-tag,
+	.pd-alm-progress-fill, .pd-hol-progress-fill,
+	.pd-fx-glass-glow, .pd-fx-glass-glow-soft, .pd-fx-glass-ring,
+	.pd-fx-glass-bokeh,
+	.alm-anim-sway, .alm-anim-sway-top, .alm-anim-rain,
+	.alm-anim-ripple, .alm-anim-snow, .alm-anim-snow-fast,
+	.alm-anim-lightning, .alm-anim-leaf, .alm-anim-float,
+	.alm-anim-firefly, .alm-anim-heat, .alm-anim-spin,
+	.alm-anim-twinkle, .alm-anim-drift, .alm-anim-shimmer,
+	.alm-anim-breathe { animation: none; }
+	.pd-alm-lunar-box, .pd-alm-solar-box, .pd-alm-right-box,
+	.pd-hol-hero, .pd-hol-panel, .pd-hol-item, .pd-hol-summary-card,
+	.pd-alm-pillar, .pd-alm-tag, .pd-alm-kv-item, .pd-alm-hour-card,
+	.pd-alm-term-mini, .pd-alm-pentad, .pd-hol-summary-card, .pd-alm-chip,
+	.pd-alm-nav-btn, .pd-alm-today-btn, .pd-alm-date-picker-wrap,
+	.pd-alm-wheel-tick, .pd-alm-medallion-hit, .pd-alm-wheel-caption,
+	.pd-hol-jump-btn, .pd-hol-makeup-btn,
+	.pd-alm-progress-fill, .pd-hol-progress-fill,
+	.pd-almanac-card .pd-tab, .pd-holiday-card .pd-tab { transition: none; }
+	.pd-alm-lunar-box:hover, .pd-alm-solar-box:hover,
+	.pd-hol-hero:hover, .pd-hol-item:hover, .pd-alm-pillar:hover,
+	.pd-alm-tag:hover, .pd-alm-kv-item:hover, .pd-alm-hour-card:hover,
+	.pd-alm-term-mini:hover, .pd-alm-pentad:hover,
+	.pd-hol-summary-card:hover, .pd-hol-jump-btn:hover,
+	.pd-hol-makeup-btn:hover { transform: none; }
+}
+@media print {
+	.pd-almanac-card .pd-weather-tools,
+	.pd-holiday-card .pd-weather-tools { display: none !important; }
+}
+
+/* calendar module extras (theme toggle + empty state) */
+.pd-cal-theme-btn { white-space: nowrap; }
+.pd-hol-empty { padding: 18px 14px; text-align: center; color: var(--a-fg-2, var(--cb-text-2)); font-size: 12.5px; }
