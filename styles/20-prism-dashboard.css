@@ -2850,7 +2850,15 @@
 }
 
 /* Tab 1: 宜忌与 2x2 黄历细项 */
-.pd-alm-yiji-wrap { display: flex; flex-direction: column; gap: 9px; }
+/* 宜忌页删吉时卡后：宜/忌行与六格各占一份高度均布，
+   与左/中栏等高，不留大片空白。 */
+.pd-alm-yiji-wrap {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-evenly;
+	gap: 9px;
+	flex: 1 1 auto;
+}
 .pd-alm-yiji-row {
 	display: flex;
 	align-items: flex-start;
@@ -2895,11 +2903,16 @@
 .pd-alm-kv-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-auto-rows: 1fr;
+	flex: 1.35 1 auto;
 	gap: 8px;
 	padding-top: 9px;
 	border-top: 1px solid var(--a-sep);
 }
 .pd-alm-kv-item {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
 	padding: 8px 10px;
 	border-radius: 10px;
 	background: var(--a-pill-bg);
@@ -2926,7 +2939,6 @@
 }
 .pd-alm-kv-val.is-ok { color: #a7f3d0; }
 .pd-alm-kv-val.is-warn { color: #fef08a; }
-
 /* Tab 2: 十二时辰吉凶网格 */
 .pd-alm-hours-grid {
 	display: grid;
@@ -3044,6 +3056,20 @@
 }
 .pd-alm-season-dot { width: 5px; height: 5px; border-radius: 50%; flex: none; box-shadow: 0 0 4px rgba(255, 255, 255, .45); }
 .pd-alm-mini-date { font-family: var(--cb-mono); font-size: 9.5px; color: var(--a-fg-2); }
+.pd-alm-mini-art {
+	width: 32px;
+	height: 32px;
+	flex: none;
+	border-radius: 50%;
+	overflow: hidden;
+	border: 1px solid var(--a-stroke-strong);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 2px 6px rgba(15, 23, 42, .18);
+}
+.pd-alm-mini-art svg { display: block; width: 100%; height: 100%; }
+.pd-alm-term-mini.is-current .pd-alm-mini-art {
+	border-color: rgba(253, 224, 71, .9);
+	box-shadow: 0 0 0 2px rgba(253, 224, 71, .35), 0 2px 6px rgba(15, 23, 42, .18);
+}
 
 /* 节假日「休 / 班」联动徽章（供黄历与 5 天天气预报共用） */
 .pd-badge-hol-rest {
@@ -3658,5 +3684,30 @@
 }
 
 /* calendar module extras (theme toggle + empty state) */
-.pd-cal-theme-btn { white-space: nowrap; }
+.pd-cal-theme-btn {
+	box-sizing: border-box;
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	min-height: 34px;
+	padding: 0;
+	border-radius: 50%;
+	flex: none;
+	align-self: center;
+	color: var(--cb-text);
+}
+.pd-cal-theme-dot {
+	position: absolute;
+	right: 3px;
+	bottom: 3px;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #38bdf8;
+	border: 1.5px solid var(--cb-card-solid, #fff);
+}
+.pd-cal-theme-btn.is-seasonal .pd-cal-theme-dot { background: #f59e0b; }
 .pd-hol-empty { padding: 18px 14px; text-align: center; color: var(--a-fg-2, var(--cb-text-2)); font-size: 12.5px; }

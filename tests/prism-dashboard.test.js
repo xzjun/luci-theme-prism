@@ -1710,6 +1710,23 @@ test('weather module sits above internet information with real-data honesty', ()
 		'calendar modules use delegated listeners, no inline handlers');
 	assert.match(dash, /anchor = m\[0\] === 'almanac' \? 'weather'/,
 		'saved layouts gain almanac/holiday right after weather');
+	assert.match(dash, /art\.innerHTML = almTermMiniSvg\(term\)/,
+		'all-year terms grid cells carry their own term scene');
+	assert.match(dash, /replace\(\/almTermBg\\d\+\/g, 'almTermBg' \+ calSeq \+ suffix\)/,
+		'mini scenes suffix gradient ids so 24 scenes cannot collide');
+	assert.ok(!/calYmdStr\((term|next)\)/.test(dash),
+		'term objects carry year, not y: jump dates must map it explicitly');
+	assert.ok(!/今日吉时|pd-alm-lucky/.test(dash),
+		'lucky-hours card removed at the user request, do not re-add');
+	assert.match(dash, /二十八宿四象/,
+		'yiji tab shows the mansion quadrant');
+	assert.ok((dash.match(/Pengzu\\'s taboos/g) || []).length === 1 &&
+		(dash.match(/Fetal deity today/g) || []).length === 1,
+		'Pengzu and fetal deity stay only in the left column');
+	assert.match(dash, /pd-cal-theme-dot/,
+		'colour-scheme buttons are icon-only with a mode dot');
+	assert.ok(!/ThemeBtn\.textContent = calThemeBtnText/.test(dash),
+		'colour-scheme wording lives in title/aria, not button text');
 	assert.match(dash, /shenzhen: \{ label: 'Shenzhen', lat: 22\.5431, lon: 114\.0579/,
 		'default city is Shenzhen');
 	assert.match(dash, /api\.open-meteo\.com\/v1\/forecast/,

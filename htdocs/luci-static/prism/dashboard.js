@@ -3821,6 +3821,21 @@
 				};
 				return scenes[name] || scenes['立春'];
 			}
+			/* Mini moon-gate scene for each cell of the all-year
+			 * terms grid: same reference artwork as the medallion,
+			 * gradient ids suffixed per cell so 24 inline scenes
+			 * cannot collide and drop each other's paint. */
+			function almTermMiniSvg(term) {
+				var suffix = '-m' + term.idx;
+				var art = almTermArt(term.name)
+					.replace(/almTermBg\d+/g, 'almTermBg' + calSeq + suffix)
+					.replace(/almSpL/g, 'almSpL' + suffix)
+					.replace(/almSpR/g, 'almSpR' + suffix)
+					.replace(/almAuL/g, 'almAuL' + suffix)
+					.replace(/almAuR/g, 'almAuR' + suffix);
+				return '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+					art + '</svg>';
+			}
 
 			/* ===== public holidays (CN State Council / SG MOM) ===== */
 			var CAL_HOL_DATA = {
@@ -4135,10 +4150,24 @@
 				});
 			}
 			function calThemeBtn() {
-				return h('button', {
+				/* Icon-only palette button; the colour-scheme
+				 * wording lives in title/aria-label, and a small
+				 * dot shows follow-weather vs seasonal mode. */
+				var btn = h('button', {
 					class: 'pd-pill-btn pd-cal-theme-btn', type: 'button',
 					'data-action': 'theme-toggle'
 				});
+				btn.innerHTML =
+					'<svg viewBox="0 0 24 24" width="17" height="17" ' +
+					'fill="none" stroke="currentColor" stroke-width="1.8" ' +
+					'stroke-linecap="round" stroke-linejoin="round" ' +
+					'aria-hidden="true">' +
+					'<path d="M12 21a9 9 0 1 1 9-9c0 2-1.6 3.2-3.4 3.2H15a2.4 2.4 0 0 0-1.8 4c.5.6.2 1.8-1.2 1.8z"/>' +
+					'<circle cx="7.5" cy="10.5" r="1.15" fill="currentColor" stroke="none"/>' +
+					'<circle cx="12" cy="7.5" r="1.15" fill="currentColor" stroke="none"/>' +
+					'<circle cx="16.5" cy="10.5" r="1.15" fill="currentColor" stroke="none"/></svg>' +
+					'<span class="pd-cal-theme-dot" aria-hidden="true"></span>';
+				return btn;
 			}
 			function calFx(cls, kids) {
 				return h('div', { class: cls, 'aria-hidden': 'true' },
@@ -4281,7 +4310,10 @@
 				almDateNav.querySelector('.pd-alm-date-picker-wrap')
 					.title = t('Pick any date');
 				almDateInput.setAttribute('aria-label', t('Pick any date'));
-				almTodayBtn.textContent = t('Today');
+				almTodayBtn.textContent = zh ? '今' : 'Now';
+				almTodayBtn.title = t('Today');
+				almTodayBtn.setAttribute('aria-label',
+					t('Today'));
 				almTodayBtn.hidden = info.isToday;
 				var ymdStr = calYmdStr(state.selectedYmd);
 				almDateLabel.textContent = ymdStr + ' ' +
@@ -4336,10 +4368,13 @@
 						on ? 'true' : 'false');
 				});
 				holSourceBadge.textContent = holSourceText();
-				almThemeBtn.textContent = calThemeBtnText();
-				holThemeBtn.textContent = calThemeBtnText();
-				almThemeBtn.title = t('Toggle colour scheme');
-				holThemeBtn.title = t('Toggle colour scheme');
+				[almThemeBtn, holThemeBtn].forEach(function (btn) {
+					btn.title = calThemeBtnText() + ' · ' +
+						t('Toggle colour scheme');
+					btn.setAttribute('aria-label', btn.title);
+					btn.classList.toggle('is-seasonal',
+						state.themeMode !== 'sync');
+				});
 				almanacCard.el.setAttribute('data-season',
 					info.curTerm.season);
 				holidayCard.el.setAttribute('data-region', state.region);
@@ -4649,7 +4684,33 @@
 								CAL_MANSION_PY[info.mansionIdx],
 								info.mansion.j ? t('auspicious') :
 									t('inauspicious')),
-							info.mansion.j ? 'is-ok' : 'is-warn')
+							info.mansion.j ? 'is-ok' : 'is-warn'),
+						kv(info.isToday ? t('Current hour') :
+								t('Midday hour'), zh ?
+							info.curHour.gz + '时 · ' +
+								info.curHour.starName +
+								(info.curHour.good ? '黄道' : '黑道') +
+								' · ' + info.curHour.clash :
+							gzText(info.curHour.stemIdx,
+								info.curHour.branchIdx) + ' · ' +
+								CAL_STAR_PY[info.curHour.starIdx] + ', ' +
+								(info.curHour.good ? t('Yellow Path') :
+									t('Black Path')) + ' · ' +
+								t('Clashes with %s',
+									CAL_ZODIAC_EN[
+										info.curHour.clashBranchIdx]),
+							info.curHour.good ? 'is-ok' : 'is-warn'),
+						/* Mansion quadrant: CAL_MANSIONS is ordered
+						 * east / north / west / south, seven each. */
+						kv(zh ? '二十八宿四象' : 'Mansion quadrant', zh ?
+							['东方青龙', '北方玄武', '西方白虎',
+								'南方朱雀'][Math.floor(
+									info.mansionIdx / 7)] :
+							['East · Azure Dragon',
+								'North · Black Tortoise',
+								'West · White Tiger',
+								'South · Vermilion Bird'][Math.floor(
+									info.mansionIdx / 7)])
 					]));
 				} else if (state.activeTab === 'hours') {
 					rightKids.push(h('div', { class: 'pd-alm-hours-grid' },
@@ -4695,16 +4756,21 @@
 								term.year === info.curTerm.year;
 							var isNext = term.name === info.nextTerm.name &&
 								term.year === info.nextTerm.year;
+							var art = h('span', {
+								class: 'pd-alm-mini-art',
+								'aria-hidden': 'true' });
+							art.innerHTML = almTermMiniSvg(term);
 							return h('button', {
 								class: 'pd-alm-term-mini' +
 									(isCur ? ' is-current' : '') +
 									(isNext ? ' is-next' : ''),
 								type: 'button', 'data-action': 'alm-term',
-								'data-date': calYmdStr(term),
+								'data-date': calYmdStr({ y: term.year, m: term.m, d: term.d }),
 								title: t('%s %d · begins %s %s',
 									termName(term), term.year,
 									term.dateStr, term.timeStr)
 							}, [
+								art,
 								h('span', { class: 'pd-alm-mini-name' }, [
 									h('span', {
 										class: 'pd-alm-season-dot',
@@ -5094,7 +5160,7 @@
 					var info = almComputeDay(state.selectedYmd.y,
 						state.selectedYmd.m, state.selectedYmd.d);
 					var next = info.nextTerm;
-					if (calJumpToDate(calYmdStr(next)))
+					if (calJumpToDate(calYmdStr({ y: next.year, m: next.m, d: next.d })))
 						calToast(t('Solar term preview: %s (%s · longitude %d°) · use Today to return',
 							termName(next), next.dateStr, next.lon), 'ok');
 				} else if (action === 'theme-toggle') {
