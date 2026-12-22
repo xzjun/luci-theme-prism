@@ -5363,10 +5363,12 @@
 				var spanT = Math.max(1, maxT - minT), n = Math.max(1, hourly.length);
 				var coords = temps.map(function (v, i) {
 					return { x: ((i + 0.5) / n) * 600,
-						y: 26 - ((v - minT) / spanT) * 18 };
+						y: 24 - ((v - minT) / spanT) * 14 };
 				});
 				var trend = null;
 				if (coords.length > 1) {
+					trend = h('div', { class: 'pd-hourly-trend',
+						'aria-hidden': 'true' });
 					var pathD = 'M ' + coords[0].x.toFixed(1) + ' ' + coords[0].y.toFixed(1);
 					for (var i = 0; i < coords.length - 1; i++) {
 						var cx = ((coords[i].x + coords[i + 1].x) / 2).toFixed(1);
@@ -5376,7 +5378,7 @@
 					}
 					var areaD = pathD + ' L ' + coords[coords.length - 1].x.toFixed(1) +
 						' 34 L ' + coords[0].x.toFixed(1) + ' 34 Z';
-					trend = svgEl('svg', { class: 'pd-hourly-trend-svg',
+					var trendSvg = svgEl('svg', { class: 'pd-hourly-trend-svg',
 						viewBox: '0 0 600 34', preserveAspectRatio: 'none',
 						'aria-hidden': 'true' });
 					/* Build with DOM nodes, never innerHTML with fixed
@@ -5408,19 +5410,26 @@
 						hourlyGradient(areaGradId, 0, 1, [
 							['0%', 'rgba(245,158,11,0.22)'],
 							['100%', 'rgba(245,158,11,0)'] ]));
-					trend.appendChild(trendDefs);
-					trend.appendChild(svgEl('path',
+					trendSvg.appendChild(trendDefs);
+					trendSvg.appendChild(svgEl('path',
 						{ d: areaD, fill: 'url(#' + areaGradId + ')' }));
-					trend.appendChild(svgEl('path', { d: pathD, fill: 'none',
+					trendSvg.appendChild(svgEl('path', { d: pathD, fill: 'none',
 						stroke: 'url(#' + lineGradId + ')',
-						'stroke-width': 2.4, 'stroke-linecap': 'round' }));
+						'stroke-width': 2.4, 'stroke-linecap': 'round',
+						'vector-effect': 'non-scaling-stroke' }));
+					trend.appendChild(trendSvg);
+					/* HTML dots stay perfectly round at any width;
+					 * left calc matches the hour-card centres
+					 * (6 columns, 8px gaps) exactly. */
 					coords.forEach(function (pt, idx) {
-						trend.appendChild(svgEl('circle', {
-							cx: pt.x.toFixed(1), cy: pt.y.toFixed(1),
-							r: idx === 0 ? 4.2 : 3.2,
-							fill: idx === 0 ? '#4f5bea' : '#f59e0b',
-							style: 'stroke:var(--cb-card-solid)',
-							'stroke-width': 1.6 }));
+						trend.appendChild(h('span', {
+							class: 'pd-hourly-dot' +
+								(idx === 0 ? ' is-now' : ''),
+							style: 'left:calc((100% - 40px) * ' +
+								((2 * idx + 1) / 12).toFixed(6) +
+								' + ' + (8 * idx) + 'px);top:' +
+								pt.y.toFixed(1) + 'px'
+						}));
 					});
 				}
 				var grid = h('div', { class: 'pd-weather-hourly' },

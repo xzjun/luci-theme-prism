@@ -1771,14 +1771,29 @@ test('weather module sits above internet information with real-data honesty', ()
 		'hourly gradients are DOM nodes');
 	assert.match(dash, /svgEl\('stop'/,
 		'hourly gradient stops are DOM nodes');
-	assert.ok(!dash.includes('stroke="var(--cb-card-solid)"'),
-		'dot ring is not var() in a presentation attribute');
-	assert.match(dash, /style: 'stroke:var\(--cb-card-solid\)'/,
-		'dot ring uses style stroke var()');
+	/* Dots are HTML, never SVG circles: preserveAspectRatio="none"
+	 * stretches the 600x34 viewBox non-uniformly and squashed the
+	 * circles into flat ellipses on the real device. The band is
+	 * bottom-anchored above the temperature numbers so the line
+	 * never crosses the digits. */
+	assert.match(dash, /class: 'pd-hourly-dot'/,
+		'hourly dots are HTML elements');
+	assert.ok(!/svgEl\('circle', \{[^}]*cx: pt\.x/.test(dash),
+		'no SVG circle dots in the stretched trend svg');
+	assert.match(css, /\.pd-hourly-dot \{[^}]*border-radius: 50%/,
+		'hourly dots are round');
+	assert.match(css, /\.pd-hourly-trend \{[^}]*bottom: 69px/,
+		'trend band anchored above the temperature numbers');
 	assert.match(dash, /'#38bdf8'[\s\S]*?'#f59e0b'[\s\S]*?'#60a5fa'/,
 		'hourly line keeps blue-orange-blue gradient');
-	assert.match(dash, /idx === 0 \? '#4f5bea' : '#f59e0b'/,
-		'first hourly dot stays purple, rest orange');
+	assert.match(css, /\.pd-hourly-dot\.is-now \{[^}]*background: #4f5bea/,
+		'first hourly dot stays purple');
+	assert.match(css, /\.pd-hourly-dot \{[^}]*background: #f59e0b/,
+		'rest of the hourly dots stay orange');
+	/* Holiday hero year/name inherits the global sans font like the
+	 * rest of the module (serif year looked inconsistent). */
+	assert.ok(!/\.pd-hol-next-name \{[^}]*font-family/.test(css),
+		'holiday next name has no serif font override');
 	assert.match(css, /\.pd-solar-svg \{[^}]*height: 54px/,
 		'solar svg has room for the arc');
 	/* Latest scenic design: full-bleed scene backgrounds with white

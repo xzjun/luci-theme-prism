@@ -8307,10 +8307,29 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 	grid-template-columns: repeat(6, minmax(0, 1fr));
 	gap: 8px; height: 100%; align-items: stretch;
 }
-.pd-hourly-trend-svg {
-	position: absolute; left: 0; right: 0; top: 112px;
-	width: 100%; height: 34px; pointer-events: none; z-index: 2; overflow: visible;
+/* Trend band sits in its own reserved strip above the temperature
+ * numbers (bottom-anchored so it tracks the temp row however tall
+ * the card stretches), never crossing the digits. The svg is
+ * widened by one grid gap (left/right -4px) so its (i+.5)/6 points
+ * land exactly on the hour-card centres despite the 8px gaps.
+ * Dots are HTML, not SVG circles: preserveAspectRatio="none"
+ * stretches the 600x34 viewBox non-uniformly and squashed SVG
+ * circles into flat ellipses. */
+.pd-hourly-trend {
+	position: absolute; left: 0; right: 0; bottom: 69px;
+	height: 34px; pointer-events: none; z-index: 2;
 }
+.pd-hourly-trend-svg {
+	position: absolute; left: -4px; right: -4px; top: 0;
+	width: calc(100% + 8px); height: 34px; overflow: visible;
+}
+.pd-hourly-dot {
+	position: absolute; width: 8px; height: 8px; border-radius: 50%;
+	transform: translate(-50%, -50%);
+	border: 1.6px solid var(--cb-card-solid);
+	background: #f59e0b; box-sizing: border-box;
+}
+.pd-hourly-dot.is-now { width: 9.5px; height: 9.5px; background: #4f5bea; }
 .pd-weather-hour-item {
 	position: relative; z-index: 1;
 	display: flex; flex-direction: column; align-items: center; justify-content: space-between;
@@ -8328,7 +8347,7 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 	font-size: 10.5px; font-weight: 600; color: var(--cb-text-2);
 	white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 }
-.pd-hour-temp-zone { display: flex; flex-direction: column; align-items: center; width: 100%; padding-top: 28px; }
+.pd-hour-temp-zone { display: flex; flex-direction: column; align-items: center; width: 100%; padding-top: 42px; }
 .pd-weather-hour-temp { font-size: 14px; font-weight: 800; color: var(--cb-text); line-height: 1.15; }
 .pd-hour-feels { font-size: 9.5px; color: var(--cb-text-3); margin-top: 1px; white-space: nowrap; }
 .pd-hour-pill {
@@ -8432,7 +8451,7 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 	.pd-weather-body { grid-template-columns: 1fr; }
 	.pd-weather-forecast { grid-column: span 1; }
 	.pd-weather-hourly { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-	.pd-hourly-trend-svg { display: none; }
+	.pd-hourly-trend { display: none; }
 	.pd-hour-temp-zone { padding-top: 4px; }
 	.pd-weather-daily { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
 	.pd-weather-tools { width: 100%; }
@@ -9760,7 +9779,6 @@ body.cb-dragging .cb-dashmod-row:not(.cb-drag-ghost) { transition: none; }
 }
 .pd-hol-next-name {
 	margin-top: 5px;
-	font-family: var(--h-serif);
 	font-size: 20px;
 	font-weight: 800;
 	color: var(--h-fg);
